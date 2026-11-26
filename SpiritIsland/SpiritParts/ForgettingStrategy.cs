@@ -20,14 +20,21 @@ public class ForgettingStrategy(Spirit spirit) {
 			.ToArray();
 
 	public virtual void ThisCard(PowerCard cardToRemove) {
+		bool found = false;
 		// A card can be in one of 3 places
 		// (1) Purchased / Active
-		if( _spirit.InPlay.Contains(cardToRemove) )
+		if( _spirit.InPlay.Contains(cardToRemove) ) {
 			RemoveCardFromPlay(cardToRemove);
+			found = true;
+		}
 		// (2) Unpurchased, still in hand
-		_spirit.Hand.Remove(cardToRemove);
+		found |= _spirit.Hand.Remove(cardToRemove);
 		// (3) used, discarded
-		_spirit.DiscardPile.Remove(cardToRemove);
+		found |= _spirit.DiscardPile.Remove(cardToRemove);
+
+		// Remember it, so a power that gives back a forgotten card can find it.
+		if( found )
+			_spirit.ForgottenCards.Add(cardToRemove);
 	}
 
 	public void RemoveCardFromPlay(PowerCard cardToRemove) {

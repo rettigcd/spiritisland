@@ -36,6 +36,9 @@ public class TransformativeSacrifice {
 			}
 		}
 
+		// (They may choose to remove nothing: there are no cards to take then.)
+		if( destroyed == 0 ) return;
+
 		// Show them all at once
 		DrawCardResult result = await DrawFromDeck.DrawInner(spirit,GameState.Current.MinorCards!,destroyed,destroyed);
 		foreach(PowerCard? card in result.SelectedCards)

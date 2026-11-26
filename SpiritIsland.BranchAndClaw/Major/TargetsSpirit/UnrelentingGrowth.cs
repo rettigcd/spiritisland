@@ -18,7 +18,7 @@ public class UnrelentingGrowth {
 			if(blight.Any) await toCtx.RemoveBlight();
 
 			// Target Spirit gains a power card.
-			await ctx.Self.Draw.Card();
+			await ctx.Other.Draw.Card(); // the target gains it (this gave it to the playing spirit)
 		}
 
 	}

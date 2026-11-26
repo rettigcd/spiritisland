@@ -22,11 +22,9 @@ public class VanishSoftlyAwayForgottonByAll {
 		// if you have 3 moon, 3 air:
 		if( await ctx.YouHave("3 moon,3 air" )) {
 			// in any 2 lands with 4 or more invaders: remove 1 invader
-			var options = ActionScope.Current.Spaces.Where( s => 4 <= s.InvaderTotal() ).ToArray();
-
 			await Cmd.RemoveInvaders(1)
 				.From().SpiritPickedLand().Which( Has.AtLeastN( 4, Human.Invader ) )
-				.EachSpiritPicks(4).AllDifferent()
+				.SpiritPicksNLands(2).AllDifferent()
 				.ActAsync(ctx.Self);
 		}
 	}

@@ -332,6 +332,7 @@ public abstract partial class Spirit
 	public List<PowerCard> Hand = [];	    // in hand
 	public List<PowerCard> InPlay = [];		// paid for / played
 	public List<PowerCard> DiscardPile = []; // Cards are not transferred to discard pile until end of turn because we need to keep track of their elements.
+	public List<PowerCard> ForgottenCards = []; // Cards this spirit has forgotten (Forget.ThisCard adds them), so a power can give one back.
 
 	public SpiritDeck[] Decks => [.. decks];
 
@@ -762,6 +763,7 @@ public abstract partial class Spirit
 		["Hand"] = SerializeCards( Hand ),
 		["InPlay"] = SerializeCards( InPlay ),
 		["DiscardPile"] = SerializeCards( DiscardPile ),
+		["ForgottenCards"] = SerializeCards( ForgottenCards ),
 		["TargetingSource"] = TargetingSourceStrategy.ToJson( ctx ),
 		["PowerRangeCalc"] = PowerRangeCalc.ToJson( ctx ),
 		["GrowthUsed"] = GrowthTrack.ToJson( ctx ),
@@ -783,6 +785,7 @@ public abstract partial class Spirit
 		Hand.SetItems( DeserializeCards( (JsonArray)json["Hand"]! ) );
 		InPlay.SetItems( DeserializeCards( (JsonArray)json["InPlay"]! ) );
 		DiscardPile.SetItems( DeserializeCards( (JsonArray)json["DiscardPile"]! ) );
+		ForgottenCards.SetItems( json["ForgottenCards"] is JsonArray forgotten ? DeserializeCards( forgotten ) : [] ); // (older saves have none)
 
 		TargetingSourceStrategy = TargetingSourceStrategyRegistry.Deserialize( (JsonArray)json["TargetingSource"]!, ctx );
 		PowerRangeCalc = RangeCalcRegistry.Deserialize( (JsonArray)json["PowerRangeCalc"]!, ctx );

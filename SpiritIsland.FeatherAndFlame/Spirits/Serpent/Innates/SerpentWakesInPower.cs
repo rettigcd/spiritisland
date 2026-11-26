@@ -28,7 +28,7 @@ public class SerpentWakesInPower {
 		// Other spirits with 2 or more Absorbed Presence may do likewise.
 		var presence = (SerpentPresence)self.Presence;
 		var qualifyingSpirits = presence.AbsorbedPresences.GroupBy(x=>x).Where(grp=>2<=grp.Count()).Select(grp=>grp.Key);
-		foreach(var spirit in presence.AbsorbedPresences.Distinct())
+		foreach(var spirit in qualifyingSpirits.ToArray()) // (it computed the qualifying spirits but looped over every absorbed spirit)
 			await Cmd.PlacePresenceWithin( 1 ).ActAsync(spirit);
 	}
 
@@ -42,7 +42,7 @@ public class SerpentWakesInPower {
 		// Other Spirits with 3 or more Absorbed Presence may do likewise."
 		var presence = (SerpentPresence)self.Presence;
 		var qualifyingSpirits = presence.AbsorbedPresences.GroupBy(x=>x).Where(grp=>3<=grp.Count()).Select(grp=>grp.Key);
-		foreach(var spirit in presence.AbsorbedPresences.Distinct())
+		foreach(var spirit in qualifyingSpirits.ToArray())
 			await spirit.Draw.Major( false, 4 );
 	}
 

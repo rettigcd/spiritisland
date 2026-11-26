@@ -18,7 +18,7 @@ public class MantleOfDread {
 		// Push Town / Explorer
 		await pushLand.SourceSelector
 			.UseQuota(new Quota().AddGroup(1,Human.Town).AddGroup(1,Human.Explorer))
-			.PushUpToN(ctx.Self);
+			.PushUpToN(ctx.Other); // the target pushes (the playing spirit used to choose)
 			
 	}
 

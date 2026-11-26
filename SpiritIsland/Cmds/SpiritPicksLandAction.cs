@@ -39,7 +39,7 @@ public class SpiritPicksLandAction( IActOn<TargetSpaceCtx> _spaceAction, string 
 	public SpiritPicksLandAction MakeOptional() { _present = Present.Done; return this; }
 	public SpiritPicksLandAction AllDifferent() {  _chooseDifferentLands = true; return this; }
 	public SpiritPicksLandAction ByPickingToken( params ITokenClass[] tokenClasses ) { _firstPickTokenClasses = tokenClasses; return this; }
-	public SpiritPicksLandAction EachSpiritPicks( int count ) { _landsPerSpirit = count; return this; }
+	public SpiritPicksLandAction SpiritPicksNLands( int count ) { _landsPerSpirit = count; return this; }
 
 	#endregion
 

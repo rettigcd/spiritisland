@@ -279,13 +279,14 @@ public sealed partial class Space
 	}
 
 	/// <returns>null if null oldToken passed in.</returns>
-	public async Task<TokenReplacedArgs> ReplaceAsync(IToken oldToken, int newCount, IToken newToken) {
+	/// <param name="reason"> Replaced, or RemoveFromGame when the old token leaves the game (presence: not to the Destroyed pile). </param>
+	public async Task<TokenReplacedArgs> ReplaceAsync(IToken oldToken, int newCount, IToken newToken, RemoveReason reason = RemoveReason.Replaced) {
 
 		#pragma warning disable CA1859 // Use concrete types when possible for improved performance
 		ILocation source = this;
 		#pragma warning restore CA1859 // Use concrete types when possible for improved performance
 
-		var (removed, removedHandler) = await source.SourceAsync( oldToken, 1, RemoveReason.Replaced );
+		var (removed, removedHandler) = await source.SourceAsync( oldToken, 1, reason );
 		if(removed.Count == 0) return TokenReplacedArgs.Null(this,oldToken,newToken);
 
 		var (added, addedHandler) = await SinkAsync( newToken, newCount, AddReason.AsReplacement);

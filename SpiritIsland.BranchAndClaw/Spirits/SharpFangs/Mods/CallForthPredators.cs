@@ -11,7 +11,7 @@ public class CallForthPredators()
 	static async Task MyActAsync(Spirit spirit) {
 		var token = await spirit.Select( new A.SpaceTokenDecision("Replace 1 Presence with 1 Beast", spirit.Presence.Deployed, Present.Done ) );
 		if( token is null ) return;
-		await token.Space.ReplaceAsync(token.Token,1, Token.Beast);
+		await token.Space.ReplaceAsync(token.Token,1, Token.Beast, RemoveReason.RemoveFromGame); // the replaced Presence leaves the game
 	}
 
 }

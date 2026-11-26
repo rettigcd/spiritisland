@@ -12,11 +12,11 @@ public class TravelersBoon {
 		// Select destination
 		Space destination = await other.SelectAlways("Move up to 3 of your presence to:", ctx.Self.Presence.Lands);
 		// Select presence to pull in
-		await new TokenMover(ctx.Self,"Move", other.Presence.Lands, destination)
+		await new TokenMover(other,"Move", other.Presence.Lands, destination)
 			.UseQuota(new Quota().AddGroup( 3, other.Presence.Deployed.Select( x => x.Token.Class ).Distinct().ToArray() ))
 			// They may move up to 1 Invader, 1 dahan, and 1 beast along with their presence.
 			// ( total, not for each presence).
-			.Bring( Bring.FromAnywhere(ctx.Self,new Quota()
+			.Bring( Bring.FromAnywhere(other,new Quota()
 				.AddGroup( 1, Human.Invader )
 				.AddGroup( 1, Human.Dahan )
 				.AddGroup( 1, Token.Beast )

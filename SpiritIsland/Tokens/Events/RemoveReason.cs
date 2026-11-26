@@ -9,6 +9,7 @@ public enum RemoveReason {
 	MovedFrom,  // Placed on another space.
 	TakingFromCard, // Stops BlightToken.HandleRemoved from putting it back on the card.
 	Abducted,		// Unwillingly moved to Endless Dark
+	RemoveFromGame, // Presence taken out of the game (Transform to a Murderous Darkness, Call Forth Predators, the Bargains): not destroyed, so it does not go to the Destroyed Presence pile.
 }
 
 static public class RemoveReasonExtension {

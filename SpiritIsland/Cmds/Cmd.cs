@@ -248,10 +248,10 @@ public static partial class Cmd {
 	static public async Task PayPresenceForBargain( this Spirit self, string takeFromTrackElementThreshold ) {
 		if(await self.Elements.YouHave( takeFromTrackElementThreshold )) {
 			var presenceToRemove = await self.SelectAlways(Prompts.SelectPresenceTo("remove from game"), self.DeployablePresence());
-			await presenceToRemove.RemoveAsync( 1 ); // await self.Presence.TakeFromAsync( presenceToRemove );
+			await presenceToRemove.RemoveAsync( 1, RemoveReason.RemoveFromGame ); // await self.Presence.TakeFromAsync( presenceToRemove );
 		} else {
 			SpaceToken presenceToRemove = await self.SelectAlways( "Select presence to remove from game.", self.Presence.Deployed );
-			await presenceToRemove.Remove();
+			await presenceToRemove.Remove( RemoveReason.RemoveFromGame );
 		}
 	}
 

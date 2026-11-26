@@ -16,7 +16,8 @@ public class ReachFromTheInfiniteDarkness {
 			// select presence
 			var presenceToAbduct = await self.Select( 
 				new A.SpaceTokenDecision( $"Abduct Presence for +1 Range for all powers ({remaining} remaining)", 
-				GameState.Current.Spirits.SelectMany(s=>s.Presence.Deployed),
+				GameState.Current.Spirits.SelectMany(s=>s.Presence.Deployed)
+					.Where(st => st.Space.SpaceSpec.Label != EndlessDark.SpaceLabel), // presence in the Endless Dark is not on the island
 				Present.Done 
 			) );
 

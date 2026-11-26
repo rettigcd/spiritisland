@@ -13,7 +13,7 @@ public class PlagueShipsSailToDistantPorts {
 
 		await Cmd.Pick1( 
 			AddDisease, 
-			PayToRemoveFearCard.OnlyExecuteIf(await ctx.YouHave("2 sun,2 water,2 animal") && CanAfford() )
+			PayToRemoveFearCard.OnlyExecuteIf(await ctx.YouHave("2 fire,2 water,2 animal") && CanAfford() )
 		).ActAsync(ctx);
 
 	}
@@ -64,7 +64,7 @@ public class PlagueShipsSailToDistantPorts {
 
 	static bool CanAfford() {
 		var gs = GameState.Current;
-		return ActionScope.Current.Spaces.Sum(s=>s.Disease.Count)*3 + gs.Spirits.Sum(s=>s.Energy) <= 3 * gs.Spirits.Length;
+		return ActionScope.Current.Spaces.Sum(s=>s.Disease.Count)*3 + gs.Spirits.Sum(s=>s.Energy) >= 3 * gs.Spirits.Length;
 	}
 
 	#endregion

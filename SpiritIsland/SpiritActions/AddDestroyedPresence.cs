@@ -70,7 +70,11 @@ public class AddDestroyedPresence : SpiritAction {
 			.ToArray();
 		if(destinationOptions.Length == 0) return;
 
-		var move = await placingSpirit.SelectAlways($"Place {maxToPlaceOnSpace} Destroyed Presence", presence.Destroyed.BuildMoves(destinationOptions) );
+		// "up to" / "may": the spirit can say Done
+		var move = _present == Present.Done
+			? await placingSpirit.Select($"Place {maxToPlaceOnSpace} Destroyed Presence", presence.Destroyed.BuildMoves(destinationOptions), Present.Done )
+			: await placingSpirit.SelectAlways($"Place {maxToPlaceOnSpace} Destroyed Presence", presence.Destroyed.BuildMoves(destinationOptions) );
+		if( move is null ) return;
 
 		await move.Apply(maxToPlaceOnSpace);
 

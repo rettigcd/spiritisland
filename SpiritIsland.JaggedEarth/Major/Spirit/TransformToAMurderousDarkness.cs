@@ -38,7 +38,8 @@ public class TransformToAMurderousDarkness {
 
 		foreach(var token in otherCtx.Self.Presence.TokensDeployedOn( otherCtx.Space ).ToArray()) {
 			int count = otherCtx.Space[token];
-			await otherCtx.Space.ReplaceAsync(token,1,Token.Badlands);
+			for(int i=0;i<count;++i) // replace each one (ReplaceAsync replaces 1)
+				await otherCtx.Space.ReplaceAsync(token,1,Token.Badlands, RemoveReason.RemoveFromGame); // the replaced presence leave the game
 			total += count;
 		}
 

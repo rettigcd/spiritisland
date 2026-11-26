@@ -1,6 +1,6 @@
 ﻿namespace SpiritIsland.FeatherAndFlame;
 
-internal class GiftOfAbundance {
+public class GiftOfAbundance {
 
 	const string Name = "Gift of Abundance";
 

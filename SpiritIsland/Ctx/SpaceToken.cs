@@ -37,7 +37,7 @@ public class SpaceToken : ITokenLocation, IEquatable<SpaceToken> {
 	public bool IsSacredSite => (Token is SpiritPresenceToken spt) && spt.Self.Presence.IsSacredSite(Space);
 
 	public Task Destroy() => Space.Destroy( Token, 1 );
-	public Task Remove() => Space.RemoveAsync( Token, 1 );
+	public Task Remove( RemoveReason reason = RemoveReason.Removed ) => Space.RemoveAsync( Token, 1, reason );
 	public Task<SpaceToken> Add1StrifeToAsync() {
 		return Space.Add1StrifeToAsync( Token.AsHuman() );
 	}

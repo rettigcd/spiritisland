@@ -26,6 +26,7 @@ public class TokenReplacedArgs
 			throw new ArgumentException("Tokens replacement must happen on a singl space.");
 		Location = removed.From;
 
+		_reason = removed.Reason;
 		RemovedCount = removed.Count;
 		Removed = removed.Removed;
 		AddedCount = added.Count;
@@ -39,8 +40,11 @@ public class TokenReplacedArgs
 
 	public ILocation Location { get; }
 
+	/// <summary> Why the old token was removed: Replaced, unless it is leaving the game. </summary>
+	readonly RemoveReason _reason = RemoveReason.Replaced;
+
 	#region Move Reasons
-	RemoveReason ITokenRemovedArgs.Reason => RemoveReason.Replaced;
+	RemoveReason ITokenRemovedArgs.Reason => _reason;
 	AddReason ITokenAddedArgs.Reason => AddReason.AsReplacement;
 	ILocation ITokenRemovedArgs.From => Location;
 	ILocation ITokenAddedArgs.To => Location;

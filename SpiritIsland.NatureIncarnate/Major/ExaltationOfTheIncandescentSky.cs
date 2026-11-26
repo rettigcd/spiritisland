@@ -15,7 +15,7 @@ public class ExaltationOfTheIncandescentSky {
 		await PlayCardMakeFastDoDamage(ctx.Self);
 
 		// -If you have- 3 sun,3 fire,4 air,2 water:
-		if(await ctx.YouHave("3 sun,2 fire,4 air,2 water" )) {
+		if(await ctx.YouHave("3 sun,3 fire,4 air,2 water" )) {
 			// In any 4 lands on the island,
 			var spaceOptions = ActionScope.Current.Spaces.ToList();
 			int count = 4;

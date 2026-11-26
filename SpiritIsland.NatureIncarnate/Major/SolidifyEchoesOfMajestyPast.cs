@@ -27,52 +27,46 @@ public class SolidifyEchoesOfMajestyPast {
 			spacesOptions.Remove(space);
 
 			// Skip up to 1 Invader Action at each added DestroyedPresence.
-			space.Skip1InvaderAction(Name,ctx.Self);
+			space.Skip1InvaderAction(Name,ctx.Other); // the target picks which action to skip (this was the playing spirit)
 
 		}
 		
 		// If you have...
 		if(await ctx.YouHave("2 sun,2 moon,2 earth" )) {
-			PowerCard[] startingHand = [.. ctx.Self.Hand];
-			PowerCard[] forgottenUniques = UniqueCardsForgotten(ctx.Self);
+			PowerCard[] startingHand = [.. ctx.Other.Hand]; // the target's hand (this read the playing spirit's)
 			// Target Spirit either
 			await Cmd.Pick1(
 				// Relaims 1 Power Card OR
 				new ReclaimN(1)
 					.OnlyExecuteIf(self=>0<self.DiscardPile.Count),
 				// re-gains a Unique Power they previously forgot.
-				new SpiritAction("Re-gain a Unique Power they previously forgot", self=>RegainUnique(self,forgottenUniques) )
-					.OnlyExecuteIf(x=>0<forgottenUniques.Length)
+				new SpiritAction("Re-gain a Unique Power they previously forgot", RegainUnique )
+					.OnlyExecuteIf(x=>0<ForgottenUniques(x).Length)
 			).ActAsync(ctx.Other);
 
 			// They may play it by paying its cost.
-			PowerCard? newCard = ctx.Self.Hand.Except(startingHand).SingleOrDefault();
+			PowerCard? newCard = ctx.Other.Hand.Except(startingHand).SingleOrDefault();
 			if(newCard != null 
-				&& newCard.Cost <= ctx.Self.Energy
-				&& await ctx.Self.UserSelectsFirstText($"Pay {newCard.Cost} to play {newCard.Title}?", $"Yes, pay {newCard.Cost} now.","No thank you.")
+				&& newCard.Cost <= ctx.Other.Energy
+				&& await ctx.Other.UserSelectsFirstText($"Pay {newCard.Cost} to play {newCard.Title}?", $"Yes, pay {newCard.Cost} now.","No thank you.")
 			) {
-				ctx.Self.PlayCard(newCard);				
+				ctx.Other.PlayCard(newCard); // the target plays it, paying its own Energy				
 			}
 		}
 
 	}
 
-	static async Task RegainUnique(Spirit spirit, PowerCard[] forgottenUniques) {
-		var card = await spirit.SelectPowerCard( "Regain Unique",1,forgottenUniques,CardUse.Reclaim,Present.Always);
-		if(card != null)
+	static async Task RegainUnique(Spirit spirit) {
+		var card = await spirit.SelectPowerCard( "Regain Unique",1,ForgottenUniques(spirit),CardUse.Reclaim,Present.Always);
+		if(card != null) {
 			spirit.Hand.Add(card);
+			spirit.ForgottenCards.Remove(card); // it is no longer forgotten
+		}
 	}
 
-	static PowerCard[] UniqueCardsForgotten(Spirit spirit ) {
-		HashSet<string> cardsIHave = spirit.InPlay.Union(spirit.Hand).Union(spirit.DiscardPile)
-			.Select(x=>x.Title)
-			.ToHashSet();
-		Spirit s2 = (Spirit)(Activator.CreateInstance(spirit.GetType()) ?? throw new InvalidOperationException("Unable to clone spirit"));
-		return s2!.Hand
-			.Where(card=>!cardsIHave.Contains(card.Title))
-			.ToArray();
-
-	}
+	/// <summary> The unique (spirit) power cards this spirit has forgotten. </summary>
+	static PowerCard[] ForgottenUniques(Spirit spirit )
+		=> [.. spirit.ForgottenCards.Where(card=>card.PowerType == PowerType.Spirit)];
 
 }
 

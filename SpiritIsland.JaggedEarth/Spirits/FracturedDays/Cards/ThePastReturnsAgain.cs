@@ -51,7 +51,7 @@ class ThePastReturnsAgain {
 				var payOptions = new List<ItemOption<int>>();
 				int i = max; while(0 <= i) { payOptions.Add( new ItemOption<int>( i-- ) ); }
 				var x = await spirit.SelectAlways( $"Contribute Energy? ({remaining} of {total} outstanding)", payOptions );
-				pledge[spirit] -= x.Item;
+				pledge[spirit] += x.Item;
 				remaining -= x.Item;
 				if(remaining == 0) break;
 			}
