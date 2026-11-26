@@ -175,4 +175,19 @@ public class RelentlessGaze_Tests {
 		spirit.Energy.ShouldBe(2);
 	}
 
+	[Trait("spirit","Relentless Gaze")]
+	[Fact]
+	public async Task AddUpTo3DestroyedPresence_MayBeDeclined() {
+		var spirit = new RelentlessGazeOfTheSun();
+		var gs = new SoloGameState(spirit);
+		spirit.Given_IsOn(gs.Board[5]);
+		spirit.Presence.Destroyed.Count = 3;
+
+		// "up to": the spirit may say Done
+		await TwoSpiritGame.Play( spirit, () => new AddDestroyedPresence( 1 ).SetNumToPlace( 3, Present.Done ).ActAsync( spirit ), user =>
+			user.NextDecision.HasPrompt( "Place 3 Destroyed Presence" ).Choose( "Done" ) );
+
+		spirit.Presence.Destroyed.Count.ShouldBe( 3 );
+	}
+
 }

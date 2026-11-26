@@ -75,4 +75,31 @@ public class GiftOfProliferation_Tests {
 
 	#endregion
 
+	#region What the card does
+
+	[Fact]
+	public async Task TheTarget_AddsOnePresence_UpTo1RangeFromItsPresence() {
+		var spirit = new RiverSurges();
+		var gs = new SoloGameState( spirit, Boards.A );
+		gs.Initialize();
+		foreach( Space s in spirit.Presence.Lands.ToArray() )
+			s.Init( spirit.Presence.Token, 0 );
+		Space hub = gs.Board[5].ScopeSpace;
+		hub.Init( spirit.Presence.Token, 1 );
+
+		Space land = hub.Adjacent_Existing.First( s => !s.SpaceSpec.IsOcean );
+		int presence = land[spirit.Presence.Token];
+
+		await GiftOfProliferation.ActAsync( spirit.Target( spirit ) ).AwaitUser( user => {
+			user.NextDecision.HasPrompt( "Select Presence to place" )
+				.ChooseFrom( "2 energy" )
+				.ChooseTo( land.SpaceSpec.Label );
+		} ).ShouldComplete();
+
+		land[spirit.Presence.Token].ShouldBe( presence + 1 );
+	}
+
+	#endregion What the card does
+
+
 }

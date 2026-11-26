@@ -57,6 +57,33 @@ public class FlowLikeWaterReachLikeAir_Tests {
 		} );
 	}
 
+	[Fact]
+	public async Task WithTheThreshold_TheMovedPresenceMayAlsoBring_2Cities_And2Blight() {
+		TestSpirit spirit = new TestSpirit( PowerCard.ForDecorated( FlowLikeWaterReachLikeAir.ActAsync ) );
+		Board board = Boards.A;
+		GameState gameState = new SoloGameState( spirit, board );
+		spirit.Elements[Element.Air] = 2;
+		spirit.Elements[Element.Water] = 2;
+
+		// Given: A5 has 3 Cities, 3 Blight and Presence(TS); A1 has nothing on it
+		Space a5 = board[5].ScopeSpace;
+		a5.Given_HasTokens( "3C@3,3B,1TS" );
+		Space a1 = board[1].ScopeSpace;
+
+		await spirit.When_ResolvingCard<FlowLikeWaterReachLikeAir>( user => {
+			user.NextDecision.HasPrompt( "Activate Element Threshold?" ).Choose( "Yes" );
+			user.NextDecision.HasPrompt( "Select Presence to push." ).Choose( "TS on A5 => A1" );
+			user.NextDecision.HasPrompt( "Bring up to (4)" ).Choose( "C@3 on A5 => A1" );
+			user.NextDecision.HasPrompt( "Bring up to (3)" ).Choose( "C@3 on A5 => A1" );
+			user.NextDecision.HasPrompt( "Bring up to (2)" ).Choose( "Blight on A5 => A1" );
+			user.NextDecision.HasPrompt( "Bring up to (1)" ).Choose( "Blight on A5 => A1" );
+		} );
+
+		a1.Sum( Human.City ).ShouldBe( 2 );
+		a1.Blight.Count.ShouldBe( 2 );
+		a5.Sum( Human.City ).ShouldBe( 1 );
+		a5.Blight.Count.ShouldBe( 1 );
+	}
+
+
 }
-
-
