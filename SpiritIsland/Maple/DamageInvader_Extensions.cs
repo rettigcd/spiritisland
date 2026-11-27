@@ -22,7 +22,9 @@ public static class DamageInvader_Extensions {
 		await space.SourceSelector
 			.UseQuota(quota)
 			.DoDamageAsync(damagePicker, args.Damage, Present.Always);
-		return quota.AppliedDamage;
+		// Callers use the result to take the bonus damage (Badlands, the spirit's bonus) out of its pools. Damage added by a mod
+		// (Intensify's Fire, Gift of Furious Might) is not in a pool, so only the damage that was asked for counts.
+		return Math.Min( quota.AppliedDamage, damage );
 	}
 
 	/// <returns>Damage inflicted.</returns>

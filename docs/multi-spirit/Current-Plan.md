@@ -33,8 +33,6 @@ single-spirit actions, `IActOnBehalfOf`, `ActionScope.Actor`), which stays on th
    - How is a waiting action shown to the spirit it waits for, and what happens when that spirit is away?
 2. **Space mods and fear/blight cards that ask a spirit** (`SpaceModDecisions.md`): check that each can be reached by the replay;
    groups A and C ask a fixed seat or the mod's owner.
-3. **Known bug, not fixed:** accepting Intensify's Fire boost on the damage of a power throws "somehow we did more damage than we
-   have available" (seen with Exaltation of the Incandescent Sky; it also happens when the owner plays it).
 
 ## Open questions
 
