@@ -11,12 +11,12 @@ namespace SpiritIsland.Tests.Multiplayer;
 /// </summary>
 public class SpanningActions_Tests {
 
-	static readonly GameBuilder Builder = new( new Basegame.GameComponentProvider(), new NatureIncarnate.GameComponentProvider() );
+	internal static readonly GameBuilder Builder = new( new Basegame.GameComponentProvider(), new NatureIncarnate.GameComponentProvider() );
 
-	const string BoonName = "Boon of Resilient Power";
+	internal const string BoonName = "Boon of Resilient Power";
 	const string PlacePrompt = "Place 1 Destroyed Presence";
 
-	static GameConfiguration TwoSpirits() => new GameConfiguration().ConfigSpirits( ToweringRootsOfTheJungle.Name, RiverSurges.Name ).ConfigBoards( "A", "B" );
+	internal static GameConfiguration TwoSpirits() => new GameConfiguration().ConfigSpirits( ToweringRootsOfTheJungle.Name, RiverSurges.Name ).ConfigBoards( "A", "B" );
 
 	/// <summary> The first option of the spirit's next decisions is picked until its call is done, except where <paramref name="pick"/> says otherwise. </summary>
 	static async Task<PendingMenu> Drive( MultiplayerGame game, Spirit spirit, Task<PendingMenu> call, Func<IDecision, IOption?>? pick = null ) {
@@ -28,11 +28,11 @@ public class SpanningActions_Tests {
 		return await call;
 	}
 
-	static async Task<PendingMenu> ChooseFirst( MultiplayerGame game, Spirit spirit, int index = 0 )
+	internal static async Task<PendingMenu> ChooseFirst( MultiplayerGame game, Spirit spirit, int index = 0 )
 		=> await Drive( game, spirit, game.ChooseAsync( spirit, index ) );
 
 	/// <summary> Plays Init, Growth (actions then cards) and Fast for every spirit: the game is then in the Invader phase. </summary>
-	static async Task ReachTheInvaderPhase( MultiplayerGame game ) {
+	internal static async Task ReachTheInvaderPhase( MultiplayerGame game ) {
 		foreach( Spirit spirit in game.Spirits ) {
 			PendingMenu menu = await game.AdvanceAsync( spirit );
 			while( menu.Kind == MenuKind.Init )
@@ -54,7 +54,7 @@ public class SpanningActions_Tests {
 	}
 
 	/// <summary> The Invader phase, then the game is in the Slow step. </summary>
-	static async Task ReachTheSlowStep( MultiplayerGame game ) {
+	internal static async Task ReachTheSlowStep( MultiplayerGame game ) {
 		await ReachTheInvaderPhase( game );
 		PendingMenu invaders = await game.AdvanceAsync( game.Spirits[0] );
 		while( invaders.Kind == MenuKind.Invaders )
@@ -63,7 +63,7 @@ public class SpanningActions_Tests {
 	}
 
 	/// <summary> Towering Roots (seat 0) has Boon of Resilient Power to use, River Surges (seat 1) has a Destroyed Presence to add. </summary>
-	static async Task<(MultiplayerGame game, Spirit roots, Spirit river, int boon)> AtTheBoon() {
+	internal static async Task<(MultiplayerGame game, Spirit roots, Spirit river, int boon)> AtTheBoon() {
 		MultiplayerGame game = new( Builder.BuildGame( TwoSpirits() ) );
 		await ReachTheSlowStep( game );
 		Spirit roots = game.Spirits[0], river = game.Spirits[1];

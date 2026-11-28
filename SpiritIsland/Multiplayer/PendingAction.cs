@@ -13,6 +13,20 @@ public record PendingQuestion( int Id, int OwnerSeat, int Seat, string ActionTit
 /// made it, matched again by option text), never a suspended task: to go on, the action is run again from its start with the picks, until
 /// it needs a pick that is not there (it asks that spirit) or finishes (it is committed). See docs/multi-spirit/Current-Plan.md.
 /// </summary>
+/// <summary> What a <see cref="PendingAction"/> is: the thing the spirit picked from its menu. </summary>
+enum ActionKind {
+	/// <summary> A Fast or Slow action (a power, an innate, a special action): its title is in the menu of the phase. </summary>
+	Power,
+	/// <summary> A Growth action. </summary>
+	Growth,
+	/// <summary> An Init action (placing the starting presence). </summary>
+	Init,
+	/// <summary> Playing the cards of the Growth step (one grouped action: it has no title). </summary>
+	PlayCards,
+	/// <summary> An action of the Invader phase, played by seat 0. </summary>
+	Invader,
+}
+
 class PendingAction {
 
 	public int Id { get; init; }
@@ -20,8 +34,10 @@ class PendingAction {
 	public Phase Phase { get; init; }
 	public string ActionTitle { get; init; } = "";
 
-	/// <summary> True for an action of the Invader phase (<see cref="InvaderAction"/>, played by seat 0), not a spirit's Fast or Slow action. </summary>
-	public bool IsInvader { get; init; }
+	public ActionKind Kind { get; init; }
+
+	/// <summary> True for an action of the Invader phase (<see cref="InvaderAction"/>, played by seat 0), not a spirit's own action. </summary>
+	public bool IsInvader => Kind == ActionKind.Invader;
 
 	/// <summary>
 	/// The text of the target picked together with the action (<see cref="Spirit.CombineActionsAndTargets"/>), a spirit or a land; null if none.
@@ -52,7 +68,7 @@ class PendingAction {
 		["Owner"] = OwnerSeat,
 		["Phase"] = (int)Phase,
 		["Title"] = ActionTitle,
-		["Invader"] = IsInvader,
+		["Kind"] = (int)Kind,
 		["Target"] = TargetText,
 		["Picks"] = new JsonArray( Picks.Select( p => (JsonNode)new JsonArray( p.Seat, p.Text ) ).ToArray() ),
 		["Asked"] = AskedSeat,
@@ -68,7 +84,7 @@ class PendingAction {
 			OwnerSeat = json["Owner"]!.GetValue<int>(),
 			Phase = (Phase)json["Phase"]!.GetValue<int>(),
 			ActionTitle = json["Title"]!.GetValue<string>(),
-			IsInvader = json["Invader"]?.GetValue<bool>() ?? false,
+			Kind = json["Kind"] is JsonNode kind ? (ActionKind)kind.GetValue<int>() : json["Invader"]?.GetValue<bool>() == true ? ActionKind.Invader : ActionKind.Power,
 			TargetText = json["Target"]?.GetValue<string>(),
 			AskedSeat = json["Asked"]?.GetValue<int>(),
 			Prompt = json["Prompt"]!.GetValue<string>(),
@@ -84,7 +100,10 @@ class PendingAction {
 }
 
 /// <summary> A pick that does not fit the game any more (the option is not offered, or another spirit is asked): the action starts over. </summary>
-class PickMismatchException( string message ) : Exception( message ) { }
+class PickMismatchException( string message ) : Exception( message ) {
+	/// <summary> The position of the pick that does not fit; null when no pick is to blame (the action is not available any more). </summary>
+	public int? PickIndex { get; init; }
+}
 
 /// <summary>
 /// One spirit's side of running an action with its picks: answers each decision from the script, in order; at the end of the script the
@@ -101,9 +120,9 @@ sealed class ActionPicks( PendingAction action, bool interactive, int seat, Pick
 		if( cursor.Position < action.Picks.Count ) {
 			var (pickSeat, text) = action.Picks[cursor.Position];
 			if( pickSeat != seat )
-				throw new PickMismatchException( $"Pick {cursor.Position} was made by seat {pickSeat} but seat {seat} is asked: {decision.Prompt} (picks: {Describe()})" );
+				throw new PickMismatchException( $"Pick {cursor.Position} was made by seat {pickSeat} but seat {seat} is asked: {decision.Prompt} (picks: {Describe()})" ) { PickIndex = cursor.Position };
 			IOption option = decision.Options.FirstOrDefault( o => o.Text == text )
-				?? throw new PickMismatchException( $"'{text}' is not offered for: {decision.Prompt} (picks: {Describe()})" );
+				?? throw new PickMismatchException( $"'{text}' is not offered for: {decision.Prompt} (picks: {Describe()})" ) { PickIndex = cursor.Position };
 			++cursor.Position;
 			return option;
 		}

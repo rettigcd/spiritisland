@@ -47,7 +47,26 @@ public class MultiplayerGame {
 		Lockstep.SpiritDone += seat => SpiritDone?.Invoke( seat );
 		_growth = new GrowthStage[gameState.Spirits.Length];
 		GameState.Phase = Phase.Init;
+		GameState.NewLogEntry += OnLogEntry;
 	}
+
+	/// <summary> What the commit in progress has logged so far (kept with the commit when it is made, see <see cref="CommittedSince"/>). </summary>
+	void OnLogEntry( SpiritIsland.Log.ILogEntry entry ) {
+		try {
+			string text = entry.Msg( SpiritIsland.Log.LogLevel.Info );
+			if( !string.IsNullOrEmpty( text ) ) _runLog.Add( text );
+		}
+		catch( Exception ) { /* a log entry that cannot be written is not worth stopping the game for */ }
+	}
+
+	readonly List<string> _runLog = [];
+	readonly List<CommittedAction> _commits = [];
+
+	/// <summary>
+	/// What was committed after the given version, oldest first: the spirit that did it and what it logged. A client whose picks were rejected
+	/// shows this to say what changed. Kept in memory only: it starts empty again when a game is loaded.
+	/// </summary>
+	public CommittedAction[] CommittedSince( int version ) => [.. _commits.Where( c => version < c.Version )];
 
 	public GameState GameState { get; }
 
@@ -218,7 +237,7 @@ public class MultiplayerGame {
 	/// <summary> Starts the next action of the Invader phase. False when it did not finish: it is waiting for another spirit, or it started over. </summary>
 	async Task<bool> RunInvaderActionAsync( int seat ) {
 		string label = NextInvaderAction?.Label ?? _invader!.Peek()?.Label ?? throw new InvalidOperationException( "The Invader phase is finished." );
-		var action = new PendingAction { Id = _nextPendingId++, OwnerSeat = seat, Phase = Phase.Invaders, ActionTitle = label, IsInvader = true };
+		var action = new PendingAction { Id = _nextPendingId++, OwnerSeat = seat, Phase = Phase.Invaders, ActionTitle = label, Kind = ActionKind.Invader };
 		return await RunPendingAsync( action, interactive: true );
 	}
 
@@ -227,7 +246,18 @@ public class MultiplayerGame {
 	/// put back as it was, the action keeps its picks and asks that spirit. A pick that does not fit: the game is put back and the action is
 	/// dropped, so its owner starts it over.
 	/// </summary>
-	async Task<bool> RunPendingAsync( PendingAction action, bool interactive ) {
+	async Task<bool> RunPendingAsync( PendingAction action, bool interactive )
+		=> ( await RunPendingCoreAsync( action, interactive, scripted: false, dryRun: false ) ).Outcome == RunOutcome.Finished;
+
+	enum RunOutcome { Finished, Asked, Dropped }
+
+	record PendingRun( RunOutcome Outcome, NeedsPickException? Needs = null, PickMismatchException? Mismatch = null );
+
+	/// <param name="interactive">The spirit that plays the action is asked as usual (not from the picks) once the picks run out.</param>
+	/// <param name="scripted">A client built the picks for the whole of the action (<see cref="StepAsync"/>, <see cref="SubmitAsync"/>): a decision of the
+	/// player's own with no pick left is not kept as a question, and a pick that does not fit is reported to the caller, not as a dropped action.</param>
+	/// <param name="dryRun">Nothing stays: even a finished action is undone, and nothing is raised or kept.</param>
+	async Task<PendingRun> RunPendingCoreAsync( PendingAction action, bool interactive, bool scripted, bool dryRun ) {
 		if( !_pending.Contains( action ) )
 			_pending.Add( action );
 		JsonObject checkpoint = Save();
@@ -235,24 +265,40 @@ public class MultiplayerGame {
 		for( int seat = 0; seat < Spirits.Length; ++seat )
 			Spirits[seat].PickSource = new ActionPicks( action, interactive, seat, cursor );
 		try {
-			if( action.IsInvader ) {
-				if( _invader?.Peek()?.Label != action.ActionTitle )
-					throw new PickMismatchException( $"{action.ActionTitle} is not the next Invader action any more." );
-				await _invader.RunNextAsync();
-				NextInvaderAction = null;
+			Spirit owner = Spirits[action.OwnerSeat];
+			switch( action.Kind ) {
+				case ActionKind.Invader:
+					if( _invader?.Peek()?.Label != action.ActionTitle )
+						throw new PickMismatchException( $"{action.ActionTitle} is not the next Invader action any more." );
+					await _invader.RunNextAsync();
+					NextInvaderAction = null;
+					break;
+				case ActionKind.Init:
+					await owner.ResolveActionAsync( FindInMenu( owner.GetActionMenu( Phase.Init ), action ), Phase.Init );
+					break;
+				case ActionKind.Growth:
+					await owner.ResolveGrowthActionAsync( FindInMenu( owner.GetGrowthMenu(), action ) );
+					break;
+				case ActionKind.PlayCards:
+					await owner.SelectAndPlayCardsFromHand();
+					break;
+				default:
+					IActionFactory factory = FindInMenu( owner.GetActionMenu( action.Phase ), action );
+					IOption? target = action.TargetText is null ? null
+						: FindTarget( action.TargetText ) ?? throw new PickMismatchException( $"{action.TargetText} is not there any more." );
+					await owner.ResolveActionAsync( factory, action.Phase, target );
+					break;
 			}
-			else {
-				Spirit owner = Spirits[action.OwnerSeat];
-				IActionFactory factory = owner.GetActionMenu( action.Phase ).FirstOrDefault( f => f.Title == action.ActionTitle )
-					?? throw new PickMismatchException( $"{action.ActionTitle} is not available any more." );
-				IOption? target = action.TargetText is null ? null
-					: FindTarget( action.TargetText ) ?? throw new PickMismatchException( $"{action.TargetText} is not there any more." );
-				await owner.ResolveActionAsync( factory, action.Phase, target );
-			}
+			if( cursor.Position < action.Picks.Count ) // the action finished without asking for all of them
+				throw new PickMismatchException( $"Pick {cursor.Position} was not asked for: the action is finished." ) { PickIndex = cursor.Position };
 		}
 		catch( NeedsPickException thrown ) {
 			NeedsPickException needs = cursor.Needs ?? thrown; // (the first one: others can come from hooks that run while the action unwinds)
 			PendingAction asked = RollBack( checkpoint, action );
+			if( dryRun || scripted && needs.Seat == action.OwnerSeat ) { // the player's own picks ran out: nothing is kept
+				_pending.Remove( asked );
+				return new PendingRun( RunOutcome.Asked, Needs: needs );
+			}
 			asked.AskedSeat = needs.Seat;
 			asked.Prompt = needs.Decision.Prompt;
 			asked.Options = [.. needs.Decision.Options.Select( o => o.Text )];
@@ -263,17 +309,20 @@ public class MultiplayerGame {
 			}
 			QuestionsChanged?.Invoke( needs.Seat );
 			QuestionsChanged?.Invoke( action.OwnerSeat );
-			return false;
+			return new PendingRun( RunOutcome.Asked, Needs: needs );
 		}
 		catch( PickMismatchException mismatch ) {
 			PendingAction dropped = RollBack( checkpoint, action );
 			_pending.Remove( dropped );
-			await ReopenedSeatsAreDoneAgain( dropped );
-			ActionDropped?.Invoke( action.OwnerSeat, mismatch.Message );
-			QuestionsChanged?.Invoke( action.OwnerSeat );
-			return false;
+			if( !scripted && !dryRun ) { // (a client that built the picks is told by the result, not by an event)
+				await ReopenedSeatsAreDoneAgain( dropped );
+				ActionDropped?.Invoke( action.OwnerSeat, mismatch.Message );
+				QuestionsChanged?.Invoke( action.OwnerSeat );
+			}
+			return new PendingRun( RunOutcome.Dropped, Mismatch: mismatch );
 		}
 		catch( GameOverException ) {
+			if( dryRun ) RollBack( checkpoint, action );
 			throw;
 		}
 		catch {
@@ -284,11 +333,158 @@ public class MultiplayerGame {
 			foreach( Spirit spirit in Spirits )
 				spirit.PickSource = null;
 		}
+		if( dryRun ) {
+			_pending.Remove( RollBack( checkpoint, action ) );
+			return new PendingRun( RunOutcome.Finished );
+		}
 		_pending.Remove( action );
 		await ReopenedSeatsAreDoneAgain( action );
 		QuestionsChanged?.Invoke( action.OwnerSeat );
-		return true;
+		return new PendingRun( RunOutcome.Finished );
 	}
+
+	/// <summary> The action in the menu by its title; the action starts over when it is not there any more. </summary>
+	static IActionFactory FindInMenu( IActionFactory[] menu, PendingAction action )
+		=> menu.FirstOrDefault( f => f.Title == action.ActionTitle ) ?? throw new PickMismatchException( $"{action.ActionTitle} is not available any more." );
+
+	#region Stepping and submitting an action built from picks
+
+	/// <summary> The "action" to pass for playing the cards of the Growth step (it is one grouped action and has no title). </summary>
+	public const string PlayCardsAction = "Play cards";
+
+	/// <summary> The "action" to pass to <see cref="SubmitAsync"/> for ending the Fast or Slow step without doing anything else. </summary>
+	public const string DoneAction = "Done";
+
+	/// <summary>
+	/// Finds out what an action built from picks needs next, without applying anything. <paramref name="action"/> is the title of an option of
+	/// the spirit's menu (or <see cref="PlayCardsAction"/>) and <paramref name="picks"/> are the texts of the options it picked, in order, for the
+	/// decisions of its own that the action asked. The action is run from its start on the newest state and then undone. The answer says that the
+	/// picks complete the action, or the next decision that needs a pick (the spirit's own, or another spirit's: the action then waits for that
+	/// spirit when it is submitted), or which pick does not fit. A client builds its picks one at a time by calling this.
+	/// </summary>
+	public Task<StepResult> StepAsync( Spirit spirit, string action, IReadOnlyList<string> picks ) {
+		int seat = SeatOf( spirit );
+		return RunLocked( async () => {
+			PendingAction? built = BuildScripted( seat, action, picks, out string? error );
+			if( built is null ) return new StepResult( StepOutcome.Invalid, Version, Why: error );
+			try {
+				PendingRun run = await RunPendingCoreAsync( built, interactive: false, scripted: true, dryRun: true );
+				return run.Outcome switch {
+					RunOutcome.Finished => new StepResult( StepOutcome.Complete, Version ),
+					RunOutcome.Asked => new StepResult( StepOutcome.NeedsPick, Version, Next: ToNext( run.Needs! ) ),
+					_ => new StepResult( StepOutcome.Invalid, Version, BadPick: run.Mismatch!.PickIndex, Why: run.Mismatch.Message ),
+				};
+			}
+			catch( GameOverException ) {
+				return new StepResult( StepOutcome.Complete, Version ); // (it would end the game: it is complete)
+			}
+		} );
+	}
+
+	/// <summary>
+	/// Commits an action built from picks (see <see cref="StepAsync"/>) against the newest state. <paramref name="checkpointVersion"/> is the version
+	/// the picks were built against: a newer game is fine (the picks are matched again by their text), and it only says which commits to report
+	/// if the picks are rejected. Every pick fits and the action is finished: it is committed (<see cref="SubmitOutcome.Accepted"/>). It reaches a
+	/// decision of another spirit: it waits for that spirit, with its picks kept (<see cref="SubmitOutcome.WaitingForAnotherSpirit"/>). The picks
+	/// run out at a decision of the spirit's own: nothing is applied (<see cref="SubmitOutcome.Incomplete"/>). A pick no longer fits: nothing is
+	/// applied, and the result names the pick and what the other spirits committed since (<see cref="SubmitOutcome.Rejected"/>).
+	/// </summary>
+	public Task<SubmitResult> SubmitAsync( Spirit spirit, int checkpointVersion, string action, IReadOnlyList<string> picks ) {
+		int seat = SeatOf( spirit );
+		return RunLocked( () => SubmitCore( seat, checkpointVersion, action, picks ) );
+	}
+
+	async Task<SubmitResult> SubmitCore( int seat, int checkpointVersion, string title, IReadOnlyList<string> picks ) {
+		SubmitResult Rejected( string why, int? badPick = null ) => new( SubmitOutcome.Rejected, Version, BadPick: badPick, Why: why, Since: CommittedSince( checkpointVersion ) );
+		if( _gameOver is not null ) return Rejected( "The game is over." );
+		if( !Lockstep.CanAct( seat ) ) return Rejected( $"Seat {seat} has nothing to do: it is done with {Lockstep.Step}." );
+		if( _pending.Any( p => p.OwnerSeat == seat ) ) return Rejected( "An action of this spirit is already waiting for another spirit." );
+
+		try {
+			if( title == DoneAction && Lockstep.Step is SyncStep.Fast or SyncStep.Slow ) {
+				Committed( seat );
+				await FinishStepAsync( seat );
+				return new SubmitResult( SubmitOutcome.Accepted, Version, Menu: await AdvanceCore( seat ) );
+			}
+
+			PendingAction? action = BuildScripted( seat, title, picks, out string? error );
+			if( action is null ) return Rejected( error! );
+
+			PendingRun run = await RunPendingCoreAsync( action, interactive: false, scripted: true, dryRun: false );
+			switch( run.Outcome ) {
+				case RunOutcome.Finished:
+					Committed( seat );
+					if( action.Kind == ActionKind.PlayCards )
+						await FinishStepAsync( seat ); // (playing the cards ends the spirit's Growth)
+					return new SubmitResult( SubmitOutcome.Accepted, Version, Menu: await AdvanceCore( seat ) );
+				case RunOutcome.Asked when run.Needs!.Seat == seat:
+					return new SubmitResult( SubmitOutcome.Incomplete, Version, Next: ToNext( run.Needs ) );
+				case RunOutcome.Asked:
+					++_nextPendingId; // it is kept
+					return new SubmitResult( SubmitOutcome.WaitingForAnotherSpirit, Version, Menu: await AdvanceCore( seat ), Next: ToNext( run.Needs! ) );
+				default:
+					return Rejected( run.Mismatch!.Message, run.Mismatch.PickIndex );
+			}
+		}
+		catch( GameOverException gameOver ) {
+			return new SubmitResult( SubmitOutcome.Accepted, Version, Menu: GameOver( gameOver ) );
+		}
+	}
+
+	static NextDecision ToNext( NeedsPickException needs ) => new( needs.Seat, needs.Decision.Prompt, [.. needs.Decision.Options.Select( o => o.Text )] );
+
+	/// <summary> The action for what the spirit can do now; null (with the reason) when it cannot do that. </summary>
+	PendingAction? BuildScripted( int seat, string title, IReadOnlyList<string> picks, out string? error ) {
+		error = null;
+		Spirit spirit = Spirits[seat];
+		if( _gameOver is not null ) { error = "The game is over."; return null; }
+		if( !Lockstep.CanAct( seat ) ) { error = $"Seat {seat} has nothing to do: it is done with {Lockstep.Step}."; return null; }
+
+		(ActionKind kind, Phase phase)? found = null;
+		switch( Lockstep.Step ) {
+			case SyncStep.Init:
+				if( spirit.GetActionMenu( Phase.Init ).Any( a => a.Title == title ) ) found = (ActionKind.Init, Phase.Init);
+				break;
+			case SyncStep.Growth:
+				if( _growth[seat] == GrowthStage.Actions ) {
+					if( spirit.GetGrowthMenu().Any( a => a.Title == title ) ) found = (ActionKind.Growth, Phase.Growth);
+				}
+				else if( title == PlayCardsAction )
+					found = (ActionKind.PlayCards, Phase.Growth);
+				break;
+			case SyncStep.Fast:
+			case SyncStep.Slow:
+				Phase speed = Lockstep.Step == SyncStep.Fast ? Phase.Fast : Phase.Slow;
+				if( spirit.GetActionMenu( speed ).Any( a => a.Title == title ) ) found = (ActionKind.Power, speed);
+				break;
+			case SyncStep.Invaders:
+				if( seat == Lockstep.InvaderSeat && ( NextInvaderAction ?? _invader?.Peek() )?.Label == title ) found = (ActionKind.Invader, Phase.Invaders);
+				break;
+		}
+		if( found is null ) { error = $"'{title}' is not something seat {seat} can do in {Lockstep.Step}."; return null; }
+
+		// (its id is only used up when it is kept waiting for another spirit: a step, a rejection or a commit leaves the game as it would be)
+		var action = new PendingAction { Id = _nextPendingId, OwnerSeat = seat, Kind = found.Value.kind, Phase = found.Value.phase, ActionTitle = title };
+		action.Picks.AddRange( picks.Select( text => (seat, text) ) );
+		return action;
+	}
+
+	/// <summary> Runs the work as the only thing that touches the game, on its own execution context, without a prompt timeout (no person is waited for). </summary>
+	async Task<T> RunLocked<T>( Func<Task<T>> work ) {
+		await _lock.WaitAsync();
+		try {
+			return await Task.Run( async () => {
+				ActionScope.Initialize( GameState.RootScope );
+				_runLog.Clear();
+				return await work();
+			} );
+		}
+		finally {
+			_lock.Release();
+		}
+	}
+
+	#endregion Stepping and submitting an action built from picks
 
 	/// <summary> A spirit or a land, by its text. </summary>
 	IOption? FindTarget( string text )
@@ -297,6 +493,7 @@ public class MultiplayerGame {
 	/// <summary> Loads the game from the checkpoint and finds the action in it again (a new object), with the picks it has now. </summary>
 	PendingAction RollBack( JsonObject checkpoint, PendingAction action ) {
 		Load( checkpoint );
+		_runLog.Clear(); // (what the undone run logged did not happen)
 		PendingAction restored = _pending.First( p => p.Id == action.Id );
 		restored.Picks.Clear();
 		restored.Picks.AddRange( action.Picks );
@@ -498,6 +695,8 @@ public class MultiplayerGame {
 
 	void Committed( int seat ) {
 		++Version;
+		_commits.Add( new CommittedAction( Version, seat, [.. _runLog] ) );
+		_runLog.Clear();
 		ActionCommitted?.Invoke( seat, Version );
 	}
 
@@ -561,6 +760,7 @@ public class MultiplayerGame {
 		try {
 			return await Task.Run( async () => {
 				ActionScope.Initialize( GameState.RootScope );
+				_runLog.Clear();
 				// With a prompt timeout set, remember the game as it is: a prompt that times out undoes what this commit did so far.
 				_commitCheckpoint = Spirits.Any( s => s.PromptTimeout is not null ) ? Save() : null;
 				try {

@@ -332,5 +332,29 @@ public class SecondarySpirits_Tests( ITestOutputHelper output ) {
 
 		string difference = SoloParity_Tests.FirstDifference( liveState, mpState );
 		difference.ShouldBe( "(no difference by path)", $"{title}: the two ways ended differently" );
+
+		// ---- the stepwise way: the player builds the picks of its own decisions one at a time (as a client does), then submits them
+		MultiplayerGame stepped = await Resume( cfg, save );
+		{
+			Spirit owner = stepped.Spirits[0], other = stepped.Spirits[1];
+			var picks = new List<string>();
+			StepResult step;
+			while( true ) {
+				step = await stepped.StepAsync( owner, title, picks );
+				if( step.Outcome != StepOutcome.NeedsPick || step.Next!.Seat != 0 ) break; // (complete, or the action reaches another spirit's decision)
+				if( 40 < picks.Count ) throw new InvalidOperationException( $"{title}: more than 40 picks" );
+				picks.Add( step.Next.Options[PickIndex( step.Next.Prompt, step.Next.Options, otherName )] );
+			}
+			step.Outcome.ShouldNotBe( StepOutcome.Invalid, $"{title}: {step.Why}" );
+			SubmitResult submitted = await stepped.SubmitAsync( owner, stepped.Version, title, picks );
+			submitted.Outcome.ShouldBeOneOf( [SubmitOutcome.Accepted, SubmitOutcome.WaitingForAnotherSpirit], $"{title}: {submitted.Why}" );
+			int answers = 0;
+			while( stepped.QuestionsFor( other ).Concat( stepped.QuestionsFor( owner ) ).FirstOrDefault() is { } q ) { // (the other spirit's, and the player's later ones)
+				if( 60 < ++answers ) throw new InvalidOperationException( $"{title}: more than 60 questions" );
+				await stepped.AnswerAsync( stepped.Spirits[q.Seat], q.Id, PickIndex( q.Prompt, q.Options, otherName ) );
+			}
+		}
+		string steppedState = await Task.Run( () => { ActionScope.Initialize( stepped.GameState.RootScope ); return State( stepped.GameState ); } );
+		SoloParity_Tests.FirstDifference( liveState, steppedState ).ShouldBe( "(no difference by path)", $"{title}: built with steps and submitted, it ended differently" );
 	}
 }
