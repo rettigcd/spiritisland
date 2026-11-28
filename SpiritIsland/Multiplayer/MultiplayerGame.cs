@@ -282,6 +282,11 @@ public class MultiplayerGame {
 				case ActionKind.PlayCards:
 					await owner.SelectAndPlayCardsFromHand();
 					break;
+				case ActionKind.TimePasses:
+					if( GameState.TimePassesPromptsFor( owner ).Length == 0 )
+						throw new PickMismatchException( "There is no time-passes prompt for this spirit any more." );
+					await GameState.RunTimePassesPromptAsync( GameState.TimePassesPromptsFor( owner )[0] );
+					break;
 				default:
 					IActionFactory factory = FindInMenu( owner.GetActionMenu( action.Phase ), action );
 					IOption? target = action.TargetText is null ? null
@@ -345,7 +350,25 @@ public class MultiplayerGame {
 
 	/// <summary> The action in the menu by its title; the action starts over when it is not there any more. </summary>
 	static IActionFactory FindInMenu( IActionFactory[] menu, PendingAction action )
-		=> menu.FirstOrDefault( f => f.Title == action.ActionTitle ) ?? throw new PickMismatchException( $"{action.ActionTitle} is not available any more." );
+		=> FindByTitle( menu, action.ActionTitle ) ?? throw new PickMismatchException( $"{action.ActionTitle} is not available any more." );
+
+	/// <summary>
+	/// The titles a client uses to name the actions of a menu. Two actions can have the same title (River Surges' growth has two "Place Presence(1)"
+	/// in different groups): the second is "Place Presence(1) [2]", and so on, as the solo web client names repeated options.
+	/// </summary>
+	public static string[] MenuTitles( IEnumerable<IActionFactory> menu ) {
+		var seen = new Dictionary<string, int>();
+		return [.. menu.Select( f => {
+			int n = seen[f.Title] = seen.GetValueOrDefault( f.Title ) + 1;
+			return n == 1 ? f.Title : $"{f.Title} [{n}]";
+		} )];
+	}
+
+	/// <summary> The action of the menu with that title (see <see cref="MenuTitles"/>); null if there is none. </summary>
+	static IActionFactory? FindByTitle( IActionFactory[] menu, string title ) {
+		int index = Array.IndexOf( MenuTitles( menu ), title );
+		return index < 0 ? null : menu[index];
+	}
 
 	#region Stepping and submitting an action built from picks
 
@@ -354,6 +377,9 @@ public class MultiplayerGame {
 
 	/// <summary> The "action" to pass to <see cref="SubmitAsync"/> for ending the Fast or Slow step without doing anything else. </summary>
 	public const string DoneAction = "Done";
+
+	/// <summary> The "action" to pass for answering a spirit's next time-passes prompt (its menu is <see cref="MenuKind.TimePasses"/>). </summary>
+	public const string TimePassesAction = "Time passes";
 
 	/// <summary>
 	/// Finds out what an action built from picks needs next, without applying anything. <paramref name="action"/> is the title of an option of
@@ -431,7 +457,7 @@ public class MultiplayerGame {
 		}
 	}
 
-	static NextDecision ToNext( NeedsPickException needs ) => new( needs.Seat, needs.Decision.Prompt, [.. needs.Decision.Options.Select( o => o.Text )] );
+	static NextDecision ToNext( NeedsPickException needs ) => new( needs.Seat, needs.Decision.Prompt, [.. needs.Decision.Options.Select( o => o.Text )] ) { Decision = needs.Decision };
 
 	/// <summary> The action for what the spirit can do now; null (with the reason) when it cannot do that. </summary>
 	PendingAction? BuildScripted( int seat, string title, IReadOnlyList<string> picks, out string? error ) {
@@ -443,11 +469,11 @@ public class MultiplayerGame {
 		(ActionKind kind, Phase phase)? found = null;
 		switch( Lockstep.Step ) {
 			case SyncStep.Init:
-				if( spirit.GetActionMenu( Phase.Init ).Any( a => a.Title == title ) ) found = (ActionKind.Init, Phase.Init);
+				if( FindByTitle( spirit.GetActionMenu( Phase.Init ), title ) is not null ) found = (ActionKind.Init, Phase.Init);
 				break;
 			case SyncStep.Growth:
 				if( _growth[seat] == GrowthStage.Actions ) {
-					if( spirit.GetGrowthMenu().Any( a => a.Title == title ) ) found = (ActionKind.Growth, Phase.Growth);
+					if( FindByTitle( spirit.GetGrowthMenu(), title ) is not null ) found = (ActionKind.Growth, Phase.Growth);
 				}
 				else if( title == PlayCardsAction )
 					found = (ActionKind.PlayCards, Phase.Growth);
@@ -455,10 +481,13 @@ public class MultiplayerGame {
 			case SyncStep.Fast:
 			case SyncStep.Slow:
 				Phase speed = Lockstep.Step == SyncStep.Fast ? Phase.Fast : Phase.Slow;
-				if( spirit.GetActionMenu( speed ).Any( a => a.Title == title ) ) found = (ActionKind.Power, speed);
+				if( FindByTitle( spirit.GetActionMenu( speed ), title ) is not null ) found = (ActionKind.Power, speed);
 				break;
 			case SyncStep.Invaders:
 				if( seat == Lockstep.InvaderSeat && ( NextInvaderAction ?? _invader?.Peek() )?.Label == title ) found = (ActionKind.Invader, Phase.Invaders);
+				break;
+			case SyncStep.TimePasses:
+				if( title == TimePassesAction && !SingleSpirit && 0 < GameState.TimePassesPromptsFor( spirit ).Length ) found = (ActionKind.TimePasses, Phase.Slow);
 				break;
 		}
 		if( found is null ) { error = $"'{title}' is not something seat {seat} can do in {Lockstep.Step}."; return null; }

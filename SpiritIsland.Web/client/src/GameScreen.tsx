@@ -12,8 +12,11 @@ import { PEEK_HINT, SpiritPanel } from './SpiritPanel';
 import { Hint } from './hints';
 import { useFavicon } from './favicon';
 import { StatusBar } from './StatusBar';
+import { TableBar } from './TableBar';
+import type { TableExtra } from './table';
 
-export function GameScreen({ state, actions }: { state: GameState; actions: GameActions }) {
+/** `extra` is set at a multiplayer table: who is done, the side channel for questions, and no "replay" (a table's game is made in its lobby). */
+export function GameScreen({ state, actions, extra }: { state: GameState; actions: GameActions; extra?: TableExtra }) {
   const [hovered, setHovered] = useState<OptionView | null>(null);
   const [sideWidth, setSideWidth] = useSideWidth();
   const [logOpen, setLogOpen] = useState(false);
@@ -71,11 +74,12 @@ export function GameScreen({ state, actions }: { state: GameState; actions: Game
         </span>
         <Menu items={[
           { label: 'Games', onSelect: actions.leave },
-          { label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain },
+          ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
           { label: `Land backgrounds: ${landPictures ? 'pictures' : 'flat colours'}`, title: 'Switch between terrain pictures and flat colours', onSelect: toggleLandPictures },
           { label: 'Log', title: 'What has happened in this game', onSelect: () => setLogOpen(true) },
         ]} />
       </StatusBar>
+      {extra && <TableBar extra={extra} busy={busy} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 

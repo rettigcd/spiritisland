@@ -9,13 +9,14 @@ namespace SpiritIsland.Web.View;
 public static class GameViewBuilder {
 
 	/// <param name="viewer">The spirit that belongs to the person looking.</param>
-	public static GameView Build( GameState gs, Spirit viewer ) {
+	/// <param name="hideOthersCards">At a table with several players: the other spirits' hands and discard piles are not shown (what is in play, their elements and energy are).</param>
+	public static GameView Build( GameState gs, Spirit viewer, bool hideOthersCards = false ) {
 		ActionScope.Initialize( gs.RootScope ); // engine state is read through the AsyncLocal scope
 		var screen = ScreenCoordinates.For( gs ); // positions are sent the way up a screen draws them
 		return new GameView(
 			gs.RoundNumber, gs.Phase.ToString(),
 			FearOf( gs ), BlightOf( gs ), InvadersOf( gs ),
-			viewer.SpiritName, [.. gs.Spirits.Select( SpiritOf )],
+			viewer.SpiritName, [.. gs.Spirits.Select( s => SpiritOf( s, hidden: hideOthersCards && s != viewer ) )],
 			[.. gs.Spaces_Unfiltered.Select( s => SpaceOf( s, screen ) )] );
 	}
 
@@ -46,14 +47,14 @@ public static class GameViewBuilder {
 		static string[] Texts( IEnumerable<InvaderCard> cards ) => [.. cards.Select( c => ((IOption)c).Text )];
 	}
 
-	static SpiritView SpiritOf( Spirit s ) => new(
+	static SpiritView SpiritOf( Spirit s, bool hidden = false ) => new(
 		s.SpiritName, s.SpiritName, s.Energy, s.Elements.Summary(),
 		new PresenceView(
 			RevealedOf( s.Presence.Energy ), RevealedOf( s.Presence.CardPlays ),
 			s.Presence.EnergyPerTurn, s.Presence.CardPlayPerTurn, s.Presence.Destroyed.Count,
 			[.. s.Presence.SacredSites.Select( space => space.SpaceSpec.Label )] ),
 		[.. s.GrowthTrack.Groups.Where( g => g.Used ).Select( g => g.ToString() )],
-		[.. s.Hand.Select( CardOf )], [.. s.InPlay.Select( CardOf )], [.. s.DiscardPile.Select( CardOf )],
+		hidden ? [] : [.. s.Hand.Select( CardOf )], [.. s.InPlay.Select( CardOf )], hidden ? [] : [.. s.DiscardPile.Select( CardOf )],
 		[.. s.InnatePowers.Select( p => new InnateView( p.Title,
 			[.. p.DrawableOptions.Select( tier => s.Elements.CouldHave( tier.Elements ).ToString() )] ) )] );
 

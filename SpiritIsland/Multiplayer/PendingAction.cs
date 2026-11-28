@@ -25,6 +25,8 @@ enum ActionKind {
 	PlayCards,
 	/// <summary> An action of the Invader phase, played by seat 0. </summary>
 	Invader,
+	/// <summary> The spirit's next time-passes prompt (Reclaim 1 instead of discard). It has no title: see <see cref="MultiplayerGame.TimePassesAction"/>. </summary>
+	TimePasses,
 }
 
 class PendingAction {

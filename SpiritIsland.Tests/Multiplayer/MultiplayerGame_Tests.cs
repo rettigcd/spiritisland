@@ -403,6 +403,27 @@ public class MultiplayerGame_Tests {
 	}
 
 	[Fact]
+	public async Task TheTimePassesPrompt_CanBeAnsweredWithPicks_AsAClientThatBuildsActionsDoes() {
+		var (game, first, second) = NewGame();
+		PowerCard played = second.Hand.First();
+		await ReachTimePasses( game, () => PlayACardWithAReclaimPending( game, second, played ) );
+		await game.AdvanceAsync( first );
+		(await game.AdvanceAsync( second )).Kind.ShouldBe( MenuKind.TimePasses );
+
+		StepResult step = await game.StepAsync( second, MultiplayerGame.TimePassesAction, [] );
+		step.Outcome.ShouldBe( StepOutcome.NeedsPick );
+		step.Next!.Prompt.ShouldBe( "Reclaim 1 played card" );
+		step.Next.Options.ShouldContain( ( (IOption)played ).Text, string.Join( "|", step.Next.Options ) );
+		second.InPlay.Select( c => c.Title ).ShouldContain( played.Title ); // asking changed nothing (the cards are loaded again, so compare titles)
+
+		SubmitResult submitted = await game.SubmitAsync( second, game.Version, MultiplayerGame.TimePassesAction, [( (IOption)played ).Text] );
+
+		submitted.Outcome.ShouldBe( SubmitOutcome.Accepted );
+		second.Hand.Select( c => c.Title ).ShouldContain( played.Title ); // reclaimed instead of discarded
+		game.Step.ShouldBe( SyncStep.Growth ); // it was the last prompt: the reset ran and the next round began
+	}
+
+	[Fact]
 	public async Task ASpiritThatDeclinesTheReclaim_DiscardsItsCardsAsUsual() {
 		var (game, first, second) = NewGame();
 		PowerCard played = second.Hand.First();

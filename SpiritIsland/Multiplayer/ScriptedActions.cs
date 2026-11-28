@@ -7,7 +7,13 @@ namespace SpiritIsland.Multiplayer;
 /// <summary> A decision that an action has reached and that has no pick yet. </summary>
 /// <param name="Seat">The spirit that has to decide: the player's own, or another spirit (the action then waits for it).</param>
 /// <param name="Options">The text of each option; a pick is the text of one of them.</param>
-public record NextDecision( int Seat, string Prompt, string[] Options );
+public record NextDecision( int Seat, string Prompt, string[] Options ) {
+	/// <summary>
+	/// The engine's decision itself, for a client that shows more than the text of the options (what each one points at). It belongs to the game
+	/// as it was when the action was built; read it before the next call on the game. Not part of a saved game.
+	/// </summary>
+	public IDecision? Decision { get; init; }
+}
 
 /// <summary> One action that was committed: the version the game had after it, the spirit that did it, and what it logged. </summary>
 public record CommittedAction( int Version, int Seat, string[] Log );

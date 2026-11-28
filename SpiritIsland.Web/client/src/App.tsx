@@ -4,9 +4,17 @@ import { AccessPrompt } from './AccessPrompt';
 import { currentGameId, useGame } from './game';
 import { GameScreen } from './GameScreen';
 import { Lobby } from './Lobby';
+import { TableScreen } from './TableScreen';
+import { tableIdFromHash } from './tables';
 
 export function App() {
   const [state, actions] = useGame();
+  const [tableId, setTableId] = useState(() => tableIdFromHash(location.hash));
+  useEffect(() => {
+    const onHash = () => setTableId(tableIdFromHash(location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   // Without a saved token there is nothing to ask the server yet; a call it turns down brings the prompt back.
   const [access, setAccess] = useState({ needed: savedToken() === null, rejected: false });
   useEffect(() => onAccessNeeded(rejected => setAccess(before => ({ needed: true, rejected: before.rejected || rejected }))), []);
@@ -18,6 +26,8 @@ export function App() {
   }, []);
 
   if (access.needed) return <AccessPrompt rejected={access.rejected} />;
+
+  if (tableId) return <TableScreen tableId={tableId} />;
 
   return state.gameId && state.response
     ? <GameScreen state={state} actions={actions} />

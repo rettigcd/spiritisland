@@ -1,0 +1,66 @@
+using System.Text;
+using SpiritIsland.Web.Multi;
+using SpiritIsland.Web.View;
+
+namespace SpiritIsland.Web.Endpoints;
+
+/// <summary>
+/// Server-sent events (docs/web-multi-player/plan.md, step 6): a stream that says "this lobby or table changed". It carries a revision number and
+/// nothing else; the client then asks for its own view. A comment line is sent every few seconds so a proxy does not close an idle stream.
+/// The browser's <c>EventSource</c> cannot send the seat's token header, so the client reads the stream with <c>fetch</c>.
+/// </summary>
+public static class EventEndpoints {
+
+	/// <summary> How long a stream may be quiet before a keep-alive line is sent. A test shortens it. </summary>
+	public static TimeSpan KeepAlive { get; set; } = TimeSpan.FromSeconds( 15 );
+
+	public static void MapEventEndpoints( this IEndpointRouteBuilder app ) {
+		// A lobby holds no secrets (no tokens, no cards), so anybody who knows its id may watch it.
+		app.MapGet( "/api/lobbies/{id}/events", ( string id, ChangeHub hub, ILobbyFiles lobbies, HttpContext context ) =>
+			lobbies.Read( id ) is null ? Task.FromResult( Results.NotFound( new ErrorView( $"No game '{id}'." ) ) ) : Stream( id, hub, context ) )
+			.WithName( "watchLobby" )
+			.Produces( StatusCodes.Status200OK, contentType: "text/event-stream" )
+			.Produces<ErrorView>( StatusCodes.Status404NotFound );
+
+		app.MapGet( "/api/tables/{id}/events", ( string id, ChangeHub hub, MultiGameHost games, HttpContext context ) => {
+			MultiGameRecord? record = games.Find( id );
+			if( record is null ) return Task.FromResult( Results.NotFound( new ErrorView( $"No game '{id}'." ) ) );
+			string token = LobbyEndpoints.Token( context );
+			if( string.IsNullOrEmpty( token ) || !record.Seats.Any( s => s.Token == token ) )
+				return Task.FromResult( Results.Json( new ErrorView( "That token does not belong to a seat at this table." ), statusCode: StatusCodes.Status403Forbidden ) );
+			return Stream( id, hub, context );
+		} )
+			.WithName( "watchTable" )
+			.Produces( StatusCodes.Status200OK, contentType: "text/event-stream" )
+			.Produces<ErrorView>( StatusCodes.Status403Forbidden );
+	}
+
+	static async Task<IResult> Stream( string id, ChangeHub hub, HttpContext context ) {
+		HttpResponse response = context.Response;
+		response.Headers.ContentType = "text/event-stream";
+		response.Headers.CacheControl = "no-cache";
+		response.Headers["X-Accel-Buffering"] = "no"; // (a reverse proxy must not hold the stream back)
+		await response.Body.FlushAsync( context.RequestAborted );
+
+		using ChangeHub.Subscription watch = hub.Watch( id );
+		try {
+			while( !context.RequestAborted.IsCancellationRequested ) {
+				using var wait = CancellationTokenSource.CreateLinkedTokenSource( context.RequestAborted );
+				wait.CancelAfter( KeepAlive );
+				string message;
+				try {
+					long revision = await watch.Reader.ReadAsync( wait.Token );
+					message = $"event: changed\ndata: {{\"revision\":{revision}}}\n\n";
+				}
+				catch( OperationCanceledException ) when( !context.RequestAborted.IsCancellationRequested ) {
+					message = ": keep-alive\n\n";
+				}
+				await response.Body.WriteAsync( Encoding.UTF8.GetBytes( message ), context.RequestAborted );
+				await response.Body.FlushAsync( context.RequestAborted );
+			}
+		}
+		catch( OperationCanceledException ) { /* the client went away */ }
+		catch( System.Threading.Channels.ChannelClosedException ) { /* stopped */ }
+		return Results.Empty;
+	}
+}

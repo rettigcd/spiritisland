@@ -1,9 +1,10 @@
 import { spiritImageUrl } from './spiritImage';
 import { useEffect, useState } from 'preact/hooks';
-import { getSetupOptions, listGames } from './api/client';
+import { createLobby, getSetupOptions, listGames } from './api/client';
 import type { GameSummary, NewGameRequest, SetupOptions } from './api/model';
 import { useFavicon } from './favicon';
 import { gamesPlayedHere, noteSpirit, recentSpirits } from './recent';
+import { holdSeat, openTable, tablesHeld } from './tables';
 
 interface Props {
   busy: boolean;
@@ -24,6 +25,17 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
   const [adversary, setAdversary] = useState('');
   const [level, setLevel] = useState(0);
   const [seed, setSeed] = useState('');
+  const [hostName, setHostName] = useState('');
+  const [hostError, setHostError] = useState<string | null>(null);
+  const tables = tablesHeld();
+
+  const host = async (e: Event) => {
+    e.preventDefault();
+    const r = await createLobby(hostName.trim(), { seats: 2, adversaryLevel: 0, commandTheBeasts: false });
+    if (!r.ok) { setHostError(r.message); return; }
+    holdSeat(r.value.lobby.id, { token: r.value.token, seat: 0, name: hostName.trim() });
+    openTable(r.value.lobby.id);
+  };
 
   useEffect(() => {
     getSetupOptions().then(r => {
@@ -97,6 +109,32 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
         </label>
         <button type="submit" disabled={busy || !options}>{busy ? 'Starting...' : 'Start'}</button>
       </form>
+
+      <form class="panel" onSubmit={e => void host(e)}>
+        <h2>Play with others</h2>
+        <p class="muted">Make a table, then send the link to the other players.</p>
+        {hostError && <p class="error" role="alert">{hostError}</p>}
+        <label>Your name
+          <input type="text" value={hostName} maxLength={30} required onInput={e => setHostName(e.currentTarget.value)} />
+        </label>
+        <button type="submit" disabled={hostName.trim() === ''}>Make a table</button>
+      </form>
+
+      {tables.length > 0 && (
+        <section class="panel">
+          <h2>Your tables</h2>
+          <ul class="saved">
+            {tables.map(t => (
+              <li key={t.id}>
+                <button type="button" onClick={() => openTable(t.id)}>
+                  Table {t.id} - seat {t.held.seat + 1} as {t.held.name}
+                  <span class="muted"> - {new Date(t.held.when).toLocaleString()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {games.length > 0 && (
         <section class="panel">

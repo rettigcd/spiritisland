@@ -1,7 +1,7 @@
 import createClient from 'openapi-fetch';
 import { ACCESS_HEADER, accessNeeded, forgetToken, savedToken } from './access';
 import type { paths } from './types';
-import type { GameSummary, NewGameRequest, OracleResponse, SetupOptions, StaticView } from './model';
+import type { CreatedLobbyView, StepView, SubmitView, TableView, GameSummary, JoinedView, LobbySettings, LobbyView, NewGameRequest, OracleResponse, SetupOptions, StaticView } from './model';
 
 const http = createClient<paths>({ baseUrl: '' });
 
@@ -89,4 +89,87 @@ export async function decide(gameId: string, checkpointVersion: number, picks: s
   if (status === 409) return { kind: 'stale', response: r.error as OracleResponse };
   const message = messageOf(r.error, r.response.statusText || `Request failed (${status}).`);
   return status === 400 || status === 404 ? { kind: 'rejected', message } : { kind: 'failed', message };
+}
+
+// ---- multiplayer lobby: a seat is identified by its secret token ----
+
+const SEAT_HEADER = 'X-Seat-Token';
+const seatHeaders = (token: string | null): Record<string, string> => (token ? { [SEAT_HEADER]: token } : {});
+
+export async function createLobby(name: string, settings: LobbySettings): Promise<Loaded<CreatedLobbyView>> {
+  const r = await attempt(() => http.POST('/api/lobbies', { body: { name, settings } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not make the table.') };
+}
+
+/** The lobby as the holder of `token` sees it (anybody, when null). */
+export async function getLobby(id: string, token: string | null): Promise<Loaded<LobbyView>> {
+  const r = await attempt(() => http.GET('/api/lobbies/{id}', { params: { path: { id } }, headers: seatHeaders(token) }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not find that table.') };
+}
+
+export async function joinLobby(id: string, name: string): Promise<Loaded<JoinedView>> {
+  const r = await attempt(() => http.POST('/api/lobbies/{id}/join', { params: { path: { id } }, body: { name } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not join the table.') };
+}
+
+export async function leaveLobby(id: string, token: string): Promise<Loaded<null>> {
+  const r = await attempt(() => http.POST('/api/lobbies/{id}/leave', { params: { path: { id } }, headers: seatHeaders(token) }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.response.ok ? { ok: true, value: null } : { ok: false, message: messageOf(r.error, 'Could not leave the table.') };
+}
+
+export async function chooseLobbySpirit(id: string, token: string, spirit: string | null, aspect: string | null = null): Promise<Loaded<LobbyView>> {
+  const r = await attempt(() => http.PUT('/api/lobbies/{id}/spirit', {
+    params: { path: { id } }, headers: seatHeaders(token), body: { spirit, aspect },
+  }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not choose that spirit.') };
+}
+
+export async function changeLobbySettings(id: string, token: string, settings: LobbySettings): Promise<Loaded<LobbyView>> {
+  const r = await attempt(() => http.PUT('/api/lobbies/{id}/settings', { params: { path: { id } }, headers: seatHeaders(token), body: settings }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not change the settings.') };
+}
+
+export async function startLobby(id: string, token: string): Promise<Loaded<{ gameId: string }>> {
+  const r = await attempt(() => http.POST('/api/lobbies/{id}/start', { params: { path: { id } }, headers: seatHeaders(token) }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not start the game.') };
+}
+
+// ---- a started table: what a seat sees and does ----
+
+export async function getTable(id: string, token: string): Promise<Loaded<TableView>> {
+  const r = await attempt(() => http.GET('/api/tables/{id}', { params: { path: { id } }, headers: seatHeaders(token) }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not load the table.') };
+}
+
+export async function getTableStatic(id: string, token: string): Promise<Loaded<StaticView>> {
+  const r = await attempt(() => http.GET('/api/tables/{id}/static', { params: { path: { id } }, headers: seatHeaders(token) }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not load the board.') };
+}
+
+/** What the picks so far need next. Nothing is applied. */
+export async function stepTable(id: string, token: string, action: string, picks: string[]): Promise<Loaded<StepView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/step', { params: { path: { id } }, headers: seatHeaders(token), body: { action, picks } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not check that action.') };
+}
+
+export async function submitTable(id: string, token: string, version: number, action: string, picks: string[]): Promise<Loaded<SubmitView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/submit', { params: { path: { id } }, headers: seatHeaders(token), body: { version, action, picks } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not do that action.') };
+}
+
+export async function answerTable(id: string, token: string, questionId: number, option: string): Promise<Loaded<TableView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/answer', { params: { path: { id } }, headers: seatHeaders(token), body: { questionId, option } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not answer that question.') };
 }

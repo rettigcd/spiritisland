@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using SpiritIsland.Web;
 using SpiritIsland.Web.Endpoints;
+using SpiritIsland.Web.Multi;
 using SpiritIsland.Web.Network;
 using SpiritIsland.Web.Oracle;
 using SpiritIsland.Web.View;
@@ -23,6 +24,15 @@ if( options.Wan )
 builder.Services.AddSingleton<IGameFiles>( sp => new GameFiles(
 	sp.GetRequiredService<IConfiguration>()["GamesDir"] is { Length: > 0 } dir ? dir : Path.Combine( AppContext.BaseDirectory, "games" ) ) );
 builder.Services.AddSingleton<OracleService>();
+// Multiplayer games are kept apart from the solo ones, one JSON file each, in a "multi" folder beside them.
+builder.Services.AddSingleton<IMultiGameFiles>( sp => new MultiGameFiles( Path.Combine(
+	sp.GetRequiredService<IConfiguration>()["GamesDir"] is { Length: > 0 } dir ? dir : Path.Combine( AppContext.BaseDirectory, "games" ), "multi" ) ) );
+builder.Services.AddSingleton<ChangeHub>();
+builder.Services.AddSingleton<MultiGameHost>();
+builder.Services.AddSingleton<ILobbyFiles>( sp => new LobbyFiles( Path.Combine(
+	sp.GetRequiredService<IConfiguration>()["GamesDir"] is { Length: > 0 } dir ? dir : Path.Combine( AppContext.BaseDirectory, "games" ), "lobbies" ) ) );
+builder.Services.AddSingleton<LobbyService>();
+builder.Services.AddSingleton<TableService>();
 // Numbers are numbers, never strings: this keeps the API description (and the client's generated types) to plain integers and doubles.
 builder.Services.ConfigureHttpJsonOptions( o => o.SerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict );
 builder.Services.AddOpenApi();
@@ -57,6 +67,9 @@ app.Use( async ( context, next ) => {
 app.UseDefaultFiles(); // the built client (client/ builds into wwwroot)
 app.UseStaticFiles();
 app.MapGameEndpoints();
+app.MapLobbyEndpoints();
+app.MapTableEndpoints();
+app.MapEventEndpoints();
 app.MapOpenApi();
 /// <summary> This computer's IPv4 addresses on its running network connections (not loopback), which is what other devices type in. </summary>
 static IEnumerable<string> LanAddresses() => System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
