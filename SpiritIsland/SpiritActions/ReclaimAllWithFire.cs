@@ -1,6 +1,6 @@
 ﻿namespace SpiritIsland.NatureIncarnate;
 
-public class ReclaimAllWithFire : SpiritAction, ICanAutoRun {
+public class ReclaimAllWithFire : SpiritAction, ICanAutoRun, ISerializableSelfCmd {
 	public ReclaimAllWithFire()
 		: base(
 			"Reclaim All with Fire",
@@ -10,5 +10,17 @@ public class ReclaimAllWithFire : SpiritAction, ICanAutoRun {
 				spirit.DiscardPile.RemoveAll( HasFire );
 			}
 		) { }
+
+	#region Json
+
+	const string Tag = "ReclaimAllWithFire";
+
+	JsonArray ISerializableSelfCmd.ToJson( ISerializationContext ctx ) => new JsonArray( Tag );
+
+	[ModuleInitializer]
+	internal static void RegisterSerialization()
+		=> SelfCmdRegistry.Register( Tag, ( json, ctx ) => new ReclaimAllWithFire() );
+
+	#endregion Json
 
 }

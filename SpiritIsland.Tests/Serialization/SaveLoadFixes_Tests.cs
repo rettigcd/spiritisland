@@ -206,4 +206,34 @@ public class SaveLoadFixes_Tests {
 		Touches( first, added ).ShouldBeFalse(); // and its lands are no longer next to the board that is gone
 	}
 
+
+	[Fact]
+	public void AnEntityOnSeveralSpaces_ComesBackAsOneInstance() {
+		// Ocean's Drowning is put on the ocean of every board: with two boards, a save loaded and saved again must still hold it once.
+		GameConfiguration cfg = new GameConfiguration { ShuffleNumber = 3 }.ConfigSpirits( Ocean.Name, RiverSurges.Name ).ConfigBoards( "A", "B" );
+		var (original, restored, json) = Restore( cfg );
+
+		JsonObject again = restored.ToJson( new GameStateSerializationContext( restored ) );
+
+		string[] keys = [.. ( (JsonObject)again["Tokens"]!["EntityLookup"]! ).Select( p => p.Key ).Where( k => k.StartsWith( "Drowning" ) )];
+		keys.ShouldBe( ["Drowning"] );
+		again["Tokens"]!.ToJsonString().ShouldBe( json["Tokens"]!.ToJsonString() );
+	}
+
+	[Fact]
+	public void TheGrowthActionsOfEmberEyedBehemothsFourthOption_SurviveASaveAndLoad() {
+		// (the fourth option is removed from the track at the end of Growth, but its actions are still in the spirit's used actions)
+		var (_, restored, _) = Restore( OneSpirit( EmberEyedBehemoth.Name ), gs => {
+			Spirit spirit = gs.Spirits[0];
+			spirit.AddActionFactory( new ReclaimAllWithFire().ToGrowth() );
+			spirit.AddActionFactory( new EmpowerIncarna().ToGrowth() );
+			spirit.AddActionFactory( new MoveOnlyIncarna( 1 ).ToGrowth() );
+		} );
+
+		string[] titles = [.. restored.Spirits[0].GetAvailableActions( Phase.Init ).Select( a => a.Title )];
+		titles.ShouldContain( "Reclaim All with Fire" );
+		titles.ShouldContain( "Empower Incarna" );
+		titles.ShouldContain( "Move Incarna - Range 1" );
+	}
+
 }

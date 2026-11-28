@@ -67,9 +67,21 @@ public class GameStateSerializationContext( GameState gameState ) : ISerializati
 		return entry[0]!.GetValue<string>() switch {
 			"Human" => ctx.DeserializeHumanTokenDetails( (JsonArray)entry[1]! ),
 			"Class" => (ISpaceEntity)ctx.TokenClassByLabel( key ),
-			"Entity" => (ISpaceEntity)SpaceEntitySerialization.Deserialize( (JsonArray)entry[1]!, this ),
+			"Entity" => ResolveEntity( key, (JsonArray)entry[1]! ),
 			var kind => throw new NotSupportedException( $"Unknown ISpaceEntity kind '{kind}'" )
 		};
+	}
+
+	/// <summary>
+	/// One instance per key: an entity that sits on several spaces (Ocean's Drowning is on every board's ocean) has to come back as the one instance,
+	/// not a copy for each space, or the next save would count them as different entities.
+	/// </summary>
+	ISpaceEntity ResolveEntity( string key, JsonArray detail ) {
+		if( _resolved.TryGetValue( key, out ISpaceEntity? known ) ) return known;
+		var entity = (ISpaceEntity)SpaceEntitySerialization.Deserialize( detail, this );
+		_resolved[key] = entity;
+		_keysByEntity.TryAdd( entity, key );
+		return entity;
 	}
 
 	public JsonObject LookupTableToJson() {
@@ -80,12 +92,14 @@ public class GameStateSerializationContext( GameState gameState ) : ISerializati
 	}
 
 	public void LoadLookupTable( JsonObject json ) {
+		_resolved.Clear();
 		foreach( var (key, entry) in json )
 			_lookup[key] = entry!.DeepClone();
 	}
 
 	readonly Dictionary<ISpaceEntity, string> _keysByEntity = [];
 	readonly Dictionary<string, JsonNode> _lookup = [];
+	readonly Dictionary<string, ISpaceEntity> _resolved = [];
 
 	#endregion
 

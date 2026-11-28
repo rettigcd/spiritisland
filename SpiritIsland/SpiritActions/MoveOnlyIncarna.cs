@@ -4,7 +4,7 @@
 /// Allows already-placed Incarna to be moved
 /// </summary>
 public class MoveOnlyIncarna( int range ) 
-	: SpiritAction( "Move Incarna - Range "+range )
+	: SpiritAction( "Move Incarna - Range "+range ), ISerializableSelfCmd
 {
 
 	public int Range { get; } = range;
@@ -18,5 +18,17 @@ public class MoveOnlyIncarna( int range )
 			.UseQuota(new Quota().AddGroup( 1, incarna ))
 			.DoUpToN();
 	}
+
+	#region Json
+
+	const string Tag = "MoveOnlyIncarna";
+
+	JsonArray ISerializableSelfCmd.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, Range );
+
+	[ModuleInitializer]
+	internal static void RegisterSerialization()
+		=> SelfCmdRegistry.Register( Tag, ( json, ctx ) => new MoveOnlyIncarna( json[1]!.GetValue<int>() ) );
+
+	#endregion Json
 
 }
