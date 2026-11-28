@@ -115,6 +115,22 @@ public class SaveLoadFixes_Tests {
 	}
 
 	[Fact]
+	public async Task SunsGainEnergyAnAdditionalTime_IsNotLostBySaveBetweenTheActionAndTheEndOfGrowth() {
+		var (original, restored, _) = Restore( OneSpirit( RiverSurges.Name ), gs =>
+			new GainEnergyAnAdditionalTime().ActAsync( gs.Spirits[0] ).GetAwaiter().GetResult() );
+		Spirit loaded = restored.Spirits[0];
+		int perTurn = loaded.EnergyPerTurn;
+		loaded.Energy = 0;
+
+		await loaded.EndGrowth();
+		loaded.Energy.ShouldBe( 2 * perTurn ); // the energy, and once more
+		await loaded.EndGrowth();
+		loaded.Energy.ShouldBe( 3 * perTurn ); // only once more: it is gone
+
+		original.Spirits[0].Mods.OfType<IRunAfterEnergyCollected>().Count().ShouldBe( 1 ); // (the original had it too)
+	}
+
+	[Fact]
 	public void VolcanosExtraRange_SurvivesASaveAndLoad() {
 		var (_, restored, _) = Restore( OneSpirit( JaggedEarth.VolcanoLoomingHigh.Name ) );
 
@@ -142,7 +158,10 @@ public class SaveLoadFixes_Tests {
 
 		restored.Island.Boards.Select( b => b.Name ).ShouldBe( original.Island.Boards.Select( b => b.Name ) );
 		restored.Island.Boards.Length.ShouldBe( 2 );
+		Touches( restored.Island.Boards[0], restored.Island.Boards[1] ).ShouldBeTrue(); // the added board is joined to the first one
 	}
+
+	static bool Touches( Board a, Board b ) => a.Spaces_Unfiltered.Any( s => s.Adjacent_Existing.Any( n => b.Spaces_Unfiltered.Contains( n ) ) );
 
 	[Fact]
 	public void LoadingAnEarlierSave_TakesAwayABoardThatWasAddedSince() {
@@ -156,9 +175,15 @@ public class SaveLoadFixes_Tests {
 		island.AddBoard( BoardFactory.Build( name, orientation ).Sides[0], island.Boards[0].Sides[0] );
 		game.Island.Boards.Length.ShouldBe( 2 );
 
+		Board first = game.Island.Boards[0];
+		Board added = game.Island.Boards[1];
+		Touches( first, added ).ShouldBeTrue();
+
 		game.RestoreFromJson( before, new GameStateSerializationContext( game ) ); // a rewind
 
 		game.Island.Boards.Length.ShouldBe( 1 );
+		game.Island.Boards[0].ShouldBeSameAs( first ); // the board that stays is not built again
+		Touches( first, added ).ShouldBeFalse(); // and its lands are no longer next to the board that is gone
 	}
 
 }

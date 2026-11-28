@@ -452,12 +452,13 @@ public class GameState : IHaveMemento {
 	/// <summary>
 	/// The island's boards come before everything else: a power can add a board (Dream of the Untouched Land), and then neither a rollback
 	/// (the game has a board that the save does not) nor a load onto a freshly built game (it lacks one that the save has) would match.
-	/// When the boards are the ones the save has, they stay as they are (only the native terrain is put back); otherwise the island is
-	/// built again as it was saved, boards in the same order, so a board is still found for the spirit with its number.
+	/// When the boards are the ones the save has, they stay as they are (only the native terrain is put back). When some were added or
+	/// taken away, only those are (the boards that stay keep whatever a power did to their lands). Only when the boards do not line up is
+	/// the island built again as it was saved, boards in the same order, so a board is still found for the spirit with its number.
 	/// </summary>
 	void RestoreIslandFromJson( JsonArray json ) {
 		string[] saved = [.. ( (JsonArray)json[0]! ).Select( b => ( (JsonArray)b! )[0]!.GetValue<string>() )];
-		if( saved.SequenceEqual( Island.Boards.Select( b => b.Name ) ) )
+		if( saved.SequenceEqual( Island.Boards.Select( b => b.Name ) ) || Island.TryChangeBoardsTo( json ) )
 			Island.RestoreTerrainFromJson( (JsonArray)json[1]! );
 		else
 			Island = Island.FromJson( json );

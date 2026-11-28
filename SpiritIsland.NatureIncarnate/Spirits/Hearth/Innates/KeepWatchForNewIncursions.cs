@@ -34,7 +34,7 @@ public class KeepWatchForNewIncursions {
 		readonly Spirit _spirit = spirit;
 
 		public async Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
-			if(!_used
+			if(_used // once this turn
 				|| !args.Added.HasTag( TokenCategory.Invader )
 			) return;
 

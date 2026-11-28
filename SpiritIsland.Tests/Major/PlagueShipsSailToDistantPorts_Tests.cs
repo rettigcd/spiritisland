@@ -135,6 +135,25 @@ public class PlagueShipsSailToDistantPorts_Tests {
 		gs.Fear.Deck.Count.ShouldBe( fearCards - 1 );
 	}
 
+	[Fact]
+	public async Task WhenADiseaseCoversMoreThanIsLeftToPay_TheFearCardIsStillRemoved() {
+		// (1 Energy and 1 Disease: 3 needed, 1 + 3 paid. The cost went below 0 and the card was only removed at exactly 0.)
+		var (gs, spirit, target, other) = NewGame( energy: 1 );
+		gs.Tokens[other].Init( Token.Disease, 1 );
+		int fearCards = gs.Fear.Deck.Count;
+
+		await When_Playing( spirit, target, user => {
+			user.NextDecision.HasPrompt( ThresholdPrompt ).Choose( "Yes" );
+			user.NextDecision.HasPrompt( SelectAction ).Choose( PayOption );
+			user.NextDecision.HasPrompt( PayPrompt( 3 ) ).Choose( spirit.SpiritName ); // 2 still needed
+			user.NextDecision.HasPrompt( PayPrompt( 2 ) ).ChooseFirst(); // the Disease
+		} );
+
+		spirit.Energy.ShouldBe( 0 );
+		gs.Tokens[other].Disease.Count.ShouldBe( 0 );
+		gs.Fear.Deck.Count.ShouldBe( fearCards - 1 );
+	}
+
 	#endregion Paying to remove the Fear card
 
 

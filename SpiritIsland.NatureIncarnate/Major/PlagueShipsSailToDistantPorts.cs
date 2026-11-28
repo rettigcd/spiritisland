@@ -57,7 +57,7 @@ public class PlagueShipsSailToDistantPorts {
 			}
 		}
 		
-		if(cost == 0)
+		if(cost <= 0) // (a Disease is worth 3, so what is left can be below 0)
 			gs.Fear.Deck.Pop();
 
 	}

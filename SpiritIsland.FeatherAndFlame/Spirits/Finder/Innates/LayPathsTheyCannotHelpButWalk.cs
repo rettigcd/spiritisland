@@ -10,22 +10,24 @@ public class LayPathsTheyCannotHelpButWalk {
 	static async public Task Option1( TargetSpaceCtx ctx ) {
 
 		var source = ctx.SourceSelector;
+		var quota = new Quota(); // (a selector takes one Quota: a group for each kind)
 
 		// Push up to half( rounded down ) of Invaders from target land.
-		AddHalf(source, ctx.Space, Human.Invader );
+		AddHalf( quota, ctx.Space, Human.Invader );
 		// Do likewise for dahan
-		AddHalf(source, ctx.Space, Human.Dahan);
+		AddHalf( quota, ctx.Space, Human.Dahan );
 		// Presence
-		AddHalf( source, ctx.Space, ctx.AllPresenceTokens );
+		AddHalf( quota, ctx.Space, ctx.AllPresenceTokens );
 		// and beast( each separately ).
-		AddHalf( source, ctx.Space, Token.Beast );
+		AddHalf( quota, ctx.Space, Token.Beast );
 
-		await source.PushUpToN( ctx.Self );
+		await source.UseQuota( quota ).PushUpToN( ctx.Self );
 	}
 
-	static void AddHalf( SourceSelector ss, Space space, params ITokenClass[] groups ) {
+	static void AddHalf( Quota quota, Space space, params ITokenClass[] groups ) {
+		if( groups.Length == 0 ) return; // (no presence tokens: nothing of that kind)
 		int count = space.SumAny(groups) / 2; // half rounded down.
-		ss.UseQuota(new Quota().AddGroup(count,groups));
+		quota.AddGroup( count, groups );
 	}
 
 

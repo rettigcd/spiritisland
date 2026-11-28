@@ -53,7 +53,8 @@ public class DrawTowardsAConsumingVoid {
 
 		// destroy 1 presence from each Spirit.
 		foreach(var spirit in GameState.Current.Spirits)
-			await ctx.Space.Destroy( spirit.Presence.Token, 1 );
+			if( 0 < ctx.Space[spirit.Presence.Token] ) // (a spirit with none here has nothing to lose: destroying 1 would throw)
+				await ctx.Space.Destroy( spirit.Presence.Token, 1 );
 
 		// Remove 2 beast
 		await ctx.Beasts.Remove( 2, RemoveReason.Removed );

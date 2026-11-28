@@ -80,6 +80,52 @@ public sealed class Island : IHaveMemento {
 		Boards = Boards.Where( x => x != b ).ToArray();
 	}
 
+	/// <summary>
+	/// Makes the island's boards the ones a save has (<see cref="ToJson"/>) by taking away the boards it no longer has and adding the ones it
+	/// has now, leaving the boards that stay as they are (a power may have changed their spaces' connections). False, and nothing changed, when
+	/// the boards that stay are not the first boards of the save in the same places: then the island has to be built again
+	/// (<see cref="FromJson"/>).
+	/// </summary>
+	public bool TryChangeBoardsTo( JsonArray json ) {
+		JsonArray[] saved = [.. ( (JsonArray)json[0]! ).Select( n => (JsonArray)n! )];
+		string[] names = [.. saved.Select( b => b[0]!.GetValue<string>() )];
+		Board[] stay = [.. Boards.Where( b => names.Contains( b.Name ) )];
+		for( int i = 0; i < stay.Length; ++i ) {
+			BoardOrientation o = stay[i].Orientation;
+			if( names[i] != stay[i].Name
+				|| saved[i][1]!.GetValue<int>() != o.Offset.X || saved[i][2]!.GetValue<int>() != o.Offset.D60 || saved[i][3]!.GetValue<int>() != o.RotationSteps )
+				return false;
+		}
+
+		foreach( Board gone in Boards.Except( stay ).ToArray() ) {
+			foreach( SpaceSpec space in gone.Spaces_Unfiltered )
+				space.Disconnect(); // (the other boards' lands are no longer next to it)
+			RemoveBoard( gone );
+		}
+		for( int i = stay.Length; i < saved.Length; ++i ) {
+			JsonArray b = saved[i];
+			Board added = BoardFactory.Build( b[0]!.GetValue<string>(), new BoardOrientation( new BoardCoord( b[1]!.GetValue<int>(), b[2]!.GetValue<int>() ), b[3]!.GetValue<int>() ) );
+			added.InvaderActionCount = b[4]!.GetValue<int>();
+			Boards = [.. Boards, added];
+			ConnectToTheOtherBoards( added );
+		}
+		ValidateNoOverlap();
+		ValidateAccessibleOceans();
+		return true;
+	}
+
+	/// <summary> Connects the sides of a board to the sides of the other boards that they touch (as <see cref="ConnectSides"/> does for them all). </summary>
+	void ConnectToTheOtherBoards( Board added ) {
+		foreach( Board other in Boards.Where( b => b != added ) )
+			for( int s1 = 0; s1 < 3; s1++ ) {
+				SideCoords otherSide = other.Orientation.SideCoord( s1 );
+				SideCoords otherReversed = new SideCoords( otherSide.To, otherSide.From );
+				for( int s2 = 0; s2 < 3; ++s2 )
+					if( otherReversed == added.Orientation.SideCoord( s2 ) )
+						added.Sides[s2].ConnectTo( other.Sides[s1] );
+			}
+	}
+
 	public void AddBoard( BoardSide newBoardSide, BoardSide existing ) {
 		newBoardSide.ConnectTo( existing );
 		var boardList = Boards.ToList();
