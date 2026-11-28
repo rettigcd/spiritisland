@@ -103,13 +103,9 @@ Findings from reading the code, and what to do about each.
 - `GameConfiguration.Spirits` is already an array and `GameState` already takes several spirits and boards. Check that new-game setup (boards, adversary, scenario, seat order) works for 2 to 4 spirits, and write down what a "seat" is: its index in `Spirits`, which is also its board.
 - Keep the engine's save/restore rules (see the doc comment on `GameState.RestoreFromJson`). Every new piece of state has to round-trip.
 
-## Steps
+## Later
 
-Each step ends with tests passing and is committed on its own.
-
-1. **Random-play coverage** like `EverySpirit_Tests`, with 2 and 3 spirits over many seeds, to flush out hidden single-spirit assumptions. Include one game played to the end.
-
-Later (not part of the steps above):
+No numbered steps are left. What remains:
 - **Every board in parallel.** Each spirit answers its own board's questions (its cascading blight, its Ravage) on its front channel while the other boards run. It needs per-spirit Fear parts and per-board Ravage, Build and Explore, and care with the effects that cross boards.
 - **Each spirit submits its choices as one sequence under a lock** for Fear and blight cards, as decided; if a choice is no longer available the lock rejects it and the spirit picks again.
 
