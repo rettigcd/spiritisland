@@ -37,7 +37,7 @@ single-spirit actions, `IActOnBehalfOf`, `ActionScope.Actor`), which stays on th
 
 ## Next steps
 
-1. **Space mods, fear cards and blight cards that ask a spirit** (`SpaceModDecisions.md`): groups A and C ask a fixed seat or the mod's owner. Built and tested: in the Invader phase a decision of a spirit other than seat 0 goes to that spirit's side channel, and the action waits. Fourteen mods are played both ways in `InvaderMods_Tests` and end in the same state, and the Venomous Spiders skip is tested separately. Not run, because they do not ask anything in the Invader phase (checked 2026-11-28, see the log): the group B mods, Consider a Harmonious Nature tier 1, Sleep and Never Waken, Cleaning Up Messes Is a Drag, Scotland's blight removal, Habsburg's bonus damage, Fear Pushes Invaders and Keep Watch for New Incursions (a bug). What is left: play each Fear card (30) and each blight card (13) in the Invader phase both ways, as the mods are; the other prompts in `SeriesAndSeatZero.md` (the multi-player plan, step 2); and, later, each spirit's own board in parallel on its front channel.
+1. **Later: every board in parallel.** Each spirit answers its own board's questions on its front channel (the multi-player plan has the details). Everything that asks another spirit in the Invader phase is tested both ways (the mods, the Fear cards at each terror level, the Blight cards); nothing is left to do for it now.
 
 ## Open questions
 

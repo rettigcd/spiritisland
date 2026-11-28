@@ -107,13 +107,12 @@ Findings from reading the code, and what to do about each.
 
 Each step ends with tests passing and is committed on its own.
 
-1. **Fear cards, blight cards and the other seat-0 prompts.**
-   - **Already true:** a spirit other than the one running an action is asked through its side channel, so Fear cards and blight cards already ask each spirit its own part.
-   - **To do: play every Fear card (30) and every blight card (13) in the Invader phase both ways** and compare the end states, as `InvaderMods_Tests` does for the mods.
-   - **To do: check the other prompts** in `docs/multi-spirit/SeriesAndSeatZero.md` that ask seat 0 or the board's spirit.
-   - **Later:** every board in parallel, and each spirit submitting its choices as one sequence under a lock, as decided for Fear and blight.
-2. **Stepwise-replay support**: a way to ask "apply this spirit's picks against the newest checkpoint, accept or reject", the call Phase 2 needs. The run-again-with-picks of an action that spans spirits is built (`PendingAction`, `AnswerAsync`) but it only starts from a pending action; this call is for one spirit's whole action built elsewhere (the web client). Test an action that becomes invalid because another spirit moved a token first (a dropped pending action is already tested for a pick that is no longer offered).
-3. **Random-play coverage** like `EverySpirit_Tests`, with 2 and 3 spirits over many seeds, to flush out hidden single-spirit assumptions. Include one game played to the end.
+1. **Stepwise-replay support**: a way to ask "apply this spirit's picks against the newest checkpoint, accept or reject", the call Phase 2 needs. The run-again-with-picks of an action that spans spirits is built (`PendingAction`, `AnswerAsync`) but it only starts from a pending action; this call is for one spirit's whole action built elsewhere (the web client). Test an action that becomes invalid because another spirit moved a token first (a dropped pending action is already tested for a pick that is no longer offered).
+2. **Random-play coverage** like `EverySpirit_Tests`, with 2 and 3 spirits over many seeds, to flush out hidden single-spirit assumptions. Include one game played to the end.
+
+Later (not part of the steps above):
+- **Every board in parallel.** Each spirit answers its own board's questions (its cascading blight, its Ravage) on its front channel while the other boards run. It needs per-spirit Fear parts and per-board Ravage, Build and Explore, and care with the effects that cross boards.
+- **Each spirit submits its choices as one sequence under a lock** for Fear and blight cards, as decided; if a choice is no longer available the lock rejects it and the spirit picks again.
 
 Tests to write along the way (the engine's, not the web's): no spirit is ever offered Fast while another is still in Growth, and likewise for every row of the table; the Invader phase runs exactly once per round with any number of spirits; a spirit with a pending "reclaim 1 played card" is asked in the `TimePasses` step, before the reset, and the others are done at once; a win or loss releases everyone; load-then-advance gives the same waiting state as before saving; solo games are unaffected (the existing solo tests stay green and `SoloGame` is not edited except for anything the audit forces).
 
@@ -121,7 +120,7 @@ Tests to write along the way (the engine's, not the web's): no spirit is ever of
 
 Not designed yet; written down so Phase 1 does not make it harder.
 
-- The oracle's request shape stays `{ checkpointVersion, picks[] }`, plus the spirit being played. A stale version means replay (engine step 2), not 409. An action that passes between spirits carries its pending picks and which spirit made each (built: `PendingAction`).
+- The oracle's request shape stays `{ checkpointVersion, picks[] }`, plus the spirit being played. A stale version means replay (engine step 1), not 409. An action that passes between spirits carries its pending picks and which spirit made each (built: `PendingAction`).
 - The engine events become server push (SSE or WebSockets), and the client re-renders from any pushed view (rule 4 of the web plan's multiplayer-ready choices). The events are `StepChanged`, `SpiritDone`, `ActionCommitted`, `QuestionsChanged` (look at `QuestionsFor` again: another spirit's action waits for this spirit, or no longer does) and `ActionDropped` (an action started over, and why).
 - After a rejection, show what the other spirits did (their log lines) and highlight what changed on the board.
 - A "waiting for ..." banner naming the spirits still working in the step.

@@ -58,6 +58,89 @@ public class InvaderMods_Tests( ITestOutputHelper output ) {
 	static Task CallInternal( Type inProject, string typeName, string method, params object[] args )
 		=> (Task)inProject.Assembly.GetType( typeName, throwOnError: true )!.GetMethod( method )!.Invoke( null, args )!;
 
+	/// <summary>
+	/// Invaders, Dahan, Blight, Disease, Beasts and both spirits' presence on the first lands of each board, so that most Fear cards and Blight
+	/// cards have something to choose from.
+	/// </summary>
+	static async Task BusyIsland( GameState gs, bool withBlight = true, bool withInvaders = true ) {
+		foreach( Board board in gs.Island.Boards ) {
+			Space[] lands = [.. board.Spaces.ScopeTokens().Where( s => !s.SpaceSpec.IsOcean ).Take( 6 )];
+			for( int i = 0; i < lands.Length; ++i ) {
+				Space land = lands[i];
+				switch( i % 3 ) {
+					case 0:
+						if( withInvaders ) {
+							await land.AddDefaultAsync( Human.Explorer, 2, AddReason.Added );
+							await land.AddDefaultAsync( Human.Town, 1, AddReason.Added );
+						}
+						await land.AddDefaultAsync( Human.Dahan, 2, AddReason.Added );
+						break;
+					case 1:
+						if( withInvaders ) {
+							await land.AddDefaultAsync( Human.City, 1, AddReason.Added );
+							await land.AddDefaultAsync( Human.Explorer, 1, AddReason.Added );
+						}
+						await land.AddDefaultAsync( Human.Dahan, 1, AddReason.Added );
+						if( withBlight ) land.Init( Token.Blight, 1 );
+						break;
+					default:
+						if( withInvaders ) await land.AddDefaultAsync( Human.Town, 2, AddReason.Added );
+						await land.AddDefaultAsync( Human.Dahan, 1, AddReason.Added );
+						land.Init( Token.Disease, 1 );
+						land.Init( Token.Beast, 1 );
+						break;
+				}
+				if( i < 3 )
+					foreach( Spirit spirit in gs.Spirits )
+						land.Init( spirit.Presence.Token, 1 + i % 2 );
+			}
+		}
+	}
+
+	/// <summary> The terror level is worked out from how many Fear cards are left in the deck (3 for each level). </summary>
+	static void SetTerrorLevel( GameState gs, int level ) {
+		int cards = level switch { 1 => 9, 2 => 5, _ => 2 };
+		gs.Fear.Deck.Clear();
+		for( int i = 0; i < cards; ++i )
+			gs.Fear.Deck.Push( new NullFearCard() );
+		gs.Fear.TerrorLevel.ShouldBe( level );
+	}
+
+	/// <summary> Each Fear card, resolved at each terror level, on the busy island. Seat 0 plays the Invader phase and seat 1 is the other spirit. </summary>
+	static IEnumerable<Scenario> FearCardScenarios() {
+		foreach( IFearCard card in Builder.BuildFearCards() ) {
+			string typeName = card.GetType().Name;
+			for( int level = 1; level <= 3; ++level ) {
+				int terror = level;
+				yield return new Scenario( $"Fear card {( (IOption)card ).Text}, terror level {terror}", RiverSurges.Name, 0, async ( owner, land ) => {
+					GameState gs = GameState.Current;
+					await BusyIsland( gs );
+					SetTerrorLevel( gs, terror );
+					gs.Fear.ActivatedCards.Push( Builder.BuildFearCards().First( c => c.GetType().Name == typeName ) );
+				} );
+			}
+		}
+	}
+
+	/// <summary>
+	/// Each Blight card, drawn when the card in play runs out of Blight during a Ravage that blights a land: its "Immediately" effect then runs
+	/// inside the Invader action. (The card in play is a Still Healthy card, which draws the next card when it runs out.)
+	/// </summary>
+	static IEnumerable<Scenario> BlightCardScenarios() {
+		foreach( BlightCard card in Builder.BuildBlightCards() ) {
+			string typeName = card.GetType().Name;
+			yield return new Scenario( $"Blight card {card.Name}, drawn during a Ravage", RiverSurges.Name, 0, async ( owner, land ) => {
+				GameState gs = GameState.Current;
+				await BusyIsland( gs, withBlight: false, withInvaders: false ); // (Blight on the island cascades, and a Ravage of many lands would run the card out: the game would be lost)
+				var inPlay = new NatureIncarnate.ThrivingCrops { CardFlipped = true };
+				gs.BlightCard = inPlay;
+				inPlay.InitBlight( 1 ); // the first Blight that is taken runs it out
+				gs.BlightCards = [Builder.BuildBlightCards().First( c => c.GetType().Name == typeName ), new NullBlightCard()]; // (a Still Healthy card that is drawn can run out too)
+				await RavageThatBlights( land );
+			} );
+		}
+	}
+
 	static readonly Scenario[] Scenarios = [
 		new( "Sweltering Exhaustion (skip a Ravage or Build)", RiverSurges.Name, 0, async ( owner, land ) => {
 			await Populate( land );
@@ -142,6 +225,8 @@ public class InvaderMods_Tests( ITestOutputHelper output ) {
 		new( "Russia level 2, A Sense of Pending Disaster (push the Explorer a Ravage destroys)", RiverSurges.Name, 1, async ( owner, land ) => {
 			await RavageThatDestroysAnExplorer( land );
 		}, Adversary: (JaggedEarth.Russia.Name, 2) ),
+		.. FearCardScenarios(),
+		.. BlightCardScenarios(),
 	];
 
 	public static IEnumerable<object[]> Names => Scenarios.Select( s => new object[] { s.Name } );
@@ -244,7 +329,7 @@ public class InvaderMods_Tests( ITestOutputHelper output ) {
 				}
 		}
 		try { await play; }
-		catch( GameOverException ) { output.WriteLine( $"NOT EXERCISED {name}: the game ended in this setup" ); return; }
+		catch( GameOverException over ) { output.WriteLine( $"NOT EXERCISED {name}: the game ended in this setup ({over.Message})" ); return; }
 		string liveJson = await Task.Run( () => { ActionScope.Initialize( liveState.RootScope ); return State( liveState ); } );
 
 		// ---- the multiplayer way
