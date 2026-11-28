@@ -131,6 +131,26 @@ public class SaveLoadFixes_Tests {
 	}
 
 	[Fact]
+	public void LoadingASaveOntoTheSameGame_TakesAwayAModAddedSince_AndDoesNotDoubleOneThatWasSaved() {
+		// (a rewind or a rolled-back action: the mod an action added after the save must not stay, or the replay adds it again)
+		GameState game = _builder.BuildGame( OneSpirit( RiverSurges.Name ) );
+		ActionScope.Initialize( game.RootScope );
+		Spirit spirit = game.Spirits[0];
+		spirit.Mods.OfType<IRunAfterEnergyCollected>().ShouldBeEmpty();
+		JsonObject before = game.ToJson( new GameStateSerializationContext( game ) );
+		new GainEnergyAnAdditionalTime().ActAsync( spirit ).GetAwaiter().GetResult(); // adds a mod
+		JsonObject during = game.ToJson( new GameStateSerializationContext( game ) );
+
+		game.RestoreFromJson( before, new GameStateSerializationContext( game ) );
+		spirit.Mods.OfType<IRunAfterEnergyCollected>().ShouldBeEmpty(); // the one added after the save is gone
+
+		game.RestoreFromJson( during, new GameStateSerializationContext( game ) );
+		spirit.Mods.OfType<IRunAfterEnergyCollected>().Count().ShouldBe( 1 );
+		game.RestoreFromJson( during, new GameStateSerializationContext( game ) );
+		spirit.Mods.OfType<IRunAfterEnergyCollected>().Count().ShouldBe( 1 ); // and loading it again does not add a second
+	}
+
+	[Fact]
 	public void VolcanosExtraRange_SurvivesASaveAndLoad() {
 		var (_, restored, _) = Restore( OneSpirit( JaggedEarth.VolcanoLoomingHigh.Name ) );
 

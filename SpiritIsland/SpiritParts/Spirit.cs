@@ -42,7 +42,10 @@ public abstract partial class Spirit
 		InitializeInternal(board,gameState);
 		foreach(var init in Mods.OfType<IInitializeSpirit>().ToArray())
 			init.Initialize();
+		_modsAtTheStart = Mods.All; // (what building the spirit gave it, as opposed to what was added during the game)
 	}
+
+	ISpiritMod[]? _modsAtTheStart;
 
 	public void AddCardToHand( PowerCard card ){
 		Hand.Add(card);
@@ -812,6 +815,11 @@ public abstract partial class Spirit
 		Mods.OfType<ISerializableSpiritMod>().Select( m => (JsonNode)m.ToJson( ctx ) ).ToArray() );
 
 	void RestoreModsFromJson( JsonArray json, ISerializationContext ctx ) {
+		// A mod that was added during the game and is saved is put back below if the save has it. If this game is not a freshly built one
+		// (a rollback), one that was added after the save is still here and has to go, or the replay would add it a second time.
+		if( _modsAtTheStart is not null )
+			foreach( ISpiritMod added in Mods.All.Where( m => m is ISerializableSpiritMod && !_modsAtTheStart.Contains( m ) ).ToArray() )
+				Mods.Remove( added );
 		foreach( JsonNode? n in json ) SpiritModRegistry.Restore( this, (JsonArray)n!, ctx );
 	}
 

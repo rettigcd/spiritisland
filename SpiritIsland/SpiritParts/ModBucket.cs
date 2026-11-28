@@ -16,6 +16,9 @@ public class ModBucket {
 		_typeArrayLookup.Clear(); // invalidate/recalculate
 	}
 
+	/// <summary> Every mod, in the order they were added. </summary>
+	public ISpiritMod[] All => [.. _mods];
+
 	/// <summary>
 	/// Caches each type so we don't have to reflect on each type every time we call it.
 	/// </summary>
