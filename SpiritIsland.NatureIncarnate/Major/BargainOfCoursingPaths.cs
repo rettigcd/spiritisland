@@ -32,9 +32,10 @@ public class BargainOfCoursingPaths {
 	/// <summary>
 	/// For each Action, Moves tokens added to its space to a single other space.
 	/// </summary>
-	class CoursingPaths( Spirit spirit ) 
+	internal class CoursingPaths( Spirit spirit ) 
 		: TokenClassToken(Name,'>', Img.Land_Push_Dahan)
 		, IHandleTokenAdded
+		, ISerializableSpaceEntity
 	{
 
 		const string Name = "Coursing Paths";
@@ -51,6 +52,15 @@ public class BargainOfCoursingPaths {
 			ActionScope.Current.Log( new Log.Debug( $"{Name} moving {args.Count} {args.Added} from {args.To.Text} to {destination.Label}" ) );
 			await args.Added.On(to).MoveTo(destination,args.Count);
 		}
+
+		// (without this the token is saved but cannot be loaded: any rollback of a game where it is in play would fail)
+		JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, ctx.IndexOf( _spirit ) );
+
+		const string Tag = "CoursingPaths";
+
+		[ModuleInitializer]
+		internal static void RegisterSerialization()
+			=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => new CoursingPaths( ctx.SpiritAt( (int)json[1]! ) ) );
 
 		async Task<Space> GetDestination( ITokenAddedArgs args ) {
 			ActionScope scope = ActionScope.Current;

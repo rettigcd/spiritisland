@@ -272,6 +272,8 @@ public abstract partial class Spirit
 		// Energy
 		Energy += EnergyPerTurn;
 		await EnergyCollected.InvokeAsync(this);
+		foreach( var mod in Mods.OfType<IRunAfterEnergyCollected>().ToArray() )
+			mod.EnergyWasCollected( this );
 
 		// Elements from the Presence Tracks were added when the round started.
 

@@ -20,11 +20,8 @@ public class AidFromLesserSpirits : BlightCard {
 				// They may be used every turn as if played, but cost no card plays/energy.
 				// (don't put card in hand, because we don't want them discarding or forgetting, or playing normally.)
 				// (Just add it and its elements every time.)
-				// !!! This is not rolled-back if we do a rewind
-				spirit.EnergyCollected.Add( ( Spirit s ) => {
-					s.AddActionFactory( card );
-					s.Elements.Add( card.Elements );
-				});
+				// (a mod, not a handler on EnergyCollected, so that it is saved with the spirit)
+				spirit.Mods.Add( new FreeCardEachTurn( card ) );
 
 			}
 
@@ -33,8 +30,30 @@ public class AidFromLesserSpirits : BlightCard {
 
 		} );
 
+	/// <summary> The card the spirit may use every turn as if played: added, with its elements, each time the spirit collects its energy. </summary>
+	class FreeCardEachTurn( PowerCard card ) : IRunAfterEnergyCollected, ISerializableSpiritMod {
+
+		public PowerCard Card { get; } = card;
+
+		void IRunAfterEnergyCollected.EnergyWasCollected( Spirit spirit ) {
+			spirit.AddActionFactory( Card );
+			spirit.Elements.Add( Card.Elements );
+		}
+
+		JsonArray ISerializableSpiritMod.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, Card.ToJson() );
+
+		public const string Tag = "AidFromLesserSpirits";
+	}
+
 	[ModuleInitializer]
-	internal static void RegisterSerialization()
-		=> BlightCardRegistry.Register( nameof( AidFromLesserSpirits ), ( json, ctx ) => new AidFromLesserSpirits() );
+	internal static void RegisterSerialization() {
+		BlightCardRegistry.Register( nameof( AidFromLesserSpirits ), ( json, ctx ) => new AidFromLesserSpirits() );
+		SpiritModRegistry.Register( FreeCardEachTurn.Tag, ( spirit, json, ctx ) => {
+			PowerCard card = PowerCardRegistry.Deserialize( json[1]! );
+			// (restoring onto a game that already has it, such as a rollback, must not add it twice)
+			if( !spirit.Mods.OfType<FreeCardEachTurn>().Any( m => m.Card.Title == card.Title ) )
+				spirit.Mods.Add( new FreeCardEachTurn( card ) );
+		} );
+	}
 
 }

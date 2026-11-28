@@ -126,14 +126,17 @@ public sealed class Island : IHaveMemento {
 		} ).ToArray();
 
 		var island = new Island( boards );
+		island.RestoreTerrainFromJson( (JsonArray)json[1]! );
+		return island;
+	}
 
-		var spacesByLabel = island.Boards.SelectMany( b => b.Spaces_Unfiltered ).OfType<SingleSpaceSpec>().ToDictionary( s => s.Label );
-		foreach( JsonNode? node in (JsonArray)json[1]! ) {
+	/// <summary> Puts back the native terrain of the lands that a power changed ([ [spaceLabel, (int)Terrain], ... ], as <see cref="ToJson"/> writes it). </summary>
+	public void RestoreTerrainFromJson( JsonArray terrain ) {
+		var spacesByLabel = Boards.SelectMany( b => b.Spaces_Unfiltered ).OfType<SingleSpaceSpec>().ToDictionary( s => s.Label );
+		foreach( JsonNode? node in terrain ) {
 			var pair = (JsonArray)node!;
 			spacesByLabel[pair[0]!.GetValue<string>()].NativeTerrain = (Terrain)pair[1]!.GetValue<int>();
 		}
-
-		return island;
 	}
 
 	#endregion Json

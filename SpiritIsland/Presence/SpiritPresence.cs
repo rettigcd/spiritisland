@@ -236,7 +236,7 @@ public class SpiritPresence : IKnowSpiritLocations, ITokenClass, IHaveMemento {
 	#region Json
 
 	/// <summary>
-	/// [ energyJson, cardPlaysJson, destroyedCount, incarnaEmpowered, customStateJson ]. Only the mutable
+	/// [ energyJson, cardPlaysJson, destroyedCount, incarnaEmpowered, customStateJson, energyPerTurn, cardPlayPerTurn, firstEnergyTrackValue ]. Only the mutable
 	/// runtime deltas - Track structure/slot contents (which Tracks exist on Energy/CardPlays) is
 	/// spirit-type data, identical every time the same concrete Spirit subtype is (re)constructed, so it
 	/// isn't captured here - same reasoning Spirit.ToJson uses for GrowthTrack's Groups/PickGroups
@@ -245,16 +245,26 @@ public class SpiritPresence : IKnowSpiritLocations, ITokenClass, IHaveMemento {
 	/// Seeks Its Form) and FinderTrack (Finder of Paths Unseen) as well as the plain PresenceTrack case.
 	/// customStateJson is CustomStateToJson below - SerpentPresence's AbsorbedPresences is the one known
 	/// override, hence the ISerializationContext parameter neither Energy/CardPlays/Destroyed/Incarna
-	/// otherwise need.
+	/// otherwise need. energyPerTurn and cardPlayPerTurn are saved rather than derived from what is revealed: they are kept up to date as
+	/// slots are revealed and returned, and the two can differ (the game must play on as it would have without the save).
 	/// </summary>
 	public JsonArray ToJson( ISerializationContext ctx ) => new JsonArray(
-		Energy.ToJson(), CardPlays.ToJson(), Destroyed.Count, Incarna.Empowered, CustomStateToJson( ctx ) );
+		Energy.ToJson(), CardPlays.ToJson(), Destroyed.Count, Incarna.Empowered, CustomStateToJson( ctx ), EnergyPerTurn, CardPlayPerTurn, FirstEnergyTrackValue() );
+
+	/// <summary> The energy of the first energy slot: a Bargain lowers it (and the others), and the spirit as built again has the original. Null when there is none. </summary>
+	int? FirstEnergyTrackValue() => Energy.Slots.FirstOrDefault( t => t.Energy.HasValue )?.Energy;
 
 	/// <summary> Restores onto an already-constructed SpiritPresence - see Spirit.RestoreFromJson. </summary>
 	public void RestoreFromJson( JsonArray json, ISerializationContext ctx ) {
 		Energy.RestoreFromJson( json[0]! );
 		CardPlays.RestoreFromJson( json[1]! );
-		InitEnergyAndCardPlays(); // per-turn totals are derived from what's revealed, as in the Memento restore
+		InitEnergyAndCardPlays(); // (a save without the saved totals: derive them from what's revealed, as in the Memento restore)
+		if( 8 <= json.Count && json[7] is JsonNode savedFirst && FirstEnergyTrackValue() is int built )
+			AdjustEnergyTrackDueToBargain( savedFirst.GetValue<int>() - built ); // (a Bargain made the slots worth less)
+		if( 7 <= json.Count ) {
+			EnergyPerTurn = json[5]!.GetValue<int>();
+			CardPlayPerTurn = json[6]!.GetValue<int>();
+		}
 		Destroyed.Count = json[2]!.GetValue<int>();
 		Incarna.Empowered = json[3]!.GetValue<bool>();
 		RestoreCustomStateFromJson( json[4], ctx );

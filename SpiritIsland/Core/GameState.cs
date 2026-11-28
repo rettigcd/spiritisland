@@ -380,6 +380,7 @@ public class GameState : IHaveMemento {
 	public JsonObject ToJson( ISerializationContext ctx ) => new JsonObject {
 		["RoundNumber"] = RoundNumber,
 		["Phase"] = (int)Phase,
+		["Island"] = Island.ToJson(),
 		["Tokens"] = Tokens.ToJson( ctx ),
 		["InvaderDeck"] = InvaderDeck.ToJson(),
 		["Fear"] = Fear.ToJson(),
@@ -426,6 +427,8 @@ public class GameState : IHaveMemento {
 		RoundNumber = json["RoundNumber"]!.GetValue<int>();
 		Phase = (Phase)json["Phase"]!.GetValue<int>();
 
+		if( json["Island"] is JsonArray island ) // (a save from before the island was saved has none)
+			RestoreIslandFromJson( island );
 		Tokens_ForIsland.FromJson( Tokens, (JsonObject)json["Tokens"]!, ctx );
 		InvaderDeck.Ravage.Engine.ResolveAfterTokensRestored( ctx );
 
@@ -444,6 +447,20 @@ public class GameState : IHaveMemento {
 		RestorePreInvaderPhaseActionsFromJson( (JsonArray)json["PreInvaderPhaseActions"]!, ctx );
 		RestorePostInvaderPhaseActionsFromJson( (JsonArray)json["PostInvaderPhaseActions"]!, ctx );
 		RestoreReminderCardsFromJson( (JsonArray)json["ReminderCards"]!, ctx );
+	}
+
+	/// <summary>
+	/// The island's boards come before everything else: a power can add a board (Dream of the Untouched Land), and then neither a rollback
+	/// (the game has a board that the save does not) nor a load onto a freshly built game (it lacks one that the save has) would match.
+	/// When the boards are the ones the save has, they stay as they are (only the native terrain is put back); otherwise the island is
+	/// built again as it was saved, boards in the same order, so a board is still found for the spirit with its number.
+	/// </summary>
+	void RestoreIslandFromJson( JsonArray json ) {
+		string[] saved = [.. ( (JsonArray)json[0]! ).Select( b => ( (JsonArray)b! )[0]!.GetValue<string>() )];
+		if( saved.SequenceEqual( Island.Boards.Select( b => b.Name ) ) )
+			Island.RestoreTerrainFromJson( (JsonArray)json[1]! );
+		else
+			Island = Island.FromJson( json );
 	}
 
 	#endregion

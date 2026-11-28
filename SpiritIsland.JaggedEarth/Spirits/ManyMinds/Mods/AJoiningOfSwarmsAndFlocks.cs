@@ -35,6 +35,9 @@ public class AJoiningOfSwarmsAndFlocks : SpiritPresenceToken, IHandleTokenAdded 
 		ss.Init(_beastToken,beastCount);
 	}
 
+	/// <summary> The one token that stands for 2 of this spirit's presence: the same instance every time (it is a dictionary key on the board). </summary>
+	public ManyMindsBeast BeastToken => _beastToken;
+
 	#region private fields
 	readonly ManyMindsBeast _beastToken;
 	#endregion
@@ -98,5 +101,6 @@ public class ManyMindsBeast(Spirit spirit)
 
 	[ModuleInitializer]
 	internal static void RegisterSerialization()
-		=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => new ManyMindsBeast( ctx.SpiritAt( (int)json[1]! ) ) );
+		// (the spirit's own token, not a new one: a second instance would be a different key on the board)
+		=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => ( (AJoiningOfSwarmsAndFlocks)ctx.SpiritAt( (int)json[1]! ).Presence.Token ).BeastToken );
 }
