@@ -41,7 +41,7 @@ public class PlagueShipsSailToDistantPorts {
 		while(0 < cost) {
 			IEnumerable<SpaceToken> diseaseTokens = ActionScope.Current.Spaces.SelectMany( ss => ss.SpaceTokensOfTag( Token.Disease ) );
 			IEnumerable<Spirit> spiritsWithEnergy = gs.Spirits.Where(s=>0<s.Energy);
-			// !!! Spirits should decide for themselves if they want pay, not card player
+			// The card player picks where it comes from; a spirit other than the card player decides for itself whether its Energy is spent (below).
 			IOption? option = await ctx.Self.Select(new A.TypedDecision<IOption>(
 				$"Pay {cost} to remove Fear Card (1/Spirit 3/Disease)",
 				diseaseTokens.Cast<IOption>().Union(spiritsWithEnergy.Cast<IOption>()),
@@ -49,6 +49,8 @@ public class PlagueShipsSailToDistantPorts {
 			));
 			if(option is null) break; // too bad if they already spent it.
 			if(option is Spirit s) {
+				if( s != ctx.Self && !await s.UserSelectsFirstText( $"Spend 1 of your Energy toward removing the Fear Card ({cost} still needed)?", "Yes, 1 Energy", "No" ) )
+					continue; // it is its Energy: the card player picks again
 				--s.Energy;
 				--cost;
 			} else if (option is SpaceToken st) {

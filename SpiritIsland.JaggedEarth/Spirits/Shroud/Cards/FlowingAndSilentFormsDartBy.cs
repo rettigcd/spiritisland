@@ -73,7 +73,7 @@ public class FlowingAndSilentFormsDartBy {
 			? 2
 			: 1;
 		// Get permission
-		if(other != ctx.Self && !await ctx.Self.UserSelectsFirstText($"Allow Shroud to Gather {numToMove} of your presence {source.Space.SpaceSpec.Label} => {ctx.SpaceSpec.Label} ?", "Yes, please", "No, I don't want to move" ))
+		if(other != ctx.Self && !await other.UserSelectsFirstText($"Allow Shroud to Gather {numToMove} of your presence {source.Space.SpaceSpec.Label} => {ctx.SpaceSpec.Label} ?", "Yes, please", "No, I don't want to move" ))
 			return; // cancel
 
 		// move

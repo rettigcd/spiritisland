@@ -160,7 +160,7 @@ public class SoloParity_Tests( ITestOutputHelper output ) {
 	static GameConfiguration Config( string spirit, int seed ) => new GameConfiguration { ShuffleNumber = seed }.ConfigSpirits( spirit ).ConfigBoards( "A" );
 
 	/// <summary> Where two game states first differ: the path to it and the two values. Objects are compared by key, so their order does not matter. </summary>
-	static string FirstDifference( string expected, string actual ) => Diff( "", JsonNode.Parse( expected ), JsonNode.Parse( actual ) ) ?? "(no difference by path)";
+	internal static string FirstDifference( string expected, string actual ) => Diff( "", JsonNode.Parse( expected ), JsonNode.Parse( actual ) ) ?? "(no difference by path)";
 
 	static string? Diff( string path, JsonNode? a, JsonNode? b ) {
 		if( a is JsonObject ao && b is JsonObject bo ) {

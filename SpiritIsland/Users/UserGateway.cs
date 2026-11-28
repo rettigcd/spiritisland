@@ -81,6 +81,12 @@ sealed public class UserGateway : IUserPortalPlus, IEnginePortal {
 	/// </summary>
 	public TimeSpan? PromptTimeout { get; set; }
 
+	/// <summary>
+	/// When set, asked before the user is: it can answer a decision from a script, or say that the pick is missing (it throws). Null (the
+	/// default) asks the user.
+	/// </summary>
+	public IPickSource? PickSource { get; set; }
+
 	readonly public static AsyncLocal<bool> UsePreselect = new AsyncLocal<bool>(); // !! combine with other preferences into a 'preference' object.
 
 	/// <summary>
@@ -114,9 +120,18 @@ sealed public class UserGateway : IUserPortalPlus, IEnginePortal {
 			return decision.ConvertOptionToResult(decision.Options[0]);
 		}
 
+		// Scenario 3b - a script answers (or says that the pick is not there yet).
+		IPickSource? source = PickSource;
+		if( source?.Next( decision ) is IOption scripted ) {
+			if( !decision.TryGetResultFromOption( scripted, out T? scriptedResult ) )
+				throw new InvalidOperationException( $"{scripted.Text} not found in options" );
+			Log( new DecisionLogEntry( scripted, decision, false ) );
+			return scriptedResult;
+		}
+
 		// Scenario 4 - Returns unresolved promise.
 		var promise = new TaskCompletionSource<T?>();
-		var decisionMaker = new ActionHelper<T>( decision, promise );
+		var decisionMaker = new ActionHelper<T>( decision, promise, source is null ? null : source.Chosen );
 		_activeDecisionMaker = decisionMaker;
 
 		// We are signalling this twice
@@ -181,10 +196,11 @@ sealed public class UserGateway : IUserPortalPlus, IEnginePortal {
 	/// <summary>
 	/// Assigns one of the generic available options to the typed pending promise.
 	/// </summary>
-	class ActionHelper<T>(A.TypedDecision<T> decision, TaskCompletionSource<T?> promise ) : IDecisionMaker where T : class {
+	class ActionHelper<T>(A.TypedDecision<T> decision, TaskCompletionSource<T?> promise, Action<IOption>? chosen = null ) : IDecisionMaker where T : class {
 		public IDecisionPlus Decision { get; } = decision;
 
 		public void Select( IOption option ) {
+			chosen?.Invoke( option );
 			if( decision.TryGetResultFromOption(option,out T? result) )
 				promise.TrySetResult( result );
 			else

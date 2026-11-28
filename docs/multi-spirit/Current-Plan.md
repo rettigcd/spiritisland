@@ -23,16 +23,21 @@ stay. Replay re-applies the recorded picks to the live game; if replay ever fail
 A power, a mod or a fear/blight card that needs another spirit's answer just asks that spirit. This replaces the earlier plan (queued
 single-spirit actions, `IActOnBehalfOf`, `ActionScope.Actor`), which stays on the `split-spirits` branch for reference.
 
+## Design (author's decisions)
+
+- **What is kept while an action waits:** only the pick list, each pick tagged with the spirit that made it. The next spirit's options are found by running the action again from its start with the picks so far, on the game under the lock; when it reaches a decision with no pick the game is loaded back from a save taken just before, so nothing of the unfinished action stays. Nothing stays running while it waits, so it can be saved and loaded.
+- **Not deterministic:** a replay that draws different cards is unlikely and rare; when it happens, the action starts over.
+- **A failed replay keeps nothing:** the action starts over from its first pick.
+- **Telling the spirit it waits for:** the spirit is told at once, on a side channel, that it is part of another spirit's action and that the other spirit is waiting. It does not interrupt: the spirit can finish its own prompt or action on its main channel, or switch to the side channel and answer the other question first. (A suggestion by the author: if it proves too hard, simplify.)
+- **Several actions waiting on one spirit:** each lives in its own side channel, and the spirit picks which channel to answer on.
+- **A spirit that does not answer:** after 2 minutes the spirit that started the action is asked to pick for it. The starter sees the absent spirit's options.
+- **A done spirit:** a spirit that is done with the step is reopened (not done) until it has answered; the step cannot finish while an action waits on it.
+
+- **Questions in the Invader phase (author's decision, 2026-11-28):** the plan is for all boards to run in parallel, each spirit dealing with its own board's questions (its cascading blight, its Ravage) on its front channel. A question that belongs to a spirit other than the one the action belongs to (a skip that another spirit's power left in the land, a mod that asks its owner) goes to that spirit's side channel. Either way the Invader action is blocked until the question is answered.
+
 ## Next steps
 
-1. **Design the replay for an action that spans spirits.** Questions to settle:
-   - Does each recorded pick say which spirit made it, and can the next spirit's options be built by running the picks so far on a
-     copy of the game (or live, then rolled back)?
-   - Is everything in an action deterministic from the game state and the picks? Drawing from a deck is the likely exception.
-   - What does a failed replay keep? The valid picks up to the first bad one, or nothing?
-   - How is a waiting action shown to the spirit it waits for, and what happens when that spirit is away?
-2. **Space mods and fear/blight cards that ask a spirit** (`SpaceModDecisions.md`): check that each can be reached by the replay;
-   groups A and C ask a fixed seat or the mod's owner.
+1. **Space mods, fear cards and blight cards that ask a spirit** (`SpaceModDecisions.md`): groups A and C ask a fixed seat or the mod's owner. Built and tested: in the Invader phase a decision of a spirit other than seat 0 goes to that spirit's side channel, and the action waits. Fourteen mods are played both ways in `InvaderMods_Tests` and end in the same state, and the Venomous Spiders skip is tested separately. Not run, because they do not ask anything in the Invader phase (checked 2026-11-28, see the log): the group B mods, Consider a Harmonious Nature tier 1, Sleep and Never Waken, Cleaning Up Messes Is a Drag, Scotland's blight removal, Habsburg's bonus damage, Fear Pushes Invaders and Keep Watch for New Incursions (a bug). What is left: play each Fear card (30) and each blight card (13) in the Invader phase both ways, as the mods are; the other prompts in `SeriesAndSeatZero.md` (the multi-player plan, step 2); and, later, each spirit's own board in parallel on its front channel.
 
 ## Open questions
 

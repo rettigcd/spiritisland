@@ -60,6 +60,9 @@ public abstract partial class Spirit
 	/// <inheritdoc cref="UserGateway.PromptTimeout"/>
 	public TimeSpan? PromptTimeout { get => _gateway.PromptTimeout; set => _gateway.PromptTimeout = value; }
 
+	/// <inheritdoc cref="UserGateway.PickSource"/>
+	public IPickSource? PickSource { get => _gateway.PickSource; set => _gateway.PickSource = value; }
+
 
 
 	public event Action<object?>? SelectionMade; // hook for: Reach Through the Efemeral Distance

@@ -64,6 +64,16 @@ public class Lockstep {
 		return _done.All( d => d ) ? MoveTo( Next( Step ) ) : null;
 	}
 
+	/// <summary>
+	/// Takes back a seat's done flag: another spirit's action is waiting for this spirit's answer, so the step cannot end until it has given
+	/// it. Does nothing if the seat is not done.
+	/// </summary>
+	public void Reopen( int seat ) {
+		if( Step == SyncStep.Invaders )
+			throw new InvalidOperationException( "The Invader phase has no done flags." );
+		_done[CheckSeat( seat )] = false;
+	}
+
 	/// <summary> Seat 0 has played the last Invader step: move on to Slow. </summary>
 	public StepAdvance FinishInvaders() {
 		if( Step != SyncStep.Invaders )

@@ -1,32 +1,32 @@
 ﻿namespace SpiritIsland.Multiplayer;
 
 /// <summary>
-/// One unit of the Invader phase: a Fear card, or one land's Ravage, Build or Explore, or the finish of a card. <see cref="Gate"/> is
+/// One action of the Invader phase: a Fear card, or one land's Ravage, Build or Explore, or the finish of a card. <see cref="Gate"/> is
 /// "Fear", "Ravage", "Build" or "Explore" (a slot of an adversary keeps its own label).
 /// </summary>
-public record InvaderUnit( string Gate, string Label );
+public record InvaderAction( string Gate, string Label );
 
 /// <summary>
-/// The Invader phase of a multiplayer game, cut into units that are resolved strictly one at a time: each Fear card is resolved
+/// The Invader phase of a multiplayer game, cut into actions that are resolved strictly one at a time: each Fear card is resolved
 /// before the next one starts, and each land's actions (Ravage, Build or Explore) are resolved before the next land. The gates run in
 /// the order of the phase: Fear (after the pre-invader actions), Ravage, Build, Explore (then the deck advances).
-/// What a unit asks, and of whom, is up to the engine code it runs: a Fear card asks each spirit its own part, and a land's actions ask
+/// What an action asks, and of whom, is up to the engine code it runs: a Fear card asks each spirit its own part, and a land's actions ask
 /// the spirit of the land's board. This class only decides what runs next.
 /// </summary>
 /// <remarks>
-/// <see cref="Peek"/> runs the parts of the phase that ask nobody (adding a card's action tokens) to find the next unit, so call it,
+/// <see cref="Peek"/> runs the parts of the phase that ask nobody (adding a card's action tokens) to find the next action, so call it,
 /// like <see cref="RunNextAsync"/>, only where the game may be changed. A card whose engine cannot be stepped by land (Scotland,
-/// Habsburg, Russia level 6) is one unit for the whole card. A slot's "all done" event is a unit only when something listens to it.
+/// Habsburg, Russia level 6) is one action for the whole card. A slot's "all done" event is an action only when something listens to it.
 /// </remarks>
 public class InvaderGates( GameState gs ) {
 
-	/// <summary> The next unit, or null when the phase is finished. </summary>
-	public InvaderUnit? Peek() {
+	/// <summary> The next action, or null when the phase is finished. </summary>
+	public InvaderAction? Peek() {
 		while( _next is null && _stage != Stage.Done ) {
 			switch( _stage ) {
 
 				case Stage.PreInvader:
-					_next = new InvaderUnit( "Fear", "Pre-invader actions" );
+					_next = new InvaderAction( "Fear", "Pre-invader actions" );
 					_run = async () => {
 						await gs.RunPreInvaderActions();
 						_stage = Stage.Fear;
@@ -35,7 +35,7 @@ public class InvaderGates( GameState gs ) {
 
 				case Stage.Fear:
 					if( 0 < gs.Fear.ActivatedCards.Count ) {
-						_next = new InvaderUnit( "Fear", "Fear card: " + gs.Fear.ActivatedCards.Peek().Text );
+						_next = new InvaderAction( "Fear", "Fear card: " + gs.Fear.ActivatedCards.Peek().Text );
 						_run = async () => { await gs.Fear.ResolveNextActivatedCard(); };
 					} else {
 						gs.CheckWinLoss();
@@ -48,7 +48,7 @@ public class InvaderGates( GameState gs ) {
 					break;
 
 				case Stage.Advance:
-					_next = new InvaderUnit( "Explore", "Advance the Invader deck" );
+					_next = new InvaderAction( "Explore", "Advance the Invader deck" );
 					_run = async () => {
 						await gs.InvaderDeck.AdvanceAsync();
 						await gs.RunPostInvaderActions();
@@ -60,7 +60,7 @@ public class InvaderGates( GameState gs ) {
 		return _next;
 	}
 
-	/// <summary> Resolves the unit <see cref="Peek"/> returns. </summary>
+	/// <summary> Resolves the action <see cref="Peek"/> returns. </summary>
 	public async Task RunNextAsync() {
 		if( Peek() is null )
 			throw new InvalidOperationException( "The Invader phase is finished." );
@@ -87,8 +87,8 @@ public class InvaderGates( GameState gs ) {
 				bool resumed = _resumeBegunCard;
 				_resumeBegunCard = false;
 				_steps = resumed ? slot.ResumeCard( card, gs ) : slot.BeginCard( card, gs );
-				if( _steps is null ) { // its engine cannot be stepped by land: the whole card is one unit
-					_next = new InvaderUnit( slot.Label, $"{slot.Label}: {card.Code}" );
+				if( _steps is null ) { // its engine cannot be stepped by land: the whole card is one action
+					_next = new InvaderAction( slot.Label, $"{slot.Label}: {card.Code}" );
 					_run = async () => {
 						await slot.ActivateCard( card, gs );
 						NextCard();
@@ -103,7 +103,7 @@ public class InvaderGates( GameState gs ) {
 			if( _landIndex < _steps.Lands.Length ) {
 				LandSteps steps = _steps;
 				Space land = steps.Lands[_landIndex];
-				_next = new InvaderUnit( slot.Label, $"{slot.Label}: {land.SpaceSpec.Label}" );
+				_next = new InvaderAction( slot.Label, $"{slot.Label}: {land.SpaceSpec.Label}" );
 				_run = async () => {
 					await steps.DoLandAsync( land );
 					++_landIndex;
@@ -113,7 +113,7 @@ public class InvaderGates( GameState gs ) {
 
 			if( _endPending ) {
 				LandSteps steps = _steps;
-				_next = new InvaderUnit( slot.Label, $"{slot.Label}: finish {card.Code}" );
+				_next = new InvaderAction( slot.Label, $"{slot.Label}: finish {card.Code}" );
 				_run = async () => {
 					await steps.EndAsync();
 					_endPending = false;
@@ -126,7 +126,7 @@ public class InvaderGates( GameState gs ) {
 		}
 
 		if( !_slotCompleted && slot.ActionComplete.HasHandlers ) {
-			_next = new InvaderUnit( slot.Label, $"{slot.Label}: all done" );
+			_next = new InvaderAction( slot.Label, $"{slot.Label}: all done" );
 			_run = async () => {
 				await slot.CompleteAsync( gs );
 				_slotCompleted = true;
@@ -149,11 +149,12 @@ public class InvaderGates( GameState gs ) {
 	#region Json
 
 	/// <summary>
-	/// [ stage, slot, card, a card has been started, its end is still to do, the slot's "all done" has run ]. The next unit and the lands of a
+	/// [ stage, slot, card, a card has been started, its end is still to do, the slot's "all done" has run ]. The next action and the lands of a
 	/// started card are not saved: they are worked out again from the game (the lands that still have action tokens). Only valid between
-	/// units.
+	/// actions.
 	/// </summary>
-	public JsonArray ToJson() => new( (int)_stage, _slot, _cardIndex, _steps is not null, _endPending, _slotCompleted );
+	// (a game that was loaded and is saved again before its next step still has a begun card: that is the flag, not _steps)
+	public JsonArray ToJson() => new( (int)_stage, _slot, _cardIndex, _steps is not null || _resumeBegunCard, _endPending, _slotCompleted );
 
 	public void RestoreFromJson( JsonArray json ) {
 		_stage = (Stage)json[0]!.GetValue<int>();
@@ -181,6 +182,6 @@ public class InvaderGates( GameState gs ) {
 	bool _slotCompleted;
 	bool _resumeBegunCard; // set by a load: the current card was started before the save
 
-	InvaderUnit? _next;
+	InvaderAction? _next;
 	Func<Task>? _run;
 }

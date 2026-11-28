@@ -200,21 +200,25 @@ public class MultiplayerGame_Tests {
 	}
 
 	/// <summary>
-	/// Seat 0 runs the next unit of the Invader phase. Whichever spirit the engine asks something is answered with its first option;
-	/// returns the seats in the order they were asked.
+	/// Seat 0 runs the next action of the Invader phase. What seat 0 is asked it answers with its first option, as it goes; a decision of
+	/// another spirit stops the action, and that spirit is asked on its side channel and answers with its first option. Returns the seats in
+	/// the order they were asked.
 	/// </summary>
-	static async Task<List<int>> RunUnitAnsweringEverything( MultiplayerGame game ) {
+	static async Task<List<int>> RunActionAnsweringEverything( MultiplayerGame game ) {
 		var asked = new List<int>();
-		Task<PendingMenu> unit = game.ChooseAsync( game.Spirits[0], 0 );
-		while( !unit.IsCompleted ) {
-			for( int seat = 0; seat < game.Spirits.Length; ++seat ) {
-				if( game.Spirits[seat].Portal.WaitForNext( 20 ) ) {
-					asked.Add( seat );
-					new VirtualUser( game.Spirits[seat] ).NextDecision.ChooseFirst();
-				}
+		Spirit owner = game.Spirits[0];
+		Task<PendingMenu> action = game.ChooseAsync( owner, 0 );
+		while( !action.IsCompleted ) {
+			if( owner.Portal.WaitForNext( 20 ) ) {
+				asked.Add( 0 );
+				new VirtualUser( owner ).NextDecision.ChooseFirst();
 			}
 		}
-		await unit;
+		await action;
+		while( game.Spirits.SelectMany( s => game.QuestionsFor( s ) ).FirstOrDefault() is { } question ) {
+			asked.Add( question.Seat );
+			await game.AnswerAsync( game.Spirits[question.Seat], question.Id, 0 );
+		}
 		return asked;
 	}
 
@@ -252,32 +256,32 @@ public class MultiplayerGame_Tests {
 		PendingMenu seat1 = await game.AdvanceAsync( second );
 
 		seat0.Kind.ShouldBe( MenuKind.Invaders );
-		game.NextInvaderUnit.ShouldBe( new InvaderUnit( "Fear", "Pre-invader actions" ) );
+		game.NextInvaderAction.ShouldBe( new InvaderAction( "Fear", "Pre-invader actions" ) );
 		seat1.Kind.ShouldBe( MenuKind.Waiting );
 		seat1.WaitingOn.ShouldBe( [0] );
 		await Should.ThrowAsync<InvalidOperationException>( () => game.ChooseAsync( second, 0 ) );
 	}
 
 	[Fact]
-	public async Task TheInvaderPhase_RunsOneUnitAtATime_ThenMovesEveryoneToSlow() {
+	public async Task TheInvaderPhase_RunsOneActionAtATime_ThenMovesEveryoneToSlow() {
 		var (game, first, second) = NewGame();
 		await ReachTheInvaderPhase( game );
-		var units = new List<InvaderUnit>();
+		var actions = new List<InvaderAction>();
 		var steps = new List<SyncStep>();
 		game.StepChanged += steps.Add;
 		int version = game.Version;
 
 		PendingMenu menu = await game.AdvanceAsync( first );
 		while( menu.Kind == MenuKind.Invaders ) {
-			units.Add( game.NextInvaderUnit! );
-			game.Step.ShouldBe( SyncStep.Invaders ); // nobody moves on until the phase has run all its units
+			actions.Add( game.NextInvaderAction! );
+			game.Step.ShouldBe( SyncStep.Invaders ); // nobody moves on until the phase has run all its actions
 			menu = await game.ChooseAsync( first, 0 );
 		}
 
 		// no Fear cards; the gates then run in order, each card's lands one by one
-		units.First().ShouldBe( new InvaderUnit( "Fear", "Pre-invader actions" ) );
-		units.Last().ShouldBe( new InvaderUnit( "Explore", "Advance the Invader deck" ) );
-		List<InvaderUnit> lands = [.. units.Skip( 1 ).SkipLast( 1 )];
+		actions.First().ShouldBe( new InvaderAction( "Fear", "Pre-invader actions" ) );
+		actions.Last().ShouldBe( new InvaderAction( "Explore", "Advance the Invader deck" ) );
+		List<InvaderAction> lands = [.. actions.Skip( 1 ).SkipLast( 1 )];
 		lands.ShouldNotBeEmpty();
 		lands.ShouldAllBe( u => u.Label.StartsWith( u.Gate + ": " ) );
 		string[] gateOrder = ["Ravage", "Build", "Explore"];
@@ -285,7 +289,7 @@ public class MultiplayerGame_Tests {
 		lands.Select( u => u.Gate ).Distinct().ShouldContain( "Explore" );
 		steps.ShouldBe( [SyncStep.Slow] );
 		game.GameState.Phase.ShouldBe( Phase.Slow );
-		game.Version.ShouldBeGreaterThanOrEqualTo( version + units.Count ); // a commit for every unit
+		game.Version.ShouldBeGreaterThanOrEqualTo( version + actions.Count ); // a commit for every action
 	}
 
 	[Fact]
@@ -303,9 +307,9 @@ public class MultiplayerGame_Tests {
 
 		var cards = new List<(string Label, List<int> Asked)>();
 		PendingMenu menu = await game.AdvanceAsync( first );
-		while( menu.Kind == MenuKind.Invaders && game.NextInvaderUnit!.Gate == "Fear" ) {
-			string label = game.NextInvaderUnit.Label;
-			List<int> asked = await RunUnitAnsweringEverything( game );
+		while( menu.Kind == MenuKind.Invaders && game.NextInvaderAction!.Gate == "Fear" ) {
+			string label = game.NextInvaderAction.Label;
+			List<int> asked = await RunActionAnsweringEverything( game );
 			cards.Add( (label, asked) );
 			menu = await game.AdvanceAsync( first );
 		}
@@ -315,11 +319,11 @@ public class MultiplayerGame_Tests {
 			asked.Distinct().Order().ShouldBe( [0, 1] ); // both spirits answered their own part
 			asked.ShouldBe( [.. asked.Order()] ); // spirit 0's part before spirit 1's
 		}
-		game.NextInvaderUnit!.Gate.ShouldNotBe( "Fear" ); // the Fear gate is finished before the next one starts
+		game.NextInvaderAction!.Gate.ShouldNotBe( "Fear" ); // the Fear gate is finished before the next one starts
 	}
 
 	/// <summary>
-	/// Runs the Invader phase (seat 0 starts every unit) and ends Slow for every spirit: the game is then in TimePasses.
+	/// Runs the Invader phase (seat 0 starts every action) and ends Slow for every spirit: the game is then in TimePasses.
 	/// <paramref name="duringTheRound"/> runs once the Invader phase has begun, for what a power would have added during the round.
 	/// </summary>
 	static async Task ReachTimePasses( MultiplayerGame game, Action? duringTheRound = null ) {
@@ -473,7 +477,7 @@ public class MultiplayerGame_Tests {
 		game.GameState.RoundNumber.ShouldBe( 2 ); // the Invader phase and Time Passes ran by themselves
 		game.Step.ShouldBe( SyncStep.Growth );
 		game.GameState.Phase.ShouldBe( Phase.Growth );
-		game.NextInvaderUnit.ShouldBeNull();
+		game.NextInvaderAction.ShouldBeNull();
 	}
 
 	[Fact]

@@ -59,10 +59,10 @@ public class MultiplayerGame_SaveLoad_Tests {
 		game.Step.ShouldBe( SyncStep.Invaders );
 	}
 
-	/// <summary> Seat 0 runs the units of the Invader phase (answering any prompt with its first option) until <paramref name="units"/> have run, or the phase ends. </summary>
-	static async Task RunInvaderUnits( MultiplayerGame game, int units = int.MaxValue ) {
+	/// <summary> Seat 0 runs the actions of the Invader phase (answering any prompt with its first option) until <paramref name="actions"/> have run, or the phase ends. </summary>
+	static async Task RunInvaderActions( MultiplayerGame game, int actions = int.MaxValue ) {
 		PendingMenu menu = await game.AdvanceAsync( game.Spirits[0] );
-		for( int i = 0; i < units && menu.Kind == MenuKind.Invaders; ++i )
+		for( int i = 0; i < actions && menu.Kind == MenuKind.Invaders; ++i )
 			menu = await ChooseFirst( game, game.Spirits[0] );
 	}
 
@@ -91,12 +91,12 @@ public class MultiplayerGame_SaveLoad_Tests {
 		MultiplayerGame uninterrupted = NewGame( cfg );
 		await ReachTheInvaderPhase( uninterrupted );
 		JsonObject suspendedAt = await Save( uninterrupted );
-		await RunInvaderUnits( uninterrupted );
+		await RunInvaderActions( uninterrupted );
 		string expected = ( await Save( uninterrupted ) ).ToJsonString();
 
 		MultiplayerGame resumed = await Resume( cfg, suspendedAt );
 		resumed.Step.ShouldBe( SyncStep.Invaders );
-		await RunInvaderUnits( resumed );
+		await RunInvaderActions( resumed );
 
 		( await Save( resumed ) ).ToJsonString().ShouldBe( expected );
 		resumed.Step.ShouldBe( SyncStep.Slow );
@@ -107,25 +107,108 @@ public class MultiplayerGame_SaveLoad_Tests {
 	[InlineData( 2 )]
 	[InlineData( 3 )]
 	[InlineData( 5 )]
-	public async Task AGameSavedInTheMiddleOfTheInvaderPhase_CarriesOnWithTheUnitsThatAreLeft( int unitsRunBeforeTheSave ) {
+	public async Task AGameSavedInTheMiddleOfTheInvaderPhase_CarriesOnWithTheActionsThatAreLeft( int actionsRunBeforeTheSave ) {
 		GameConfiguration cfg = TwoSpirits();
 		MultiplayerGame original = NewGame( cfg );
 		await ReachTheInvaderPhase( original );
-		await RunInvaderUnits( original, unitsRunBeforeTheSave );
+		await RunInvaderActions( original, actionsRunBeforeTheSave );
 		original.Step.ShouldBe( SyncStep.Invaders );
-		await original.AdvanceAsync( original.Spirits[0] ); // finds the next unit (this may add a card's action tokens)
-		InvaderUnit? next = original.NextInvaderUnit;
+		await original.AdvanceAsync( original.Spirits[0] ); // finds the next action (this may add a card's action tokens)
+		InvaderAction? next = original.NextInvaderAction;
 		JsonObject saved = await Save( original );
-		await RunInvaderUnits( original );
+		await RunInvaderActions( original );
 		string expected = ( await Save( original ) ).ToJsonString();
 
 		MultiplayerGame resumed = await Resume( cfg, saved );
 		PendingMenu menu = await resumed.AdvanceAsync( resumed.Spirits[0] );
 		menu.Kind.ShouldBe( MenuKind.Invaders );
-		resumed.NextInvaderUnit.ShouldBe( next ); // the same unit comes next
-		await RunInvaderUnits( resumed );
+		resumed.NextInvaderAction.ShouldBe( next ); // the same action comes next
+		await RunInvaderActions( resumed );
 
 		( await Save( resumed ) ).ToJsonString().ShouldBe( expected );
+	}
+
+	[Fact]
+	public async Task AGameLoadedInTheMiddleOfACardAndSavedAgainBeforeItsNextStep_StillHasTheBegunCard() {
+		GameConfiguration cfg = TwoSpirits();
+		MultiplayerGame original = NewGame( cfg );
+		await ReachTheInvaderPhase( original );
+		Spirit first = original.Spirits[0];
+		PendingMenu menu = await original.AdvanceAsync( first );
+		while( menu.Kind == MenuKind.Invaders && original.NextInvaderAction!.Gate == "Fear" )
+			menu = await ChooseFirst( original, first );
+		menu.Kind.ShouldBe( MenuKind.Invaders ); // a land of a card: the card has been begun, its action tokens are on the lands
+		JsonObject saved = await Save( original );
+
+		MultiplayerGame resumed = await Resume( cfg, saved );
+		JsonObject savedAgain = await Save( resumed ); // (before the next step: if the begun card were forgotten here, a third game would begin it twice)
+
+		savedAgain["Multiplayer"]!["Invader"]!.ToJsonString().ShouldBe( saved["Multiplayer"]!["Invader"]!.ToJsonString() );
+		savedAgain.ToJsonString().ShouldBe( saved.ToJsonString() );
+	}
+
+	[Fact]
+	public async Task AGameWithCoursingPathsInPlay_CanBeSavedAndLoaded() {
+		// (Bargain of Coursing Paths marks 2 lands; the token used to be saved but could not be loaded, so a rollback would have failed)
+		GameConfiguration cfg = TwoSpirits();
+		MultiplayerGame original = NewGame( cfg );
+		Type type = typeof( BargainOfCoursingPaths ).GetNestedType( "CoursingPaths", System.Reflection.BindingFlags.NonPublic )!;
+		var token = (IToken)Activator.CreateInstance( type, original.Spirits[1] )!;
+		await Task.Run( () => {
+			ActionScope.Initialize( original.GameState.RootScope );
+			original.GameState.Island.Boards[0].Spaces.ScopeTokens().First().Adjust( token, 1 );
+		} );
+		JsonObject saved = await Save( original );
+
+		MultiplayerGame resumed = await Resume( cfg, saved );
+
+		( await Save( resumed ) ).ToJsonString().ShouldBe( saved.ToJsonString() );
+		await Task.Run( () => {
+			ActionScope.Initialize( resumed.GameState.RootScope );
+			Space marked = resumed.GameState.Island.Boards[0].Spaces.ScopeTokens().First( s => s.OfType<IHandleTokenAdded>().Any( t => t.GetType() == type ) );
+			marked.OfType<IHandleTokenAdded>().Single( t => t.GetType() == type ).ShouldNotBeNull();
+		} );
+	}
+
+	[Fact]
+	public async Task ABoardAddedToTheIsland_IsKeptByASaveAndLoad_AndTakenAwayByLoadingAnEarlierSave() {
+		// (Dream of the Untouched Land adds a board; a rollback has to take it away again, and a freshly built game has to get it back)
+		GameConfiguration cfg = TwoSpirits();
+		MultiplayerGame original = NewGame( cfg );
+		JsonObject before = await Save( original );
+		await Task.Run( () => {
+			ActionScope.Initialize( original.GameState.RootScope );
+			Island island = original.GameState.Island;
+			BoardOrientation orientation = island.AvailableConnections()[0];
+			string name = BoardFactory.AvailableBoards.Except( island.Boards.Select( bd => bd.Name ) ).First();
+			island.AddBoard( BoardFactory.Build( name, orientation ).Sides[0], island.Boards[0].Sides[0] );
+		} );
+		original.GameState.Island.Boards.Length.ShouldBe( 3 );
+		JsonObject after = await Save( original );
+
+		MultiplayerGame resumed = await Resume( cfg, after );
+		resumed.GameState.Island.Boards.Select( bd => bd.Name ).ShouldBe( original.GameState.Island.Boards.Select( bd => bd.Name ) ); // on a game built with 2 boards
+		( await Save( resumed ) ).ToJsonString().ShouldBe( after.ToJsonString() );
+
+		await Task.Run( () => { ActionScope.Initialize( original.GameState.RootScope ); original.Load( before ); } ); // a rollback
+		original.GameState.Island.Boards.Length.ShouldBe( 2 );
+		( await Save( original ) ).ToJsonString().ShouldBe( before.ToJsonString() );
+	}
+
+	[Fact]
+	public async Task ABargainsLowerEnergyTrack_SurvivesASaveAndLoad() {
+		GameConfiguration cfg = OneSpirit();
+		MultiplayerGame original = NewGame( cfg );
+		Spirit spirit = original.Spirits[0];
+		int built = spirit.Presence.Energy.Slots.First( t => t.Energy.HasValue ).Energy!.Value;
+		spirit.Presence.AdjustEnergyTrackDueToBargain( -1 ); // as Bargain of Coursing Paths does
+		JsonObject saved = await Save( original );
+
+		MultiplayerGame resumed = await Resume( cfg, saved );
+
+		resumed.Spirits[0].Presence.Energy.Slots.First( t => t.Energy.HasValue ).Energy.ShouldBe( built - 1 );
+		resumed.Spirits[0].Presence.EnergyPerTurn.ShouldBe( spirit.Presence.EnergyPerTurn );
+		( await Save( resumed ) ).ToJsonString().ShouldBe( saved.ToJsonString() );
 	}
 
 	[Fact]
