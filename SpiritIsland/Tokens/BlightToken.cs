@@ -40,7 +40,8 @@ public class BlightToken( string label, char k, Img img )
 				.ToArray();
 			if(cascadeOptions.Length == 0) return; // no adjacents to cascade to
 
-			var cascade = await gs.Spirits[0].SelectAlways(
+			// the spirit of the board the Blight is on decides where it goes (the first spirit only when there are more boards than spirits)
+			var cascade = await to.SpaceSpec.Boards.First().FindSpirit().SelectAlways(
 				$"Cascade blight from {to.SpaceSpec.Label} to", 
 				new SpaceToken(to,Token.Blight).BuildMoves(cascadeOptions)
 			);

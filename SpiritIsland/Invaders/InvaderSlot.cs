@@ -44,6 +44,24 @@ public abstract class InvaderSlot( string label ) : IHaveMemento {
 
 	protected abstract Task ActivateCard_Internal( InvaderCard card, GameState gameState);
 
+	/// <summary>
+	/// Starts the card to be resolved one land at a time: adds its action tokens and returns the lands (see <see cref="LandSteps"/>).
+	/// A card that is skipped (Skip-next-N-actions) returns <see cref="LandSteps.None"/>. Returns null when this slot's engine
+	/// cannot be stepped by land; run the card whole with <see cref="ActivateCard"/> then.
+	/// </summary>
+	public LandSteps? BeginCard( InvaderCard card, GameState gs ) {
+		if( 0 < _skipCount ) {
+			_skipCount--;
+			return LandSteps.None;
+		}
+		return BeginCard_Internal( card, gs );
+	}
+
+	protected virtual LandSteps? BeginCard_Internal( InvaderCard card, GameState gs ) => null;
+
+	/// <summary> What happens after the slot's last card: all Builds, or all Explores, or all Ravages are done. </summary>
+	public Task CompleteAsync( GameState gs ) => ActionComplete.InvokeAsync( gs );
+
 	#region Json
 
 	/// <summary> Same field list as MyMemento below. Engine isn't captured - like MyMemento, it's

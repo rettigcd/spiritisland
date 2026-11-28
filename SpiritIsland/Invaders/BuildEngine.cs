@@ -5,10 +5,22 @@ public class BuildEngine {
 	public event Func<Space, HumanToken, Task>? BuildComplete;
 
 	public virtual async Task ActivateCard( InvaderCard card ) {
+		foreach(var space in BeginCard( card ))
+			await DoLandAsync( space );
+	}
+
+	/// <summary> Whether the card can be built one land at a time (see <see cref="LandSteps"/>). </summary>
+	public bool CanStepByLand => EngineStepping.ActivateCardIsNotOverridden( this, typeof( BuildEngine ) );
+
+	/// <summary> Adds the Build tokens for the card. Returns the lands to build in, in order (this includes lands that already had Build tokens). </summary>
+	public Space[] BeginCard( InvaderCard card ) {
 		ActionScope.Current.Log( new Log.InvaderActionEntry( "Building:" + card.Code ) );
 		AddBuildTokensMatchingCard( card );
-		await Build();
+		return SpacesWithBuildTokens();
 	}
+
+	/// <summary> All the Builds in the land. </summary>
+	public Task DoLandAsync( Space space ) => DoAllBuildsInSpace( space );
 
 	static protected Space[] GetSpacesMatchingCard( InvaderCard card )
 		=> ActionScope.Current.Spaces.Where( card.MatchesCard ).ToArray();
@@ -33,19 +45,14 @@ public class BuildEngine {
 	}
 
 	// step 2 - Build where there are build tokens.
-	async Task Build() {
+	static Space[] SpacesWithBuildTokens() {
 
 		// Scan for all Build Tokens - both Card-Build-Spaces plus any pre-existing DoBuilds
 		// ** May contain more than just Normal Build, due to rule/power that added extra ones.
-		var matchingSpacesWithBuildTokens = ActionScope.Current.Spaces
+		return ActionScope.Current.Spaces
 			.Where( tokens => 0 < tokens[InvaderActionToken.DoBuild] )
 			.OrderBy( tokens => tokens.SpaceSpec.Label )
 			.ToArray();
-
-		// Do Builds on each space
-		foreach(var space in matchingSpacesWithBuildTokens)
-			await DoAllBuildsInSpace( space );
-
 	}
 
 	protected virtual async Task DoAllBuildsInSpace( Space space ) {

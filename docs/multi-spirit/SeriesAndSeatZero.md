@@ -30,8 +30,8 @@ Hard-coded `Spirits[0]` (the first spirit asks and answers):
 
 | Where | What it asks | When |
 |---|---|---|
-| `SpiritIsland/Tokens/BlightToken.cs` (cascade, `gs.Spirits[0].SelectAlways`) | Which adjacent land the cascading Blight goes to | Whenever Blight is added to a land that already has Blight (ravage, powers, blight cards) |
-| `JaggedEarth/Major/DreamOfTheUntouchedLand.cs` (`InvadersSkip1Board`, `gameState.Spirits[0].SelectText`) | Which board is skipped | Invader phase, when the skip fires |
+| `SpiritIsland/Tokens/BlightToken.cs` (cascade) | Which adjacent land the cascading Blight goes to. **Changed 2026-11-27: asked of the spirit of the board the Blight is on** (`Board.FindSpirit()`), no longer seat 0 | Whenever Blight is added to a land that already has Blight (ravage, powers, blight cards) |
+| `JaggedEarth/Major/DreamOfTheUntouchedLand.cs` (`InvadersSkip1Board`) | Which board is skipped. **Changed 2026-11-27: asked of the spirit that played the card** (saved with the mod; an older save falls back to seat 0) | Invader phase, when the skip fires |
 | `SpiritIsland/CommandBeasts.cs` (`gameState.Spirits[0].Mods.Add`) | Not a prompt: the Command Beasts mod is attached to seat 0 | Setup |
 
 **A board's spirit** (`Board.FindSpirit()`): the spirit with the same index as the board, falling back to seat 0 when there are

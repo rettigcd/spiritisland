@@ -1,9 +1,11 @@
 ﻿namespace SpiritIsland;
 
-public class Reclaim1InsteadOfDiscard : IRunWhenTimePasses, ISerializableTimePassesAction {
+public class Reclaim1InsteadOfDiscard : IPromptsSpiritWhenTimePasses, ISerializableTimePassesAction {
 
 	readonly Spirit spirit;
 	readonly PowerCard[] _purchased;
+
+	Spirit IPromptsSpiritWhenTimePasses.Spirit => spirit;
 
 	public Reclaim1InsteadOfDiscard( Spirit spirit ) {
 		this.spirit = spirit;

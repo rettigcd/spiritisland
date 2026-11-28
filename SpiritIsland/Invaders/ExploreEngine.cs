@@ -8,10 +8,24 @@ public class ExploreEngine {
 	public event Func<Space,Task>? ExploredSpace;
 
 	public virtual async Task ActivateCard( InvaderCard card, GameState gameState ) {
-		ActionScope.Current.Log( new Log.InvaderActionEntry( "Exploring:" + card.Code ) );
-		Space[] tokenSpacesToExplore = PreExplore( card );
-		await ExplorePerMarker_ManySpaces_Stoppable( tokenSpacesToExplore, card.TriggersEscalation );
+		await ExplorePerMarker_ManySpaces_Stoppable( BeginCard( card ), card.TriggersEscalation );
+		await EndCardAsync( card, gameState );
+	}
 
+	/// <summary> Whether the card can be explored one land at a time (see <see cref="LandSteps"/>). </summary>
+	public bool CanStepByLand => EngineStepping.ActivateCardIsNotOverridden( this, typeof( ExploreEngine ) );
+
+	/// <summary> Adds the Explore tokens for the card. Returns the lands to explore, in order. </summary>
+	public Space[] BeginCard( InvaderCard card ) {
+		ActionScope.Current.Log( new Log.InvaderActionEntry( "Exploring:" + card.Code ) );
+		return PreExplore( card );
+	}
+
+	/// <summary> All the Explores in the land. </summary>
+	public Task DoLandAsync( InvaderCard card, Space land ) => ExplorePerMarker_1Space_Stoppable( card.TriggersEscalation, land );
+
+	/// <summary> What comes after the last land: Escalation, then the card-complete event. </summary>
+	public async Task EndCardAsync( InvaderCard card, GameState gameState ) {
 		if( card.TriggersEscalation && Escalation != null )
 			await Escalation(gameState);
 

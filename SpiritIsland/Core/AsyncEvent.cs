@@ -24,6 +24,8 @@ public sealed class AsyncEvent<T> : IHaveMemento {
 
 	public void Clear() => _handlers.Clear();
 
+	public bool HasHandlers => 0 < _handlers.Count;
+
 	readonly Dictionary<Guid, Func<T, Task>> _handlers = [];
 
 	#region Memento

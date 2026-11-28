@@ -59,7 +59,7 @@ public class DreamOfTheUntouchedLand {
 			}
 
 			// from now on Build Cards and "Each board / Each land" Adversary Actions skip 1 board.
-			gs.AddIslandMod( new InvadersSkip1Board() );
+			gs.AddIslandMod( new InvadersSkip1Board( ctx.Self ) ); // the spirit that played the card chooses which board is skipped
 
 		}
 
@@ -86,7 +86,8 @@ public class DreamOfTheUntouchedLand {
 
 }
 
-public class InvadersSkip1Board : BaseModEntity, ISkipRavages, ISkipBuilds, ISkipExploreTo, ICleanupSpaceWhenTimePasses, ISerializableSpaceEntity {
+/// <param name="chooser"> The spirit that chooses which board is skipped each round: the one that played the card. Null (an older save): the first spirit. </param>
+public class InvadersSkip1Board( Spirit? chooser = null ) : BaseModEntity, ISkipRavages, ISkipBuilds, ISkipExploreTo, ICleanupSpaceWhenTimePasses, ISerializableSpaceEntity {
 	public UsageCost Cost => UsageCost.Free;
 	public string Text => "Invaders Skip 1 Board";
 
@@ -102,7 +103,7 @@ public class InvadersSkip1Board : BaseModEntity, ISkipRavages, ISkipBuilds, ISki
 		// Select board to skip for this round.
 		var gameState = GameState.Current;
 		Board[] boards = gameState.Island.Boards;
-		string boardToSkip = (await gameState.Spirits[0].SelectText( "Select Board to skip all Invader actions", boards.Select( b => b.Name ).ToArray(), Present.Always ))!;
+		string boardToSkip = (await (chooser ?? gameState.Spirits[0]).SelectText( "Select Board to skip all Invader actions", boards.Select( b => b.Name ).ToArray(), Present.Always ))!;
 		_toSkip = boards.First( b => b.Name == boardToSkip );
 
 		return _toSkip;
@@ -114,14 +115,14 @@ public class InvadersSkip1Board : BaseModEntity, ISkipRavages, ISkipBuilds, ISki
 
 	Board? _toSkip = null;
 
-	JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, _toSkip?.Name );
+	JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, _toSkip?.Name, chooser is null ? null : ctx.IndexOf( chooser ) );
 
 	const string Tag = "InvadersSkip1Board";
 
 	[ModuleInitializer]
 	internal static void RegisterSerialization()
 		=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => {
-			var result = new InvadersSkip1Board();
+			var result = new InvadersSkip1Board( 2 < json.Count && json[2] is JsonValue chooser ? ctx.SpiritAt( chooser.GetValue<int>() ) : null );
 			if( json[1] is JsonValue name )
 				result._toSkip = ctx.BoardByName( name.GetValue<string>() );
 			return result;

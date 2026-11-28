@@ -276,6 +276,20 @@ public class GameState : IHaveMemento {
 		return _timePassesActions.Run(this);
 	}
 	public void AddTimePassesAction( IRunWhenTimePasses action ) => _timePassesActions.Add(action);
+
+	/// <summary> The time-passes actions that ask this spirit something and have not run yet. </summary>
+	public IPromptsSpiritWhenTimePasses[] TimePassesPromptsFor( Spirit spirit )
+		=> [.. _timePassesActions.Actions.OfType<IPromptsSpiritWhenTimePasses>().Where( a => a.Spirit == spirit )];
+
+	/// <summary>
+	/// Runs one of those actions now (the multiplayer TimePasses step) and takes it out of the list, so that
+	/// <see cref="TriggerTimePasses"/> does not run it a second time.
+	/// </summary>
+	public async Task RunTimePassesPromptAsync( IPromptsSpiritWhenTimePasses action ) {
+		await action.TimePasses( this );
+		if( action.RemoveAfterRun )
+			_timePassesActions.Remove( action );
+	}
 	readonly TimePassesActionList _timePassesActions = new();
 
 	#endregion

@@ -16,6 +16,15 @@ public class RavageEngine {
 	protected virtual bool MatchesCardForRavage( InvaderCard card, Space space ) => card.MatchesCard( space );
 
 	public virtual async Task ActivateCard( InvaderCard card ) {
+		foreach(var ravageSpace in BeginCard( card ))
+			await DoLandAsync( ravageSpace );
+	}
+
+	/// <summary> Whether the card can be ravaged one land at a time (see <see cref="LandSteps"/>). </summary>
+	public bool CanStepByLand => EngineStepping.ActivateCardIsNotOverridden( this, typeof( RavageEngine ) );
+
+	/// <summary> Adds the Ravage tokens for the card. Returns the lands to ravage, in order (this includes lands that already had Ravage tokens). </summary>
+	public Space[] BeginCard( InvaderCard card ) {
 		ActionScope.Current.Log( new Log.InvaderActionEntry( "Ravaging:" + card.Code ) );
 		var ravageSpacesMatchingCard = ActionScope.Current.Spaces
 			.Where( ss => MatchesCardForRavage( card, ss ) )
@@ -31,13 +40,13 @@ public class RavageEngine {
 			s.Adjust(InvaderActionToken.DoRavage, s.SpaceSpec.InvaderActionCount );
 
 		// get spaces with just-added Ravages + any previously added ravages
-		var spacesWithDoRavage = ActionScope.Current.Spaces
+		return ActionScope.Current.Spaces
 			.Where( ss => ss[InvaderActionToken.DoRavage] > 0 )
 			.ToArray();
-
-		foreach(var ravageSpace in spacesWithDoRavage)
-			await DoAllRavagesOn1Space( ravageSpace );
 	}
+
+	/// <summary> All the Ravages in the land. </summary>
+	public Task DoLandAsync( Space ravageSpace ) => DoAllRavagesOn1Space( ravageSpace );
 
 	static async Task DoAllRavagesOn1Space( Space ravageSpace ) {
 		int ravageCount = PullRavageTokens( ravageSpace );

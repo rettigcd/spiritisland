@@ -374,12 +374,13 @@ public class SoloGame {
 
 }
 
-public enum MenuKind { Init, Growth, PlayCards, Fast, Slow, GameOver, Suspended }
+public enum MenuKind { Init, Growth, PlayCards, Fast, Slow, GameOver, Suspended, Waiting, Invaders, TimePasses }
 
 /// <summary>
 /// What the game is waiting on between actions. Derived from game state, so it is never saved - it is
 /// recomputed by <see cref="SoloGame.AdvanceAsync"/> after a Load.
 /// </summary>
-/// <param name="Options">The actions to pick from; empty for PlayCards (one grouped action), GameOver and Suspended.</param>
+/// <param name="Options">The actions to pick from; empty for PlayCards (one grouped action), GameOver, Suspended, Waiting, Invaders and TimePasses.</param>
 /// <param name="Checkpoint">Only for Suspended: the save to write to disk and later Load.</param>
-public record PendingMenu( MenuKind Kind, IActionFactory[] Options, JsonObject? Checkpoint = null );
+/// <param name="WaitingOn">Only for Waiting (multiplayer): the seats still working on the step.</param>
+public record PendingMenu( MenuKind Kind, IActionFactory[] Options, JsonObject? Checkpoint = null, int[]? WaitingOn = null );
