@@ -87,8 +87,9 @@ public class FracturedDaysSplitTheSky : Spirit, ISpiritMod, IOwnedActionFactorie
 		int cardsToDraw = 2 < spiritCount 
 			? 4  // Deal 4 Minor and Major Powers face -
 			: 6; // in a 1 or 2 - player game, instead deal 6 of each.
-		DtnwMinor.AddRange( gs.MinorCards!.Flip( cardsToDraw ) );
-		DtnwMajor.AddRange( gs.MajorCards!.Flip( cardsToDraw ) );
+		int seat = Array.IndexOf( gs.Spirits, this ); // from this spirit's own piles
+		DtnwMinor.AddRange( gs.MinorCards!.Flip( cardsToDraw, seat ) );
+		DtnwMajor.AddRange( gs.MajorCards!.Flip( cardsToDraw, seat ) );
 
 		// In a 1 - board game, gain 1 Time.
 		if( gs.Spirits.Length == 1 )

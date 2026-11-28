@@ -122,10 +122,10 @@ public class GameBuilder( params IGameComponentProvider[] _providers ) {
 		gameState.InvaderDeck = adversary.InvaderDeckBuilder.Build( invaderSeed );
 
 		// (2) Major Power Cards
-		gameState.MajorCards = new PowerCardDeck( BuildMajorCards(), majorSeed, PowerType.Major );
+		gameState.MajorCards = new PowerCardDeck( BuildMajorCards(), majorSeed, PowerType.Major, gameState.Spirits.Length );
 
 		// (3) Minor Power Cards
-		gameState.MinorCards = new PowerCardDeck( BuildMinorCards(), minorSeed, PowerType.Minor );
+		gameState.MinorCards = new PowerCardDeck( BuildMinorCards(), minorSeed, PowerType.Minor, gameState.Spirits.Length );
 
 		// (4) Fear Cards
 		int[] fearCardsPerLevel = [3, 3, 3]; 

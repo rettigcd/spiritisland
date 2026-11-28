@@ -13,7 +13,7 @@ public static class DrawFromDeck {
 	/// Does the "Gain Power Card" action - Adds Selected Cards to players hand.
 	/// </summary>
 	static public async Task<DrawCardResult> DrawInner( Spirit spirit, PowerCardDeck deck, int numberToDraw, int numberToKeep ) {
-		List<PowerCard> candidates = deck.Flip(numberToDraw);
+		List<PowerCard> candidates = deck.Flip(spirit, numberToDraw); // from the drawing spirit's own pile
 
 		var selectedCards = new List<PowerCard>();
 		while(0 < numberToKeep--) {

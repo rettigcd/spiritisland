@@ -9,7 +9,7 @@ public class AidFromLesserSpirits : BlightCard {
 		new BaseCmd<GameState>("Distribute N+1 cards to players that can play for free each round.", async gs => {
 
 			// Draw 1 minor power card per player plus 1 more.
-			var cards = gs.MinorCards!.Flip(gs.Spirits.Length+1);
+			var cards = gs.MinorCards!.Flip(gs.Spirits.Length+1, seat: 0); // the spirit that picks first (seat 0) flips all of them from its own pile
 			foreach(var spirit in gs.Spirits ){
 
 				// Give 1 to each spirit.

@@ -16,8 +16,8 @@ static class TwoSpiritGame {
 		var layout = GameBuilder.TwoBoardLayout;
 		Board[] boards = [BoardFactory.Build( "A", layout[0] ), BoardFactory.Build( "B", layout[1] )];
 		var gs = new GameState( [self, target], boards, 0 ) {
-			MinorCards = new PowerCardDeck( typeof( RiversBounty ).ScanForMinors(), 1, PowerType.Minor ),
-			MajorCards = new PowerCardDeck( typeof( RiversBounty ).ScanForMajors(), 1, PowerType.Major ),
+			MinorCards = new PowerCardDeck( typeof( RiversBounty ).ScanForMinors(), 1, PowerType.Minor, 2 ), // a pile for each spirit
+			MajorCards = new PowerCardDeck( typeof( RiversBounty ).ScanForMajors(), 1, PowerType.Major, 2 ),
 		};
 		gs.Initialize();
 		return (gs, self, target);

@@ -154,7 +154,8 @@ public class ToweringRoots_Incarna_Tests : ToweringRoots_Base {
 				PowerCard.ForDecorated(WeepForWhatIsLost.ActAsync)
 			],
 			2,
-			PowerType.Minor
+			PowerType.Minor,
+			_gs.Spirits.Length // a pile for each spirit
 		);
 
 		Given_IncarnaOn( _board[2] );

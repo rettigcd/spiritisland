@@ -26,7 +26,7 @@ public class LetsSeeWhatHappens {
 	static async Task<PowerCard> DawCardAndActivateAtMax( TargetSpaceCtx ctx ) {
 
 		// Discard Minor Powers from the deck until you get one that targets a land.
-		PowerCard card = DiscardMinorPowersUntilYouTargetLand();
+		PowerCard card = DiscardMinorPowersUntilYouTargetLand( ctx.Self );
 
 		// Show to the user what card is being triggered
 		await ctx.Self.Select(new A.TypedDecision<IActionFactory>("Perform All Action at Max", [card], Present.Always));
@@ -40,10 +40,10 @@ public class LetsSeeWhatHappens {
 		return card;
 	}
 
-	static PowerCard DiscardMinorPowersUntilYouTargetLand() {
+	static PowerCard DiscardMinorPowersUntilYouTargetLand( Spirit self ) {
 		PowerCard card;
 		do { 
-			card = GameState.Current.MinorCards!.FlipNext(); 
+			card = GameState.Current.MinorCards!.FlipNext( self ); 
 		} while(card.LandOrSpirit != LandOrSpirit.Land);
 		return card;
 	}
