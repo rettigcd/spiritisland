@@ -40,7 +40,7 @@ Because everyone is always in the same phase, the state is small:
 
 ## One spirit gives the same experience as `SoloGame` (author's requirement)
 
-A multiplayer game with one spirit has nobody to wait for, so it adds no stops of its own: the Invader phase and Time Passes run by themselves inside `AdvanceAsync`/`ChooseAsync` (their prompts are asked of the spirit through its decision gateway, as in `SoloGame`), and the spirit only sees the menus `SoloGame` has (Init, Growth, PlayCards, Fast, Slow). `MultiplayerGame.SingleSpirit` is that mode. The gates (seat 0 starts each Invader unit, the TimePasses step with its own menu, Waiting menus) are for two or more spirits. The API is not yet the same shape as `SoloGame`'s (it takes a spirit; no Save, Load, Suspended, Start or Rewind): see steps 2 and 3.
+A multiplayer game with one spirit has nobody to wait for, so it adds no stops of its own: the Invader phase and Time Passes run by themselves inside `AdvanceAsync`/`ChooseAsync` (their prompts are asked of the spirit through its decision gateway, as in `SoloGame`), and the spirit only sees the menus `SoloGame` has (Init, Growth, PlayCards, Fast, Slow). `MultiplayerGame.SingleSpirit` is that mode. The gates (seat 0 starts each Invader unit, the TimePasses step with its own menu, Waiting menus) are for two or more spirits. The API is not yet the same shape as `SoloGame`'s (it takes a spirit; no Save, Load, Suspended, Start or Rewind): see steps 2 and 3. `SoloParity_Tests` keeps it true: every spirit plays seeded games of random picks through both engines and the menus, prompts and whole game state must match after every action (extend it with "save, load, continue" when Save and Load exist).
 
 ## How a spirit waits and is told
 
@@ -96,11 +96,12 @@ Findings from reading the code, and what to do about each.
 3. **Time Passes prompts in one place (decided 2026-11-27, built).** Time Passes is called once at the Slow barrier and asks nothing of anyone, except `Reclaim1InsteadOfDiscard` (added by Gift of Constancy and `Cmd.Reclaim1CardInsteadOfDiscarding`), which asks the spirit to reclaim one played card (`TimePassesOrder.Early`). Everything else registered (`Tokens_ForIsland`, `Healer`, each `Spirit`, strife and weave cleanups and so on) is silent. The prompting actions implement `IPromptsSpiritWhenTimePasses` (it names the spirit asked). In a multiplayer game they are answered in the `TimePasses` step, each by its own spirit as an ordinary action (menu `MenuKind.TimePasses`), and `GameState.RunTimePassesPromptAsync` removes each once run, so the reset never runs one a second time. The last spirit to finish the step runs the silent reset in its own commit, just before the game moves to the next round. The card code and the solo game do not change: solo still runs the early action inside Time Passes. A prompting action added after its spirit has finished the step (not expected: they are added by powers during the round) is refused with an exception instead of being run by the reset.
 4. **`Spirits.Single()`.** Used by `SoloGame`, the MCP server and the web view builders. Those stay solo-only and are not changed. New code takes a spirit.
 5. **Statics.** The only per-game ambient state found in the core is `UserGateway.UsePreselect` (an `AsyncLocal`), which is a per-driver preference and is fine. Everything else is per `GameState`. Re-check once two spirits are in one game, since solo cannot show the failure.
-6. **`Spirit.PromptTimeout` and `Suspended`.** Today a timeout rolls back to the checkpoint and returns `Suspended`. In multiplayer a timeout rolls back one spirit's unfinished action only (nothing has been applied yet, since actions commit only when complete); define what `Suspended` means per spirit.
+6. **`Spirit.PromptTimeout` and `Suspended` (built).** `MultiplayerGame.PromptTimeout` sets it on every spirit. A prompt that is not answered in time undoes the commit it belongs to (the game is loaded from just before it; with one spirit the Invader phase keeps the answers to its earlier units) and the call returns `MenuKind.Suspended` carrying that save; the other spirits are untouched. The spirit asks again to start the action over.
 7. **Phase is global and stays so.** `GameState.Phase` has about 16 uses, all of which assume one phase; strict lockstep keeps that true. `Init` is a step too: see the table.
 
 ## Save format and setup
 
+- Built: `MultiplayerGame.Save`/`Load` and `MultiplayerGameFile` beside `SoloGameFile` (below is what it holds; a game that is over is not saved as over). Any state added later has to round-trip. The original note:
 - A new `MultiplayerGameFile` beside `SoloGameFile`. It holds the `GameConfiguration`, the global checkpoint version, the current step, each spirit's done flag, the `InvaderCursor`, and the `GameState` snapshot as `SoloGame.Save` does today.
 - **NEEDS REVIEW:** if a pending multi-spirit action (a pick list with the spirit of each pick) is kept on the server, it has to be saved and restored too.
 - `GameConfiguration.Spirits` is already an array and `GameState` already takes several spirits and boards. Check that new-game setup (boards, adversary, scenario, seat order) works for 2 to 4 spirits, and write down what a "seat" is: its index in `Spirits`, which is also its board.
@@ -110,12 +111,10 @@ Findings from reading the code, and what to do about each.
 
 Each step ends with tests passing and is committed on its own.
 
-1. **Actions that span spirits (NEEDS REVIEW):** the pick list tagged by spirit, replay that stops at the first decision with no pick and answers "waiting for spirit X", appending that spirit's picks, then commit or restart. First with one small power where the target decides, for example Boon of Resilient Power. The open design questions are in `docs/multi-spirit/Current-Plan.md`.
+1. **Actions that span spirits (NEEDS REVIEW):** the pick list tagged by spirit, replay that stops at the first decision with no pick and answers "waiting for spirit X", appending that spirit's picks, then commit or restart. First with one small power where the target decides, for example Boon of Resilient Power. The open design questions are in `docs/multi-spirit/Current-Plan.md`. A pending multi-spirit action (a pick list with the spirit of each pick) has to be saved and loaded with the game too (NEEDS REVIEW).
 2. **Blight cards and the rest of the Invader phase (NEEDS REVIEW):** the blight cards' "Immediately" effects (when the card is drawn, outside the Invader phase) and the other prompts listed in `docs/multi-spirit/SeriesAndSeatZero.md`; later, each spirit submitting its choices as one sequence under a lock, as decided for Fear and blight.
-3. **Other audit fixes**: the per-spirit `PromptTimeout` and `Suspended` meaning (audit item 6 above).
-4. **Save and load** at any point, including while some spirits are done and others are not, a game saved in the middle of the Invader phase, and (NEEDS REVIEW) a pending multi-spirit action.
-5. **Stepwise-replay support**: a way to ask "apply this spirit's picks against the newest checkpoint, accept or reject", the call Phase 2 needs. Test an action that becomes invalid because another spirit moved a token first.
-6. **Random-play coverage** like `EverySpirit_Tests`, with 2 and 3 spirits over many seeds, to flush out hidden single-spirit assumptions. Include one game played to the end.
+3. **Stepwise-replay support**: a way to ask "apply this spirit's picks against the newest checkpoint, accept or reject", the call Phase 2 needs. Test an action that becomes invalid because another spirit moved a token first.
+4. **Random-play coverage** like `EverySpirit_Tests`, with 2 and 3 spirits over many seeds, to flush out hidden single-spirit assumptions. Include one game played to the end.
 
 Tests to write along the way (the engine's, not the web's): no spirit is ever offered Fast while another is still in Growth, and likewise for every row of the table; the Invader phase runs exactly once per round with any number of spirits; a spirit with a pending "reclaim 1 played card" is asked in the `TimePasses` step, before the reset, and the others are done at once; a win or loss releases everyone; load-then-advance gives the same waiting state as before saving; solo games are unaffected (the existing solo tests stay green and `SoloGame` is not edited except for anything the audit forces).
 
@@ -123,12 +122,17 @@ Tests to write along the way (the engine's, not the web's): no spirit is ever of
 
 Not designed yet; written down so Phase 1 does not make it harder.
 
-- The oracle's request shape stays `{ checkpointVersion, picks[] }`, plus the spirit being played. A stale version means replay (engine step 5), not 409. **NEEDS REVIEW:** an action that passes between spirits also has to carry its pending picks and which spirit made each.
+- The oracle's request shape stays `{ checkpointVersion, picks[] }`, plus the spirit being played. A stale version means replay (engine step 3), not 409. **NEEDS REVIEW:** an action that passes between spirits also has to carry its pending picks and which spirit made each.
 - The engine events become server push (SSE or WebSockets), and the client re-renders from any pushed view (rule 4 of the web plan's multiplayer-ready choices).
 - After a rejection, show what the other spirits did (their log lines) and highlight what changed on the board.
 - A "waiting for ..." banner naming the spirits still working in the step.
 - A game record, new-game flow and seat claiming for several players. Lobby, accounts and dropped or idle players are separate, later work.
 - `GameView.spirits` with `viewerSpiritId` already exists; make the other spirits' panels read-only and show their badges as drop sites for powers that target a spirit.
+
+## Known bugs (deferred)
+
+- **Finder, Lay Paths They Cannot Help But Walk, tier 1:** throws "Cannot set Quota twice" (`LayPathsTheyCannotHelpButWalk.AddHalf`). Found by the parity test with random picks; `SoloGame` fails the same way. Not related to multiplayer. Not fixed.
+- **Handlers that spirits get during a game are not saved:** two more of the kind that the reload test found (Back Against the Wall and Aid from Lesser Spirits were fixed by turning their hook into a saved spirit mod). `GainEnergyAnAdditionalTime` (Sun, a Growth action) adds a handler to `EnergyCollected` that is lost by a save between that action and the end of Growth. Nothing in the 96 reload games reaches it. Any other `AsyncEvent.Add` made during play has the same problem.
 
 ## Open questions
 

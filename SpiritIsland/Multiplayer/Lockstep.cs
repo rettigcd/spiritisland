@@ -80,6 +80,23 @@ public class Lockstep {
 		_ => throw new InvalidOperationException( $"{step} has no done flags." ),
 	};
 
+	#region Json
+
+	/// <summary> [ step, [ done flag for each seat ] ] </summary>
+	public JsonArray ToJson() => new( (int)Step, new JsonArray( _done.Select( d => (JsonNode)d ).ToArray() ) );
+
+	/// <summary> Puts the step and the done flags back as they were saved. Raises no events. </summary>
+	public void RestoreFromJson( JsonArray json ) {
+		var done = json[1]!.AsArray();
+		if( done.Count != _done.Length )
+			throw new InvalidOperationException( $"The save has {done.Count} spirits but this game has {_done.Length}." );
+		Step = (SyncStep)json[0]!.GetValue<int>();
+		for( int i = 0; i < _done.Length; ++i )
+			_done[i] = done[i]!.GetValue<bool>();
+	}
+
+	#endregion Json
+
 	StepAdvance MoveTo( SyncStep next ) {
 		var advance = new StepAdvance( Step, next, NewRound: Step == SyncStep.TimePasses );
 		Step = next;

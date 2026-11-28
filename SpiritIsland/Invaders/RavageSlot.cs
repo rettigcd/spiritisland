@@ -5,6 +5,9 @@ public class RavageSlot : InvaderSlot {
 	protected override Task ActivateCard_Internal( InvaderCard card, GameState _ ) => Engine.ActivateCard( card );
 	public RavageEngine Engine = new RavageEngine();
 
+	protected override LandSteps? ResumeCard_Internal( InvaderCard card, GameState _ )
+		=> Engine.CanStepByLand ? new LandSteps( Engine.LandsStillToDo(), Engine.DoLandAsync ) : null;
+
 	protected override LandSteps? BeginCard_Internal( InvaderCard card, GameState _ )
 		=> Engine.CanStepByLand ? new LandSteps( Engine.BeginCard( card ), Engine.DoLandAsync ) : null;
 

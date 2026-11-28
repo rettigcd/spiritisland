@@ -10,8 +10,9 @@ namespace SpiritIsland.Multiplayer;
 /// </summary>
 /// <remarks>
 /// Done: every step of the round (Init, Growth with Play cards, Fast, the Invader phase, Slow, TimePasses), the waiting menus, the lock,
-/// the global version and the events. Not yet (steps of docs/multi-player/plan.md): actions that span spirits (step 1), PromptTimeout and
-/// Suspended per spirit (step 3), save and load (step 4), and replaying a spirit's picks against the newest state (step 5).
+/// the global version and the events, <see cref="Save"/>/<see cref="Load"/> at any action boundary, and <see cref="PromptTimeout"/> with
+/// <see cref="MenuKind.Suspended"/>. Not yet (steps of docs/multi-player/plan.md): actions that span spirits (step 1) and replaying a
+/// spirit's picks against the newest state (step 3).
 ///
 /// In the TimePasses step each spirit answers its own prompting time-passes actions (<see cref="IPromptsSpiritWhenTimePasses"/>; its menu
 /// is <see cref="MenuKind.TimePasses"/>) and is done when it has none left; the silent reset of Time Passes then runs once, in the commit
@@ -74,6 +75,64 @@ public class MultiplayerGame {
 	/// <summary> Raised after an action is committed, with the seat that did it and the new <see cref="Version"/>. </summary>
 	public event Action<int, int>? ActionCommitted;
 
+	/// <summary>
+	/// How long any spirit may take to answer one prompt. When one is not answered in time, the commit it belongs to is undone (the game is
+	/// loaded from just before it) and the call returns a <see cref="MenuKind.Suspended"/> menu carrying that save; the spirit asks again to
+	/// start the action over. Null (the default) waits forever.
+	/// </summary>
+	public TimeSpan? PromptTimeout {
+		get => Spirits[0].PromptTimeout;
+		set {
+			foreach( Spirit spirit in Spirits )
+				spirit.PromptTimeout = value;
+		}
+	}
+
+	#region Save / Load
+
+	/// <summary>
+	/// The whole game as of now: the GameState plus the multiplayer state (version, step and done flags, each spirit's place in Growth, the
+	/// Invader phase's place), so it can be written to disk and later passed to <see cref="Load"/> on a freshly built game. Only valid at an
+	/// action boundary (not while a call is in progress). Call it from an execution context where <see cref="ActionScope"/> is initialized.
+	/// A game that is over is not saved as over.
+	/// </summary>
+	public JsonObject Save() {
+		JsonObject snapshot = GameState.ToJson( new GameStateSerializationContext( GameState ) );
+		snapshot["Multiplayer"] = new JsonObject {
+			["Version"] = Version,
+			["Lockstep"] = Lockstep.ToJson(),
+			["Growth"] = new JsonArray( _growth.Select( g => (JsonNode)(int)g ).ToArray() ),
+			["Invader"] = _invader?.ToJson(),
+		};
+		return snapshot;
+	}
+
+	/// <summary>
+	/// Restores a <see cref="Save"/> onto this game. Precondition: this game was built the same way as the one that was saved (see
+	/// GameState.RestoreFromJson), and <see cref="ActionScope"/> is initialized on the calling context. Raises no events.
+	/// </summary>
+	public void Load( JsonObject snapshot ) {
+		JsonObject multiplayer = snapshot["Multiplayer"]!.AsObject();
+		int savedSpirits = ( (JsonArray)( (JsonArray)multiplayer["Lockstep"]! )[1]! ).Count;
+		if( savedSpirits != Spirits.Length )
+			throw new InvalidOperationException( $"The save has {savedSpirits} spirits but this game has {Spirits.Length}." );
+		GameState.RestoreFromJson( snapshot, new GameStateSerializationContext( GameState ) );
+		Version = multiplayer["Version"]!.GetValue<int>();
+		Lockstep.RestoreFromJson( (JsonArray)multiplayer["Lockstep"]! );
+		var growth = (JsonArray)multiplayer["Growth"]!;
+		for( int i = 0; i < _growth.Length; ++i )
+			_growth[i] = (GrowthStage)growth[i]!.GetValue<int>();
+		if( multiplayer["Invader"] is JsonArray invader ) {
+			_invader = new InvaderGates( GameState );
+			_invader.RestoreFromJson( invader );
+		} else
+			_invader = null;
+		NextInvaderUnit = null;
+		_gameOver = null;
+	}
+
+	#endregion Save / Load
+
 	#region Stepwise core
 
 	/// <summary>
@@ -115,6 +174,8 @@ public class MultiplayerGame {
 							while( _invader!.Peek() is not null ) {
 								await _invader.RunNextAsync();
 								Committed( seat );
+								if( _commitCheckpoint is not null )
+									_commitCheckpoint = Save(); // a timeout in a later unit keeps the answers to this one
 							}
 							NextInvaderUnit = null;
 							Lockstep.FinishInvaders();
@@ -317,13 +378,28 @@ public class MultiplayerGame {
 		try {
 			return await Task.Run( async () => {
 				ActionScope.Initialize( GameState.RootScope );
-				return await work();
+				// With a prompt timeout set, remember the game as it is: a prompt that times out undoes what this commit did so far.
+				_commitCheckpoint = Spirits.Any( s => s.PromptTimeout is not null ) ? Save() : null;
+				try {
+					return await work();
+				}
+				catch( PromptTimeoutException ) when( _commitCheckpoint is not null ) {
+					JsonObject checkpoint = _commitCheckpoint;
+					Load( checkpoint );
+					return new PendingMenu( MenuKind.Suspended, [], checkpoint );
+				}
+				finally {
+					_commitCheckpoint = null;
+				}
 			} );
 		}
 		finally {
 			_lock.Release();
 		}
 	}
+
+	/// <summary> The game as of the start of the commit in progress (or after its last Invader unit); null when no prompt timeout is set. </summary>
+	JsonObject? _commitCheckpoint;
 
 	#endregion Commit lock
 

@@ -346,6 +346,7 @@ public class GameState : IHaveMemento {
 	/// </summary>
 	public IEnumerable<BlightCard> DrawableBlightCards {
 		get {
+			if( BlightCard.CardFlipped && BlightCard is not StillHealthyBlightCard ) yield break; // depleting it again loses the game, so nothing more is drawn (a drawn card comes into play flipped)
 			foreach( BlightCard card in BlightCards ) {
 				yield return card;
 				if( card is not StillHealthyBlightCard ) yield break;

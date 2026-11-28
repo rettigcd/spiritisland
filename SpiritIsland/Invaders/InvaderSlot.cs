@@ -59,6 +59,14 @@ public abstract class InvaderSlot( string label ) : IHaveMemento {
 
 	protected virtual LandSteps? BeginCard_Internal( InvaderCard card, GameState gs ) => null;
 
+	/// <summary>
+	/// Carries on a card that <see cref="BeginCard"/> started before the game was saved: its action tokens are already on the lands, so
+	/// this adds none; it returns the lands that still have some (see <see cref="LandSteps"/>). Null when the engine cannot be stepped by land.
+	/// </summary>
+	public LandSteps? ResumeCard( InvaderCard card, GameState gs ) => ResumeCard_Internal( card, gs );
+
+	protected virtual LandSteps? ResumeCard_Internal( InvaderCard card, GameState gs ) => null;
+
 	/// <summary> What happens after the slot's last card: all Builds, or all Explores, or all Ravages are done. </summary>
 	public Task CompleteAsync( GameState gs ) => ActionComplete.InvokeAsync( gs );
 

@@ -19,6 +19,9 @@ public class BuildEngine {
 		return SpacesWithBuildTokens();
 	}
 
+	/// <summary> The lands that still have Build tokens, in order: where a card that was started and saved carries on. </summary>
+	public Space[] LandsStillToDo() => SpacesWithBuildTokens();
+
 	/// <summary> All the Builds in the land. </summary>
 	public Task DoLandAsync( Space space ) => DoAllBuildsInSpace( space );
 

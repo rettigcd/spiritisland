@@ -14,6 +14,9 @@ public class ExploreSlot : InvaderSlot {
 	// The Engine is Configured and replaced for different adversaries.
 	public ExploreEngine Engine = new ExploreEngine();
 
+	protected override LandSteps? ResumeCard_Internal( InvaderCard card, GameState gameState )
+		=> Engine.CanStepByLand ? new LandSteps( Engine.LandsStillToDo(), land => Engine.DoLandAsync( card, land ), () => Engine.EndCardAsync( card, gameState ) ) : null;
+
 	protected override LandSteps? BeginCard_Internal( InvaderCard card, GameState gameState ) {
 		if( !Engine.CanStepByLand ) return null;
 		card.Flip();

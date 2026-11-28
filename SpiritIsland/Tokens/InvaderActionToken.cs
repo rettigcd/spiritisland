@@ -12,16 +12,20 @@ public class InvaderActionToken( string label ) : ISpaceEntity, ISerializableSpa
 	static readonly public InvaderActionToken DoBuild = new InvaderActionToken("Build");
 	static readonly public InvaderActionToken DoRavage = new InvaderActionToken("Ravage");
 
-	// Same identity caveat as LandDamage/AJoiningOfSwarmsAndFlocks: DoExplore/DoBuild/DoRavage are
-	// stable singletons used as dictionary keys throughout the codebase; FromJson reconstructs a
-	// fresh instance rather than resolving back to one of the 3 singletons above. Fine for an
-	// isolated round-trip, not yet safe for a full board restore.
+	// DoExplore/DoBuild/DoRavage are stable singletons used as dictionary keys throughout the codebase, so FromJson resolves
+	// their labels back to them (a fresh instance would be a different key: a card that was started and then saved would
+	// lose its action tokens). Any other label gets a new instance.
 	JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, Label );
 
 	const string Tag = "InvaderActionToken";
 
 	[ModuleInitializer]
 	internal static void RegisterSerialization()
-		=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => new InvaderActionToken( json[1]!.GetValue<string>() ) );
+		=> SpaceEntitySerialization.Register( Tag, ( json, ctx ) => json[1]!.GetValue<string>() switch {
+			"Explore" => DoExplore,
+			"Build" => DoBuild,
+			"Ravage" => DoRavage,
+			string other => new InvaderActionToken( other ),
+		} );
 
 }

@@ -82,7 +82,11 @@ public class InvaderGates( GameState gs ) {
 			InvaderCard card = slot.Cards[_cardIndex];
 
 			if( _steps is null ) {
-				_steps = slot.BeginCard( card, gs ); // adds the card's action tokens; asks nobody
+				// Adds the card's action tokens (asks nobody). A card that was started before the game was saved carries on instead:
+				// its tokens are on the lands already, so only the lands that still have some are left.
+				bool resumed = _resumeBegunCard;
+				_resumeBegunCard = false;
+				_steps = resumed ? slot.ResumeCard( card, gs ) : slot.BeginCard( card, gs );
 				if( _steps is null ) { // its engine cannot be stepped by land: the whole card is one unit
 					_next = new InvaderUnit( slot.Label, $"{slot.Label}: {card.Code}" );
 					_run = async () => {
@@ -92,7 +96,8 @@ public class InvaderGates( GameState gs ) {
 					return;
 				}
 				_landIndex = 0;
-				_endPending = _steps.HasEnd;
+				if( !resumed )
+					_endPending = _steps.HasEnd; // (after a load it was restored)
 			}
 
 			if( _landIndex < _steps.Lands.Length ) {
@@ -141,6 +146,30 @@ public class InvaderGates( GameState gs ) {
 		_steps = null;
 	}
 
+	#region Json
+
+	/// <summary>
+	/// [ stage, slot, card, a card has been started, its end is still to do, the slot's "all done" has run ]. The next unit and the lands of a
+	/// started card are not saved: they are worked out again from the game (the lands that still have action tokens). Only valid between
+	/// units.
+	/// </summary>
+	public JsonArray ToJson() => new( (int)_stage, _slot, _cardIndex, _steps is not null, _endPending, _slotCompleted );
+
+	public void RestoreFromJson( JsonArray json ) {
+		_stage = (Stage)json[0]!.GetValue<int>();
+		_slot = json[1]!.GetValue<int>();
+		_cardIndex = json[2]!.GetValue<int>();
+		_resumeBegunCard = json[3]!.GetValue<bool>();
+		_endPending = json[4]!.GetValue<bool>();
+		_slotCompleted = json[5]!.GetValue<bool>();
+		_steps = null;
+		_landIndex = 0;
+		_next = null;
+		_run = null;
+	}
+
+	#endregion Json
+
 	enum Stage { PreInvader, Fear, Slots, Advance, Done }
 
 	Stage _stage = Stage.PreInvader;
@@ -150,6 +179,7 @@ public class InvaderGates( GameState gs ) {
 	int _landIndex;
 	bool _endPending;
 	bool _slotCompleted;
+	bool _resumeBegunCard; // set by a load: the current card was started before the save
 
 	InvaderUnit? _next;
 	Func<Task>? _run;

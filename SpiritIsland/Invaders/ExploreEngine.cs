@@ -21,6 +21,9 @@ public class ExploreEngine {
 		return PreExplore( card );
 	}
 
+	/// <summary> The lands that still have Explore tokens, in order: where a card that was started and saved carries on. </summary>
+	public Space[] LandsStillToDo() => ActionScope.Current.Spaces.Where( x => x[InvaderActionToken.DoExplore] > 0 ).ToArray();
+
 	/// <summary> All the Explores in the land. </summary>
 	public Task DoLandAsync( InvaderCard card, Space land ) => ExplorePerMarker_1Space_Stoppable( card.TriggersEscalation, land );
 

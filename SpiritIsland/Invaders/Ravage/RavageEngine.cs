@@ -45,6 +45,9 @@ public class RavageEngine {
 			.ToArray();
 	}
 
+	/// <summary> The lands that still have Ravage tokens, in order: where a card that was started and saved carries on. </summary>
+	public Space[] LandsStillToDo() => ActionScope.Current.Spaces.Where( ss => ss[InvaderActionToken.DoRavage] > 0 ).ToArray();
+
 	/// <summary> All the Ravages in the land. </summary>
 	public Task DoLandAsync( Space ravageSpace ) => DoAllRavagesOn1Space( ravageSpace );
 

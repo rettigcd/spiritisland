@@ -15,6 +15,9 @@ public class BuildSlot( string label = "Build" ) : InvaderSlot( label ) {
 
 	public BuildEngine Engine { get; set; } = new BuildEngine();
 
+	protected override LandSteps? ResumeCard_Internal( InvaderCard card, GameState _ )
+		=> Engine.CanStepByLand ? new LandSteps( Engine.LandsStillToDo(), Engine.DoLandAsync ) : null;
+
 	protected override LandSteps? BeginCard_Internal( InvaderCard card, GameState _ )
 		=> Engine.CanStepByLand ? new LandSteps( Engine.BeginCard( card ), Engine.DoLandAsync ) : null;
 
