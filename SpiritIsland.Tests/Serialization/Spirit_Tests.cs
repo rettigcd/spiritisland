@@ -717,6 +717,26 @@ public class Spirit_Tests {
 	}
 
 	[Fact]
+	public void Restoring_WoundedWatersBleeding_TakesAwayAHealingCardClaimedSince() {
+		var ctx = CtxFor( new SoloGameState() );
+		var unclaimed = new SpiritIsland.NatureIncarnate.WoundedWatersBleeding();
+		JsonObject json = unclaimed.ToJson( ctx );
+
+		// a spirit that has claimed Serene Waters and Waters Renew, and grown its third Growth option, since the save was made
+		var target = new SpiritIsland.NatureIncarnate.WoundedWatersBleeding();
+		target.AddSpecialRule( new SpecialRule( "Serene Waters", "test" ) );
+		target.InnatePowers[1] = InnatePower.For( typeof( SpiritIsland.NatureIncarnate.CallToAFastnessOfRenewal ) );
+		target.GrowthTrack = new( [.. target.GrowthTrack.Groups, new GrowthGroup( new GainEnergy( 1 ) )] );
+
+		target.RestoreFromJson( json, ctx );
+
+		target.SpecialRules.ShouldNotContain( r => r.Title == "Serene Waters" );
+		target.HealingCardClaimed.ShouldBeFalse();
+		target.InnatePowers[1].Title.ShouldBe( unclaimed.InnatePowers[1].Title );
+		target.GrowthTrack.Groups.Length.ShouldBe( 2 );
+	}
+
+	[Fact]
 	public void RoundTrips_WoundedWatersBleeding_StopHealingRemovesSeekingPathRule() {
 		var ctx = CtxFor( new SoloGameState() );
 

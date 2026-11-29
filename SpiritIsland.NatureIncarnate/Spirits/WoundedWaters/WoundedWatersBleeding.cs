@@ -30,7 +30,11 @@ public class WoundedWatersBleeding : Spirit, IHaveSecondaryElements {
 			InnatePower.For(typeof(SanguinaryTaint))
 		];
 		SpecialRules = [SeekingPath_Rule];
+		_startingInnates = [.. InnatePowers];
 	}
+
+	/// <summary> The innate powers the spirit starts with (the very instances, so a used one is still found after a restore). </summary>
+	readonly InnatePower[] _startingInnates;
 
 	protected override void InitializeInternal( Board board, GameState gameState ) {
 		// put 2 presence in a land with blight.
@@ -163,6 +167,13 @@ public class WoundedWatersBleeding : Spirit, IHaveSecondaryElements {
 	);
 
 	protected override void RestoreCustomStateFromJson( JsonNode? json, ISerializationContext ctx ) {
+		// Start from the spirit as it begins: restoring onto a game that has claimed a healing card since (a rewind, or looking at an action and
+		// undoing it) must not leave that card claimed. What the saved game has claimed is put back below.
+		InnatePowers = [.. _startingInnates];
+		SpecialRules = [SeekingPath_Rule];
+		if(GrowthTrack.Groups.Length == 3)
+			GrowthTrack = new( [.. GrowthTrack.Groups.Take( 2 )] );
+
 		var array = (JsonArray)json!;
 		HealingMarkers[Element.Water] = array[0]!.GetValue<int>();
 		HealingMarkers[Element.Animal] = array[1]!.GetValue<int>();
