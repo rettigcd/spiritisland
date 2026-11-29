@@ -11,6 +11,7 @@
     "@preact/preset-vite": "2.10.6",
     "openapi-typescript": "7.13.0",
     "pngjs": "7.0.0",
+    "puppeteer-core": "^25.19.0",
     "typescript": "5.9.3",
     "vite": "8.3.8"
   },
@@ -19,6 +20,10 @@
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "build": "npm run gen && npm run typecheck && vite build",
-    "copy-images": "node scripts/copy-images.mjs"
+    "copy-images": "node scripts/copy-images.mjs",
+    "smoke": "node scripts/table-smoke.mjs",
+    "drag": "node scripts/table-drag.mjs",
+    "tabs": "node scripts/table-tabs.mjs",
+    "targets": "node scripts/table-targets.mjs"
   }
 }

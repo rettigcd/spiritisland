@@ -39,3 +39,4 @@ export type StepView = S['StepView'];
 export type SubmitView = S['SubmitView'];
 export type StepDecisionView = S['StepDecisionView'];
 export type CommittedView = S['CommittedView'];
+export type HandOverView = S['HandOverView'];

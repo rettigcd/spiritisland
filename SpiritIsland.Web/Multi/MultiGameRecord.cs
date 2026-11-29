@@ -6,9 +6,17 @@ namespace SpiritIsland.Web.Multi;
 /// <summary> One seat of a multiplayer game: who sits there. The seat's number is its place in the configuration's spirits. </summary>
 /// <param name="Token">Secret that the player at this seat sends with every call. Never sent to the other seats.</param>
 /// <param name="Name">What the other players see.</param>
-public sealed record SeatRecord( string Token, string Name ) {
-	public JsonObject ToJson() => new() { ["Token"] = Token, ["Name"] = Name };
-	public static SeatRecord FromJson( JsonNode json ) => new( json["Token"]!.GetValue<string>(), json["Name"]!.GetValue<string>() );
+/// <param name="ClaimCode">Set while the seat is vacant (its player handed it over): whoever has it can claim the seat. The token is empty then, so no token works.</param>
+public sealed record SeatRecord( string Token, string Name, string? ClaimCode = null ) {
+	public bool Vacant => ClaimCode is not null;
+
+	public JsonObject ToJson() {
+		var json = new JsonObject { ["Token"] = Token, ["Name"] = Name };
+		if( ClaimCode is not null ) json["ClaimCode"] = ClaimCode;
+		return json;
+	}
+
+	public static SeatRecord FromJson( JsonNode json ) => new( json["Token"]!.GetValue<string>(), json["Name"]!.GetValue<string>(), json["ClaimCode"]?.GetValue<string>() );
 }
 
 /// <summary>
@@ -17,7 +25,19 @@ public sealed record SeatRecord( string Token, string Name ) {
 /// <see cref="MultiplayerGameFile"/> with the extra fields beside it.
 /// </summary>
 /// <param name="Version">The game's version when it was saved (<see cref="MultiplayerGame.Version"/>).</param>
-public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatRecord[] Seats, int Version, JsonObject Game, bool Over = false ) {
+/// <summary> One line of the table's log: what a committed action logged, with the version it made and the seat that did it. </summary>
+/// <param name="Kind">For colouring: "phase", "invaders", "fear-blight", "bad" or "other" (see <see cref="View.LogFilter"/>).</param>
+/// <param name="Step">The step the game was in (an Invader-phase line is not the spirit's own, though seat 0 committed it).</param>
+public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "" ) {
+	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step );
+	public static TableLogLine FromJson( JsonNode json ) => new( json[0]!.GetValue<int>(), json[1]!.GetValue<int>(), json[2]!.GetValue<string>(), json[3]!.GetValue<string>(), json.AsArray().Count > 4 ? json[4]!.GetValue<string>() : "" );
+}
+
+public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatRecord[] Seats, int Version, JsonObject Game, bool Over = false, TableLogLine[]? Log = null, string? OverOutcome = null, string? OverCause = null ) {
+
+	/// <summary> The most lines kept: the log is what a player scrolls back through, not a record of the game. </summary>
+	public const int MaxLogLines = 300;
+
 
 	public JsonObject ToJson() {
 		JsonObject json = MultiplayerGameFile.ToJson( Config, (JsonObject)Game.DeepClone() );
@@ -25,6 +45,9 @@ public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatR
 		json["Seats"] = new JsonArray( [.. Seats.Select( s => (JsonNode)s.ToJson() )] );
 		json["GameVersion"] = Version;
 		json["Over"] = Over;
+		// (the engine does not save a finished game as finished, so how it ended is kept here)
+		if( Over ) { json["OverOutcome"] = OverOutcome; json["OverCause"] = OverCause; }
+		json["Log"] = new JsonArray( [.. ( Log ?? [] ).Select( l => l.ToJson() )] );
 		return json;
 	}
 
@@ -34,5 +57,7 @@ public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatR
 		[.. json["Seats"]!.AsArray().Select( n => SeatRecord.FromJson( n! ) )],
 		json["GameVersion"]!.GetValue<int>(),
 		(JsonObject)json["Game"]!.DeepClone(),
-		json["Over"]!.GetValue<bool>() );
+		json["Over"]!.GetValue<bool>(),
+		json["Log"] is JsonArray log ? [.. log.Select( n => TableLogLine.FromJson( n! ) )] : [], // (games saved before the log was kept have none)
+		json["OverOutcome"]?.GetValue<string>(), json["OverCause"]?.GetValue<string>() );
 }

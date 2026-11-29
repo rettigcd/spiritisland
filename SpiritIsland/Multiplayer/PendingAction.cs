@@ -6,6 +6,11 @@
 /// <param name="Seat">The spirit that has to decide.</param>
 /// <param name="Options">The text of each option; answer with its position.</param>
 /// <param name="CanBeAnsweredByOwner">True once the spirit has taken too long (<see cref="MultiplayerGame.PendingTimeout"/>): the owner may pick for it.</param>
+/// <summary> A spirit's own action that is waiting for another spirit (see <see cref="MultiplayerGame.WaitingActionOf"/>). </summary>
+/// <param name="Seat">The spirit it waits for.</param>
+/// <param name="AnswerableFrom">From then on the spirit that started the action may answer for the other one.</param>
+public record WaitingAction( int Seat, string ActionTitle, string Prompt, DateTimeOffset AskedAt, DateTimeOffset AnswerableFrom );
+
 public record PendingQuestion( int Id, int OwnerSeat, int Seat, string ActionTitle, string Prompt, string[] Options, bool CanBeAnsweredByOwner );
 
 /// <summary>
@@ -27,6 +32,8 @@ enum ActionKind {
 	Invader,
 	/// <summary> The spirit's next time-passes prompt (Reclaim 1 instead of discard). It has no title: see <see cref="MultiplayerGame.TimePassesAction"/>. </summary>
 	TimePasses,
+	/// <summary> Ending the spirit's Growth, which can ask it something (Hearth Vigil gathers a Dahan). See <see cref="MultiplayerGame.EndGrowthAction"/>. </summary>
+	EndGrowth,
 }
 
 class PendingAction {
@@ -101,6 +108,21 @@ class PendingAction {
 	}
 }
 
+/// <summary>
+/// The names a pick uses for the options of a decision: the option's text, and when several options have the same text the second is "text [2]", the
+/// third "text [3]" and so on (the way the solo web client names repeated options). A pick is matched by this name, not by position, because the order
+/// of the options can differ after a game is loaded.
+/// </summary>
+public static class PickIds {
+	public static string[] Of( IEnumerable<IOption> options ) {
+		var seen = new Dictionary<string, int>();
+		return [.. options.Select( o => {
+			int n = seen[o.Text] = seen.GetValueOrDefault( o.Text ) + 1;
+			return n == 1 ? o.Text : $"{o.Text} [{n}]";
+		} )];
+	}
+}
+
 /// <summary> A pick that does not fit the game any more (the option is not offered, or another spirit is asked): the action starts over. </summary>
 class PickMismatchException( string message ) : Exception( message ) {
 	/// <summary> The position of the pick that does not fit; null when no pick is to blame (the action is not available any more). </summary>
@@ -123,22 +145,30 @@ sealed class ActionPicks( PendingAction action, bool interactive, int seat, Pick
 			var (pickSeat, text) = action.Picks[cursor.Position];
 			if( pickSeat != seat )
 				throw new PickMismatchException( $"Pick {cursor.Position} was made by seat {pickSeat} but seat {seat} is asked: {decision.Prompt} (picks: {Describe()})" ) { PickIndex = cursor.Position };
-			IOption option = decision.Options.FirstOrDefault( o => o.Text == text )
-				?? throw new PickMismatchException( $"'{text}' is not offered for: {decision.Prompt} (picks: {Describe()})" ) { PickIndex = cursor.Position };
+			string[] ids = PickIds.Of( decision.Options );
+			int index = Array.IndexOf( ids, text );
+			if( index < 0 )
+				throw new PickMismatchException( $"'{text}' is not offered for: {decision.Prompt} (offered: {string.Join( " | ", ids )}; picks: {Describe()})" ) { PickIndex = cursor.Position };
 			++cursor.Position;
-			return option;
+			return decision.Options[index];
 		}
-		if( interactive && seat == action.OwnerSeat )
+		if( interactive && seat == action.OwnerSeat ) {
+			_decision = decision;
 			return null; // the person playing the action answers, as always
+		}
 		throw ( cursor.Needs = new NeedsPickException( seat, decision ) );
 	}
 
 	string Describe() => string.Join( " | ", action.Picks.Select( p => $"{p.Seat}:{p.Text}" ) );
 
 	public void Chosen( IOption option ) {
-		action.Picks.Add( (seat, option.Text) );
+		// (a pick is the option's id, which tells apart options with the same text)
+		int index = _decision is null ? -1 : Array.IndexOf( _decision.Options, option );
+		action.Picks.Add( (seat, index < 0 ? option.Text : PickIds.Of( _decision!.Options )[index]) );
 		++cursor.Position;
 	}
+
+	IDecisionPlus? _decision;
 }
 
 /// <summary> How far along the picks of an action a run has got (shared by every spirit's <see cref="ActionPicks"/>). </summary>

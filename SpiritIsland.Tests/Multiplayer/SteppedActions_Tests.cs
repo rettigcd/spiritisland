@@ -67,6 +67,40 @@ public class SteppedActions_Tests {
 	}
 
 	[Fact]
+	public async Task ThePowersOfAMenu_CanBeOfferedWithTheirTargets_AndChosenTogetherWithOne() {
+		var (game, roots, river, _) = await SpanningActions_Tests.AtTheBoon();
+		PendingMenu menu = await game.AdvanceAsync( roots );
+
+		IOption[] combined = await game.CombinedMenuAsync( roots, menu );
+
+		// Boon of Resilient Power targets a spirit: it is offered once for each spirit it could target
+		TargetedAction[] boons = [.. combined.OfType<TargetedAction>().Where( t => t.Action.Title == SpanningActions_Tests.BoonName )];
+		boons.Select( t => t.Target.Text ).ShouldContain( river.SpiritName );
+		boons.Select( t => t.Target.Text ).ShouldContain( roots.SpiritName );
+
+		// chosen with its target, the action does not ask for it: the first decision is the next one (River's, who has to place the presence)
+		StepResult step = await game.StepAsync( roots, SpanningActions_Tests.BoonName, [], target: river.SpiritName );
+		step.Outcome.ShouldBe( StepOutcome.NeedsPick );
+		step.Next!.Seat.ShouldBe( 1 );
+		step.Next.Prompt.ShouldContain( "Place 1 Destroyed Presence" );
+		// the same as giving the target as the first pick
+		StepResult asPick = await game.StepAsync( roots, SpanningActions_Tests.BoonName, [river.SpiritName] );
+		asPick.Next!.Prompt.ShouldBe( step.Next.Prompt );
+
+		SubmitResult submitted = await game.SubmitAsync( roots, game.Version, SpanningActions_Tests.BoonName, [], target: river.SpiritName );
+		submitted.Outcome.ShouldBe( SubmitOutcome.WaitingForAnotherSpirit );
+	}
+
+	[Fact]
+	public async Task ATargetThatIsNotThere_IsRejected() {
+		var (game, roots, _, _) = await SpanningActions_Tests.AtTheBoon();
+
+		SubmitResult result = await game.SubmitAsync( roots, game.Version, SpanningActions_Tests.BoonName, [], target: "No Such Spirit" );
+
+		result.Outcome.ShouldBe( SubmitOutcome.Rejected );
+	}
+
+	[Fact]
 	public async Task StepAsync_NamesThePickThatDoesNotFit_AndAnActionThatIsNotThere() {
 		var (game, roots, _, _) = await SpanningActions_Tests.AtTheBoon();
 

@@ -30,7 +30,16 @@ interface Props {
   targetOption?: OptionView;
   busy: boolean;
   onChoose(optionId: string): void;
+  /**
+   * At a table, where a player sees only their own spirit's panel: the other spirits the current choice can target, drawn as badges to the right of this
+   * spirit's badge so a power can be dropped on them. `option` is the picked power's option for that spirit (clicking "Use here" chooses it).
+   */
+  otherSpirits?: readonly { id: string; name: string; reached: boolean; option?: OptionView }[];
 }
+
+/** How far apart the badges are, from the panel's right edge (this spirit's badge moves left to make room for the others). */
+const BADGE_RIGHT = 10;
+const OTHER_BADGE_STEP = 62;
 
 type TrackName = 'energy' | 'cardPlays';
 
@@ -39,7 +48,7 @@ type TrackName = 'energy' | 'cardPlays';
  * decision is asking about (a track slot, a card, an innate power) is highlighted and can be clicked here as well as in the
  * decision panel.
  */
-export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, onSelect, onPickSource, onHoverSource, reached, targetOption, busy, onChoose }: Props) {
+export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, onSelect, onPickSource, onHoverSource, reached, targetOption, busy, onChoose, otherSpirits = [] }: Props) {
   const optionWhere = (kinds: readonly string[], match: (o: OptionView) => boolean) =>
     options.find(o => kinds.includes(o.target.kind) && o.target.spirit === spirit.id && match(o));
 
@@ -235,13 +244,24 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       onClick={targetOption ? e => { if (!busy && !(e.target as HTMLElement).closest('button') && onBadge(e.clientX, e.clientY)) onChoose(targetOption.id); } : undefined}
     >
       {/* The spirit's badge, behind everything else: where a power that targets this spirit is dropped. */}
-      <img ref={badge} class={`spirit-badge ${reached ? 'ready' : ''}`} src={badgeUrl(spirit.name)} alt="" title={spirit.name} width={72} height={72} draggable={false} data-drop-spirit={spirit.id} />
+      <img ref={badge} class={`spirit-badge ${reached ? 'ready' : ''}`} src={badgeUrl(spirit.name)} alt="" title={spirit.name} width={72} height={72} draggable={false} data-drop-spirit={spirit.id}
+        style={otherSpirits.length > 0 ? { right: `${BADGE_RIGHT + OTHER_BADGE_STEP * otherSpirits.length}px` } : undefined} />
+      {/* The other spirits the current choice can target, to the right of this badge: a power is dropped on them (or "Use here" is clicked). */}
+      {otherSpirits.map((other, k) => (
+        <span key={other.id}>
+          <img class={`spirit-badge other ${other.reached ? 'ready' : ''}`} src={badgeUrl(other.name)} alt="" title={other.name} width={56} height={56} draggable={false}
+            data-drop-spirit={other.id} style={{ right: `${BADGE_RIGHT + OTHER_BADGE_STEP * (otherSpirits.length - 1 - k)}px` }} />
+          {other.option && <button type="button" class="choosable target-spirit other" disabled={busy} onClick={choose(other.option)} title={`Use the picked power on ${other.name}`}
+            style={{ right: `${BADGE_RIGHT + OTHER_BADGE_STEP * (otherSpirits.length - 1 - k) + 4}px` }}>Use here</button>}
+        </span>
+      ))}
       <h2>
         {spirit.name}{isViewer ? '' : ' (other player)'}
         {info && info.specialRules.length > 0 && <button type="button" class="rules-button" onClick={() => rulesDialog.current?.showModal()} title="This spirit's special rules">✦ Special rules</button>}
       </h2>
       {/* Out of the flow, below the badge, so showing it moves nothing: the click alternative to dropping the power on the badge. */}
-      {targetOption && <button type="button" class="choosable target-spirit" disabled={busy} onClick={choose(targetOption)} title="Use the picked power on this spirit">Use here</button>}
+      {targetOption && <button type="button" class="choosable target-spirit" disabled={busy} onClick={choose(targetOption)} title="Use the picked power on this spirit"
+        style={otherSpirits.length > 0 ? { right: `${BADGE_RIGHT + OTHER_BADGE_STEP * otherSpirits.length + 7}px` } : undefined}>Use here</button>}
       {info && (
         <>
           <h3 title={info.growthPicksNote ? `Pick: ${info.growthPicksNote}` : undefined}>Growth (pick {info.growthPicks})</h3>

@@ -96,6 +96,7 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 	public Task<LobbyView> ChangeSettingsAsync( string id, string token, LobbySettings settings ) => RunAsync( id, record => {
 		RequireOpen( record );
 		RequireCreator( record, token );
+		if( settings.Boards is { } kept && kept.Length != settings.Seats ) settings = settings with { Boards = null }; // (a board choice made for another number of seats no longer fits: the creator chooses again)
 		Validate( settings );
 		LobbySeat[] seats = record.Seats;
 		if( settings.Seats < seats.Length ) {
@@ -124,7 +125,7 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 			string[] spirits = ResolveRandomSpirits( record, seed );
 			GameConfiguration config = new GameConfiguration { ShuffleNumber = seed, CommandTheBeasts = record.Settings.CommandTheBeasts }
 				.ConfigSpirits( spirits )
-				.ConfigBoards( Lobby.BoardsBySeat[..spirits.Length] );
+				.ConfigBoards( BoardsFor( record.Settings, spirits.Length, seed ) );
 			AspectConfigKey[] aspects = [.. record.Seats.Select( ( s, i ) => (Seat: s, Spirit: spirits[i]) )
 				.Where( x => x.Seat.Aspect is not null ).Select( x => new AspectConfigKey( x.Spirit, x.Seat.Aspect! ) )];
 			if( aspects.Length > 0 ) config.ConfigAspects( aspects );
@@ -155,6 +156,15 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 		finally {
 			gate.Release();
 		}
+	}
+
+	/// <summary> The boards of the game: drawn (not repeated) when the table asked for random ones, else the chosen ones, else A, B, C, D by seat. </summary>
+	static string[] BoardsFor( LobbySettings settings, int seats, int seed ) {
+		if( settings.RandomBoards ) {
+			var rng = new Random( seed ^ 0x5EED );
+			return [.. GameSetup.Boards.OrderBy( _ => rng.Next() ).Take( seats )];
+		}
+		return settings.Boards is { } chosen && chosen.Length == seats ? chosen : Lobby.BoardsBySeat[..seats];
 	}
 
 	static string[] ResolveRandomSpirits( LobbyRecord record, int seed ) {
@@ -194,6 +204,14 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 	static void Validate( LobbySettings settings ) {
 		if( settings.Seats is < Lobby.MinSeats or > Lobby.MaxSeats )
 			throw new LobbyException( LobbyFailure.Invalid, $"A game has {Lobby.MinSeats} to {Lobby.MaxSeats} seats." );
+		if( settings.Boards is { } boards ) {
+			if( boards.Length != settings.Seats )
+				throw new LobbyException( LobbyFailure.Invalid, "There must be one board for each seat." );
+			if( boards.Any( board => !GameSetup.Boards.Contains( board ) ) )
+				throw new LobbyException( LobbyFailure.Invalid, $"Unknown board. Options: {string.Join( ", ", GameSetup.Boards )}" );
+			if( boards.Distinct().Count() != boards.Length )
+				throw new LobbyException( LobbyFailure.Invalid, "Two seats cannot have the same board." );
+		}
 		if( string.IsNullOrEmpty( settings.Adversary ) ) return;
 		if( !GameSetup.Adversaries.TryGetValue( settings.Adversary, out int[]? levels ) )
 			throw new LobbyException( LobbyFailure.Invalid, $"Unknown adversary '{settings.Adversary}'." );

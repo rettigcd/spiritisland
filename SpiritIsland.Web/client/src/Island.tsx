@@ -22,6 +22,8 @@ interface Props {
   /** Lands are drawn with their terrain's picture (otherwise a flat colour). */
   pictures: boolean;
   onChoose(optionId: string): void;
+  /** With several boards: the board to fill the screen with (null shows the whole island). */
+  focusBoard?: string | null;
 }
 
 /** A token being dragged: where it started, whether it has really moved yet (a click is not a drag), and where the pointer is. */
@@ -78,12 +80,32 @@ function useUnitsPerPixel(svg: { current: SVGSVGElement | null }, worldWidth: nu
   return unit;
 }
 
-export function Island({ staticView, view, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose }: Props) {
-  const { x, y, width, height } = staticView.worldBounds;
+/** A board's lands are those whose id starts with its name (A1..A8 and its ocean A0); this is the rectangle around them, with a margin. */
+function boardBounds(staticView: StaticView, board: string): { x: number; y: number; width: number; height: number } | null {
+  const corners = staticView.spaces.filter(s => s.id.startsWith(board)).flatMap(s => s.corners);
+  if (corners.length === 0) return null;
+  const xs = corners.map(c => c.x);
+  const ys = corners.map(c => c.y);
+  const margin = 0.04 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return { x: Math.min(...xs) - margin, y: Math.min(...ys) - margin, width: Math.max(...xs) - Math.min(...xs) + 2 * margin, height: Math.max(...ys) - Math.min(...ys) + 2 * margin };
+}
+
+/** Where to write each board's letter: the middle of its lands. */
+function boardCentres(staticView: StaticView): { board: string; x: number; y: number }[] {
+  return staticView.setup.boards.flatMap(board => {
+    const b = boardBounds(staticView, board);
+    return b ? [{ board, x: b.x + b.width / 2, y: b.y + b.height / 2 }] : [];
+  });
+}
+
+export function Island({ staticView, view, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
+  const world = staticView.worldBounds;
+  const { x, y, width, height } = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
   const { bySpace, byToken } = boardOptions(options);
   const tokensBySpace = new Map(view.spaces.map(s => [s.id, s.tokens]));
   const svg = useRef<SVGSVGElement>(null);
   const pixel = useUnitsPerPixel(svg, width);
+  const boardLabels = staticView.setup.boards.length > 1 ? boardCentres(staticView) : [];
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null); // the land the pointer is over while a move is being made
   // Dragging something from the spirit panel (presence, a power) onto a land reports which land it is over, since the pointer is not on the island's own handlers.
@@ -173,8 +195,8 @@ export function Island({ staticView, view, options, hovered, hoveredSource, move
     >
       <defs>
         {pictures && terrainPicture.map(([, name]) => (
-          <pattern key={name} id={`terrain-${name}`} patternUnits="userSpaceOnUse" width={width / TILES_ACROSS} height={width / TILES_ACROSS}>
-            <image href={`/img/terrain/${name}.jpg`} width={width / TILES_ACROSS} height={width / TILES_ACROSS} preserveAspectRatio="none" />
+          <pattern key={name} id={`terrain-${name}`} patternUnits="userSpaceOnUse" width={world.width / TILES_ACROSS} height={world.width / TILES_ACROSS}>
+            <image href={`/img/terrain/${name}.jpg`} width={world.width / TILES_ACROSS} height={world.width / TILES_ACROSS} preserveAspectRatio="none" />
           </pattern>
         ))}
         {/* The glow behind presence on a sacred site: bright gold in the middle, fading to nothing at the edge. */}
@@ -184,6 +206,10 @@ export function Island({ staticView, view, options, hovered, hoveredSource, move
           <stop offset="100%" stop-color="#ffc400" stop-opacity="0" />
         </radialGradient>
       </defs>
+      {/* With several boards, each one's letter is written large and faint under its lands, so it is clear which is which. */}
+      {boardLabels.map(l => (
+        <text key={l.board} x={l.x} y={l.y} class="board-label" font-size={world.width / 6} text-anchor="middle" dominant-baseline="central">{l.board}</text>
+      ))}
       {staticView.spaces.map(space => {
         const option = bySpace.get(space.id);
         const destination = destinations.get(space.id);

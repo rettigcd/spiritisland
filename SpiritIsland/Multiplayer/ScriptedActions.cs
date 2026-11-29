@@ -16,7 +16,16 @@ public record NextDecision( int Seat, string Prompt, string[] Options ) {
 }
 
 /// <summary> One action that was committed: the version the game had after it, the spirit that did it, and what it logged. </summary>
-public record CommittedAction( int Version, int Seat, string[] Log );
+public record CommittedAction( int Version, int Seat, string[] Log ) {
+	/// <summary> The log entries themselves, for a client that shows them by kind (<see cref="Log"/> is their text). </summary>
+	public SpiritIsland.Log.ILogEntry[] Entries { get; init; } = [];
+
+	/// <summary> The step the game was in when it was committed (the Invader phase's actions are all committed by seat 0, but are not that spirit's own). </summary>
+	public string Step { get; init; } = "";
+
+	/// <summary> What the spirit chose to do (an action's title, or "Done"); empty for a commit that is not one action of its own choosing. </summary>
+	public string Action { get; init; } = "";
+}
 
 /// <summary> What <see cref="MultiplayerGame.StepAsync"/> found. Nothing was applied in any case. </summary>
 public enum StepOutcome {

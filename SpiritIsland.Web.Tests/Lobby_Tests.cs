@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SpiritIsland.Basegame;
 using SpiritIsland.Web.Endpoints;
 using SpiritIsland.Web.Multi;
+using SpiritIsland.Web.Oracle;
 
 namespace SpiritIsland.Web.Tests;
 
@@ -164,6 +165,49 @@ public class Lobby_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		game.Config.Adversary!.Name.ShouldBe( "Brandenburg-Prussia" );
 		game.Config.Spirits![0].ShouldBe( RiverSurges.Name );
 		game.Config.Spirits.Distinct().Count().ShouldBe( 3 ); // the random choices did not repeat a spirit
+	}
+
+	async Task<HttpStatusCode> SetAsync( string id, string token, LobbySettings settings )
+		=> ( await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/settings", token, settings ) ) ).StatusCode;
+
+	async Task<MultiGameRecord> StartWithAsync( LobbySettings settings ) {
+		(CreatedLobbyView ann, string id) = await CreateAsync( settings );
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		await ChooseAsync( id, ann.Token, RiverSurges.Name );
+		await ChooseAsync( id, bo.Token, VitalStrength.Name );
+		( await StartAsync( id, ann.Token ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
+		return factory.Services.GetRequiredService<MultiGameHost>().Find( id )!;
+	}
+
+	[Fact]
+	public async Task TheCreator_ChoosesTheBoardOfEachSeat() {
+		MultiGameRecord game = await StartWithAsync( new LobbySettings( Seats: 2, Boards: ["C", "A"] ) );
+
+		game.Config.Boards.ShouldBe( ["C", "A"] );
+	}
+
+	[Fact]
+	public async Task RandomBoards_AreDrawnWhenTheGameStarts_ThePlayersGetDifferentOnes_AndTheSameSeedDrawsTheSame() {
+		MultiGameRecord first = await StartWithAsync( new LobbySettings( Seats: 2, Seed: 7, RandomBoards: true ) );
+		MultiGameRecord again = await StartWithAsync( new LobbySettings( Seats: 2, Seed: 7, RandomBoards: true ) );
+
+		first.Config.Boards!.Length.ShouldBe( 2 );
+		first.Config.Boards.Distinct().Count().ShouldBe( 2 );
+		first.Config.Boards.ShouldAllBe( board => GameSetup.Boards.Contains( board ) );
+		again.Config.Boards.ShouldBe( first.Config.Boards );
+	}
+
+	[Fact]
+	public async Task ABoardChoice_MustFit_TheSeats_AndBeRealBoardsUsedOnce() {
+		(CreatedLobbyView ann, string id) = await CreateAsync();
+
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["A", "A"] ) ) ).ShouldBe( HttpStatusCode.BadRequest );
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["A", "Z"] ) ) ).ShouldBe( HttpStatusCode.BadRequest );
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["B", "D"] ) ) ).ShouldBe( HttpStatusCode.OK );
+
+		// changing the number of seats drops a choice that was made for another number
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 3, Boards: ["B", "D"] ) ) ).ShouldBe( HttpStatusCode.OK );
+		( await GetAsync( id ) ).Settings.Boards.ShouldBeNull();
 	}
 
 	[Fact]

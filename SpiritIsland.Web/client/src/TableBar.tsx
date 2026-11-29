@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'preact/hooks';
 import type { TableExtra } from './table';
 
 /**
@@ -5,23 +6,85 @@ import type { TableExtra } from './table';
  * spirit, and the side channel: the questions other spirits' actions left for this seat (or, once a spirit has taken too long, for the spirit it
  * would have asked).
  */
-export function TableBar({ extra, busy }: { extra: TableExtra; busy: boolean }) {
+export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: boolean; onLeave(): void }) {
   const table = extra.table;
+  const [overDismissed, setOverDismissed] = useState(false); // the player chose to look at the island after the game ended
+  // one tick a second while this seat's action waits for another spirit: the time until it may answer for that spirit counts down
+  const [now, setNow] = useState(Date.now());
+  const away = table?.seats.some(s => !s.vacant && !s.present && 0 < s.awaySeconds) ?? false;
+  const counting = (table?.waiting != null && 0 < table.waiting.answerableInSeconds) || away;
+  const [waitedFor, setWaitedFor] = useState<number | null>(null); // the seat whose absence the player chose to keep waiting for (until it comes back and goes again)
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [counting]);
   if (!table) return null;
+  const wait = table.waiting;
+  const secondsLeft = wait ? Math.max(0, wait.answerableInSeconds - Math.floor((now - extra.receivedAt) / 1000)) : 0;
   const waitingOn = table.menu.waitingOn.map(i => table.seats[i]?.name).filter((n): n is string => !!n);
+  const elapsed = Math.floor((now - extra.receivedAt) / 1000);
+  const awayFor = (i: number) => { const s = table.seats[i]; return s && !s.vacant && !s.present ? s.awaySeconds + elapsed : 0; };
+  const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  // The seats the table is waiting for that have gone, or been given up: the table can wait or hand the seat to somebody else.
+  const stalled = table.result ? [] : table.seats
+    .map((s, i) => ({ s, i }))
+    .filter(({ s, i }) => i !== table.yourSeat && (s.vacant || table.absentAfterSeconds <= awayFor(i)) && (!s.done || s.vacant));
   return (
     <div class="table-bar">
+      {table.result && !overDismissed && (
+        <section class={`panel game-over ${table.result.outcome.toLowerCase()}`} role="alert" aria-label="The game is over">
+          <h2>{table.result.outcome === 'Victory' ? 'Victory!' : table.result.outcome === 'Defeat' ? 'Defeat' : 'The game is over'}</h2>
+          <p>{table.result.cause}</p>
+          <p class="muted">Round {table.game.round}. Players: {table.seats.map(s => `${s.name} (${s.spirit})`).join(', ')}.</p>
+          <p>
+            <button type="button" onClick={() => setOverDismissed(true)}>Look at the island</button>{' '}
+            <button type="button" onClick={onLeave}>Back to the start</button>
+          </p>
+        </section>
+      )}
       <p class="table-seats" role="status">
         Step: <strong>{table.step}</strong>
         {' - '}
         {table.seats.map((s, i) => (
           <span key={i} class={i === table.yourSeat ? 'seat you' : 'seat'} title={s.spirit}>
-            {s.name}{i === table.yourSeat ? ' (you)' : ''} {s.done ? '✓' : '…'}{' '}
+            {s.name}{i === table.yourSeat ? ' (you)' : ''} {s.done ? '✓' : '…'}
+            {s.vacant ? <span class="muted"> (waiting for a new player)</span> : !s.present && i !== table.yourSeat && 30 <= awayFor(i) ? <span class="muted"> (away {minutes(awayFor(i))})</span> : null}{' '}
           </span>
         ))}
-        {extra.waiting && waitingOn.length > 0 && <span class="muted"> You are done: waiting for {waitingOn.join(', ')}.</span>}
+        {extra.waiting && table.step === 'Invaders' && <span class="muted"> {table.seats[0]?.name} is running the Invader phase.</span>}
+        {extra.waiting && table.step !== 'Invaders' && waitingOn.length > 0 && <span class="muted"> You are done: waiting for {waitingOn.join(', ')}.</span>}
       </p>
-      {extra.waitingNote && <p class="notice" role="status">{extra.waitingNote}</p>}
+      {extra.handedOver && (
+        <section class="panel claim-link" role="status">
+          <h2>{extra.handedOver.leaving ? 'Your seat is free' : `${table.seats[extra.handedOver.seat]?.spirit ?? 'The seat'} is free`}</h2>
+          <p class="muted">Give this link to the player who takes the seat. It works once, and the game carries on exactly as it was.</p>
+          <p><input type="text" readOnly value={extra.handedOver.link} onFocus={e => e.currentTarget.select()} style="width:100%" /></p>
+          <p>
+            <button type="button" onClick={() => void navigator.clipboard.writeText(extra.handedOver!.link).catch(() => window.prompt('Copy this link:', extra.handedOver!.link))}>Copy link</button>{' '}
+            <button type="button" onClick={extra.closeHandedOver}>{extra.handedOver.leaving ? 'Done (leave the table)' : 'Done'}</button>
+          </p>
+        </section>
+      )}
+      {stalled.filter(({ i }) => waitedFor !== i).map(({ s, i }) => (
+        <section key={i} class="panel absent" role="status">
+          {s.vacant
+            ? <p><strong>{table.seats[i]?.spirit}</strong>'s seat is waiting for a new player, and the table waits for it.</p>
+            : <p><strong>{s.name}</strong> ({s.spirit}) has been away for {minutes(awayFor(i))}.</p>}
+          <p>
+            <button type="button" disabled={busy} onClick={() => setWaitedFor(i)}>Wait</button>{' '}
+            <button type="button" disabled={busy} onClick={() => void extra.handOver(i)}>{s.vacant ? 'Get a new link for the seat' : 'Hand the seat over'}</button>
+          </p>
+        </section>
+      ))}
+      {table.step === 'Invaders' && table.invaderNext && <p class="muted">Invader phase: next is <strong>{table.invaderNext}</strong>.</p>}
+      {wait && (
+        <p class="notice" role="status">
+          Waiting for {table.seats[wait.seat]?.name} ({table.seats[wait.seat]?.spirit}) to answer for your {wait.action}: {wait.prompt}{' '}
+          {secondsLeft > 0 ? <span class="muted">You can answer for them in {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}.</span> : <span class="muted">You can answer for them now (see below).</span>}
+        </p>
+      )}
+      {!wait && extra.waitingNote && <p class="notice" role="status">{extra.waitingNote}</p>}
       {table.questions.length > 0 && (
         <section class="panel questions" aria-label="Questions for you">
           <h2>Questions for you <span class="badge">{table.questions.length}</span></h2>

@@ -374,7 +374,7 @@ public class SoloGame {
 
 }
 
-public enum MenuKind { Init, Growth, PlayCards, Fast, Slow, GameOver, Suspended, Waiting, Invaders, TimePasses }
+public enum MenuKind { Init, Growth, PlayCards, Fast, Slow, GameOver, Suspended, Waiting, Invaders, TimePasses, EndGrowth }
 
 /// <summary>
 /// What the game is waiting on between actions. Derived from game state, so it is never saved - it is

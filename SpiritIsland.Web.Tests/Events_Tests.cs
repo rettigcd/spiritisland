@@ -46,6 +46,13 @@ public class Events_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> 
 			return await _events.Reader.ReadAsync( timeout.Token );
 		}
 
+		/// <summary> Reads (and drops) events until none comes for a moment: opening a stream is itself announced to the others (they see who is present). </summary>
+		public async Task<long> SettleAsync() {
+			long last = 0;
+			try { while( true ) last = await NextAsync( seconds: 1 ); }
+			catch( OperationCanceledException ) { return last; }
+		}
+
 		public void Dispose() { _response.Dispose(); _reader.Dispose(); }
 	}
 
@@ -87,9 +94,9 @@ public class Events_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> 
 		var (id, tokens) = await StartedTableAsync();
 		using Stream ann = await OpenAsync( $"/api/tables/{id}/events", tokens[0] );
 		using Stream bo = await OpenAsync( $"/api/tables/{id}/events", tokens[1] );
-		long annFirst = await ann.NextAsync();
-		long boFirst = await bo.NextAsync();
 		await WaitForWatchersAsync( id, 2 );
+		long annFirst = await ann.SettleAsync(); // (each seat is told when the other connects)
+		long boFirst = await bo.SettleAsync();
 
 		// the first look moves a seat that has nothing to do on (it is done with Init): that is a change, and both seats are told
 		( await _http.SendAsync( Get( $"/api/tables/{id}", tokens[0] ) ) ).StatusCode.ShouldBe( HttpStatusCode.OK );

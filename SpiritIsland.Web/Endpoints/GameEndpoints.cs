@@ -11,7 +11,7 @@ public static class GameEndpoints {
 
 		// The Produces<> lines are what the generated openapi.json (and so the client's TypeScript types) are built from.
 
-		api.MapGet( "/options", () => new SetupOptions( GameSetup.Spirits, GameSetup.Boards, GameSetup.Adversaries ) )
+		api.MapGet( "/options", () => new SetupOptions( GameSetup.Spirits, GameSetup.Boards, GameSetup.Adversaries, GameSetup.Aspects ) )
 			.WithName( "getSetupOptions" )
 			.Produces<SetupOptions>();
 

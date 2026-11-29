@@ -3,7 +3,9 @@
 /// <summary> What the creator of a multiplayer game chooses for the whole table. </summary>
 /// <param name="Seats">How many players (and so spirits and boards).</param>
 /// <param name="Seed">Null picks a random one when the game starts.</param>
-public sealed record LobbySettings( int Seats = 2, string? Adversary = null, int AdversaryLevel = 0, int? Seed = null, bool CommandTheBeasts = false );
+/// <param name="Boards">The board of each seat, in seat order (their places on the island follow from how many there are); null gives A, B, C, D by seat.</param>
+/// <param name="RandomBoards">The boards are drawn when the game starts (and <paramref name="Boards"/> is not used).</param>
+public sealed record LobbySettings( int Seats = 2, string? Adversary = null, int AdversaryLevel = 0, int? Seed = null, bool CommandTheBeasts = false, string[]? Boards = null, bool RandomBoards = false );
 
 /// <summary> One place at the table. It is free until a player claims it, which gives the player its secret token. </summary>
 /// <param name="Spirit">A spirit's name, <see cref="Lobby.RandomSpirit"/>, or null when not chosen yet.</param>

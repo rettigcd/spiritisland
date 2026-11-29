@@ -22,13 +22,18 @@ public static class EventEndpoints {
 			.Produces( StatusCodes.Status200OK, contentType: "text/event-stream" )
 			.Produces<ErrorView>( StatusCodes.Status404NotFound );
 
-		app.MapGet( "/api/tables/{id}/events", ( string id, ChangeHub hub, MultiGameHost games, HttpContext context ) => {
+		app.MapGet( "/api/tables/{id}/events", async ( string id, ChangeHub hub, MultiGameHost games, SeatPresence presence, HttpContext context ) => {
 			MultiGameRecord? record = games.Find( id );
-			if( record is null ) return Task.FromResult( Results.NotFound( new ErrorView( $"No game '{id}'." ) ) );
+			if( record is null ) return Results.NotFound( new ErrorView( $"No game '{id}'." ) );
 			string token = LobbyEndpoints.Token( context );
-			if( string.IsNullOrEmpty( token ) || !record.Seats.Any( s => s.Token == token ) )
-				return Task.FromResult( Results.Json( new ErrorView( "That token does not belong to a seat at this table." ), statusCode: StatusCodes.Status403Forbidden ) );
-			return Stream( id, hub, context );
+			int seat = string.IsNullOrEmpty( token ) ? -1 : Array.FindIndex( record.Seats, s => s.Token == token );
+			if( seat < 0 )
+				return Results.Json( new ErrorView( "That token does not belong to a seat at this table." ), statusCode: StatusCodes.Status403Forbidden );
+			// while the stream is open the seat is present; the others are told when it comes or goes (they ask for their view again)
+			presence.Connect( id, seat );
+			hub.Publish( id );
+			try { return await Stream( id, hub, context ); }
+			finally { presence.Disconnect( id, seat ); hub.Publish( id ); }
 		} )
 			.WithName( "watchTable" )
 			.Produces( StatusCodes.Status200OK, contentType: "text/event-stream" )

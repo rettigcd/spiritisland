@@ -80,7 +80,22 @@ export function tokenImageUrl(image: string): string | null {
  * worked out from the spirit's name, so a spirit has the same colour everywhere and in every game.
  */
 export function presenceHue(image: string): number {
+  const name = image.slice('Presence:'.length);
+  const spread = spreadHues.get(name);
+  if (spread !== undefined) return spread;
   let h = 0;
-  for (const ch of image.slice('Presence:'.length)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 360;
+}
+
+const spreadHues = new Map<string, number>();
+
+/**
+ * At a table with several spirits the colours come from the order of the seats, spread round the colour wheel, so no two spirits at the table can
+ * look alike (colours worked out from names alone can be close). Solo games keep the colour from the name.
+ */
+export function spreadPresenceHues(spiritNames: readonly string[]) {
+  spreadHues.clear();
+  if (spiritNames.length < 2) return;
+  spiritNames.forEach((name, i) => spreadHues.set(name, Math.round((15 + (i * 360) / spiritNames.length) % 360)));
 }

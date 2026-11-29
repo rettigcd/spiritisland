@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using SpiritIsland.Basegame;
 using SpiritIsland.Web.Endpoints;
 using SpiritIsland.Web.Multi;
+using SpiritIsland.Web.View;
 
 namespace SpiritIsland.Web.Tests;
 
@@ -19,11 +20,11 @@ public class Table_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 	}
 
 	/// <summary> A started table of River Surges (seat 0) and Vital Strength (seat 1). </summary>
-	async Task<(string Id, string[] Tokens)> StartedTableAsync( int seed = 5 ) {
+	async Task<(string Id, string[] Tokens)> StartedTableAsync( int seed = 5, string firstSpirit = RiverSurges.Name ) {
 		var created = ( await ( await _http.PostAsJsonAsync( "/api/lobbies", new CreateLobbyRequest( "Ann", new LobbySettings( Seats: 2, Seed: seed ) ) ) ).Content.ReadFromJsonAsync<CreatedLobbyView>() )!;
 		string id = created.Lobby.Id;
 		var bo = ( await ( await _http.PostAsJsonAsync( $"/api/lobbies/{id}/join", new JoinLobbyRequest( "Bo" ) ) ).Content.ReadFromJsonAsync<JoinedView>() )!;
-		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", created.Token, new ChooseSpiritRequest( RiverSurges.Name ) ) );
+		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", created.Token, new ChooseSpiritRequest( firstSpirit ) ) );
 		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", bo.Token, new ChooseSpiritRequest( VitalStrength.Name ) ) );
 		( await _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/start", created.Token ) ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 		return (id, [created.Token, bo.Token]);
@@ -178,5 +179,171 @@ public class Table_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 
 		version.ShouldBeGreaterThan( 10 );
 		( await ViewAsync( id, tokens[0] ) ).Step.ShouldNotBe( "Growth" ); // past Growth
+	}
+
+	/// <summary> Each seat does the least it can (Growth: the first action, no cards, Done in Fast and Slow), so the Invaders win. </summary>
+	async Task PlayToTheEndAsync( string id, string[] tokens ) {
+		for( int turn = 0; turn < 600; ++turn ) {
+			string token = tokens[turn % tokens.Length];
+			TableView table = await ViewAsync( id, token );
+			if( table.Result is not null ) return;
+			if( table.Questions.Length > 0 ) {
+				await CallAsync<TableView>( HttpMethod.Post, $"/api/tables/{id}/answer", token, new AnswerRequest( table.Questions[0].Id, table.Questions[0].Options[0] ) );
+				continue;
+			}
+			if( table.Menu.Actions.Length == 0 ) continue;
+			string action = table.Menu.Kind is "Fast" or "Slow" ? "Done" : table.Menu.Actions[0];
+			var picks = new List<string>();
+			for( int attempt = 0; attempt < 40; ++attempt ) {
+				SubmitView done = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", token, new SubmitRequest( table.Version, action, [.. picks] ) );
+				if( done.Outcome != "Incomplete" ) break;
+				string[] options = [.. done.Next!.Decision.Options.Select( o => o.Id )];
+				picks.Add( options.Contains( "Done" ) ? "Done" : options[0] );
+			}
+		}
+		throw new InvalidOperationException( "the game did not end" );
+	}
+
+	[Fact]
+	public async Task AGameThatEnds_ShowsItsResultToEverySeat_AndTakesNoMoreActions() {
+		(string id, string[] tokens) = await StartedTableAsync();
+
+		await PlayToTheEndAsync( id, tokens );
+
+		foreach( string token in tokens ) {
+			TableView table = await ViewAsync( id, token );
+			table.Result.ShouldNotBeNull();
+			table.Result.Outcome.ShouldBe( "Defeat" );
+			table.Result.Cause.ShouldNotBeNullOrEmpty();
+			table.Menu.Kind.ShouldBe( "GameOver" );
+			table.Menu.Actions.ShouldBeEmpty();
+		}
+		( await _http.SendAsync( Request( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[0], new SubmitRequest( 0, "Done", [] ) ) ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict );
+		( await _http.SendAsync( Request( HttpMethod.Post, $"/api/tables/{id}/step", tokens[1], new StepRequest( "Done", [] ) ) ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict );
+		( await ViewAsync( id, tokens[1] ) ).Result!.Outcome.ShouldBe( "Defeat" ); // and it stays over
+	}
+
+	[Fact]
+	public async Task AGrowthAction_IsOfferedWithTheSpiritItGrows_SoItCanBeDraggedOntoIt() {
+		(string id, string[] tokens) = await StartedTableAsync();
+		await ReachGrowthAsync( id, tokens );
+
+		TableView table = await ViewAsync( id, tokens[0] );
+
+		table.Menu.Kind.ShouldBe( "Growth" );
+		table.Menu.Decision.ShouldNotBeNull();
+		table.Menu.Acts.ShouldNotBeNull();
+		table.Menu.Acts!.ShouldAllBe( a => a.Target == RiverSurges.Name ); // each growth action targets the spirit growing
+		table.Menu.Decision!.Options.ShouldAllBe( o => o.Target.Kind == "act" && o.Target.ToSpirit == RiverSurges.Name );
+		table.Menu.Acts.Select( a => a.Action ).ShouldBe( table.Menu.Actions ); // the same actions as the plain list
+
+		// chosen together with its target, as a drag onto the spirit does
+		MenuAct act = table.Menu.Acts.First( a => a.Action.StartsWith( "Place Presence" ) );
+		SubmitView done = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[0], new SubmitRequest( table.Version, act.Action, [], act.Target ) );
+		done.Outcome.ShouldBe( "Incomplete" ); // it goes on to ask where the presence goes
+	}
+
+	[Fact]
+	public async Task APowerInTheFastStep_IsOfferedWithTheLandsItCouldTarget_AndChosenWithOne() {
+		(string id, string[] tokens) = await StartedTableAsync();
+		TableView? fast = null;
+		int seat = 0;
+		for( int turn = 0; turn < 60 && fast is null; ++turn ) {
+			seat = turn % 2;
+			TableView view = await ViewAsync( id, tokens[seat] );
+			if( view.Menu.Kind == "Fast" && view.Menu.Acts!.Any( a => a.Target is not null ) ) fast = view;
+			else await TurnAsync( id, tokens[seat] );
+		}
+		fast.ShouldNotBeNull( "no seat reached a Fast step with a power that has targets" );
+
+		MenuAct act = fast!.Menu.Acts!.First( a => a.Target is not null );
+		OptionView option = fast.Menu.Decision!.Options.Single( o => o.Id == act.Id );
+		option.Target.Kind.ShouldBe( "act" );
+		( option.Target.ToSpace ?? option.Target.ToSpirit ).ShouldBe( act.Target ); // what the island and the spirit panel draw as a drop site
+		fast.Menu.Acts!.Select( a => a.Id ).ShouldBeUnique();
+		fast.Menu.Acts!.ShouldContain( a => a.Id == "Done" );
+
+		SubmitView done = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[seat], new SubmitRequest( fast.Version, act.Action, [], act.Target ) );
+		done.Outcome.ShouldBeOneOf( "Accepted", "Incomplete", "WaitingForAnotherSpirit" ); // the target was taken: the power did not ask for it
+
+		SubmitView bad = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[seat], new SubmitRequest( done.Table.Version, act.Action, [], "A land that is not there" ) );
+		bad.Outcome.ShouldBe( "Rejected" );
+	}
+
+	[Fact]
+	public async Task TheInvaderPhase_RunsByItself_NobodyStartsItsActions() {
+		(string id, string[] tokens) = await StartedTableAsync();
+		await ReachGrowthAsync( id, tokens );
+
+		// each seat does the least it can through Growth, playing cards and Fast; nobody ever sends an Invader action
+		var stepsSeen = new HashSet<string>();
+		for( int turn = 0; turn < 60; ++turn ) {
+			string token = tokens[turn % 2];
+			TableView table = await ViewAsync( id, token );
+			stepsSeen.Add( table.Step );
+			if( table.Step is "Slow" or "TimePasses" ) break;
+			if( table.Questions.Length > 0 ) { // (an Invader action can ask another spirit: answer it, and the phase goes on)
+				await CallAsync<TableView>( HttpMethod.Post, $"/api/tables/{id}/answer", token, new AnswerRequest( table.Questions[0].Id, table.Questions[0].Options[0] ) );
+				continue;
+			}
+			if( table.Menu.Kind == "Invaders" ) { // seat 0 is only offered an Invader action that needs its decision
+				StepView step = await CallAsync<StepView>( HttpMethod.Post, $"/api/tables/{id}/step", token, new StepRequest( table.Menu.Actions[0], [] ) );
+				step.Outcome.ShouldBe( "NeedsPick", "seat 0 was left to start an Invader action that needs no decision" );
+			}
+			if( table.Menu.Actions.Length == 0 ) continue;
+			string action = table.Menu.Kind is "Fast" or "Slow" ? "Done" : table.Menu.Actions[0];
+			var picks = new List<string>();
+			for( int attempt = 0; attempt < 30; ++attempt ) {
+				SubmitView done = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", token, new SubmitRequest( table.Version, action, [.. picks] ) );
+				if( done.Outcome != "Incomplete" ) break;
+				string[] options = [.. done.Next!.Decision.Options.Select( o => o.Id )];
+				picks.Add( options.Contains( "Done" ) ? "Done" : options[0] );
+			}
+		}
+
+		TableView after = await ViewAsync( id, tokens[1] );
+		after.Step.ShouldBeOneOf( "Slow", "TimePasses", "Growth" ); // the Invader phase ran after Fast without anybody starting its actions
+		after.Log.ShouldContain( l => l.Step == "Invaders" && l.Kind == "invaders" );
+	}
+
+	[Fact]
+	public async Task AStep_ShowsTheGameAsThePicksSoFarLeaveIt_WhileNothingIsApplied() {
+		// Lightning's Swift Strike plays 2 cards a turn: after the first, the action still waits for the second (or Done)
+		(string id, string[] tokens) = await StartedTableAsync( firstSpirit: LightningsSwiftStrike.Name );
+		await ReachGrowthAsync( id, tokens );
+		for( int turn = 0; turn < 10 && ( await ViewAsync( id, tokens[0] ) ).Menu.Kind != "PlayCards"; ++turn )
+			await TurnAsync( id, tokens[0] );
+		TableView table = await ViewAsync( id, tokens[0] );
+		table.Menu.Kind.ShouldBe( "PlayCards" );
+
+		StepView first = await CallAsync<StepView>( HttpMethod.Post, $"/api/tables/{id}/step", tokens[0], new StepRequest( "Play cards", [] ) );
+		string card = first.Next!.Decision.Options.First( o => o.Card is not null ).Id;
+		string cardName = first.Next.Decision.Options.First( o => o.Id == card ).Card!.Name;
+		StepView second = await CallAsync<StepView>( HttpMethod.Post, $"/api/tables/{id}/step", tokens[0], new StepRequest( "Play cards", [card] ) );
+
+		second.Outcome.ShouldBe( "NeedsPick" );
+		second.Preview.ShouldNotBeNull();
+		second.Preview.Spirits[0].InPlay.Select( c => c.Name ).ShouldContain( cardName ); // the card played shows in play
+		second.Preview.Spirits[0].Hand.Select( c => c.Name ).ShouldNotContain( cardName );
+		second.Preview.Spirits[1].Hand.ShouldBeEmpty(); // (the other seat's hand stays hidden in a preview too)
+		( await ViewAsync( id, tokens[0] ) ).Game.Spirits[0].Hand.Select( c => c.Name ).ShouldContain( cardName ); // nothing was applied
+	}
+
+	[Fact]
+	public async Task TheLog_HoldsWhatWasDone_ForBothSeats_InOrder() {
+		(string id, string[] tokens) = await StartedTableAsync();
+		for( int turn = 0; turn < 24; ++turn )
+			await TurnAsync( id, tokens[turn % 2] );
+
+		TableView first = await ViewAsync( id, tokens[0] );
+		TableView second = await ViewAsync( id, tokens[1] );
+
+		first.Log.ShouldNotBeEmpty();
+		first.Log.ShouldAllBe( l => l.Text.Length > 0 );
+		first.Log.ShouldAllBe( l => l.Step.Length > 0 ); // the step each line was made in
+		first.Log.Select( l => l.Version ).ShouldBe( first.Log.Select( l => l.Version ).Order() ); // oldest first
+		first.Log.Select( l => l.Seat ).Distinct().Count().ShouldBeGreaterThan( 1 ); // both seats did things
+		first.Log.Select( l => ( l.Version, l.Text ) ).ShouldBe( second.Log.Select( l => ( l.Version, l.Text ) ) ); // the same log for everybody
+		first.Log.Select( l => l.Kind ).Distinct().ShouldBeSubsetOf( ["phase", "invaders", "fear-blight", "bad", "other"] );
 	}
 }

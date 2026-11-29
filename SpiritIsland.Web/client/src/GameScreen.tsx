@@ -14,6 +14,9 @@ import { useFavicon } from './favicon';
 import { StatusBar } from './StatusBar';
 import { TableBar } from './TableBar';
 import type { TableExtra } from './table';
+import { setSoundEnabled, soundEnabled } from './alerts';
+import { spreadPresenceHues } from './images';
+import { playNoSeatInThisTab, seatsAt } from './tables';
 
 /** `extra` is set at a multiplayer table: who is done, the side channel for questions, and no "replay" (a table's game is made in its lobby). */
 export function GameScreen({ state, actions, extra }: { state: GameState; actions: GameActions; extra?: TableExtra }) {
@@ -27,6 +30,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
     setLandPictures(next);
     try { localStorage.setItem('landPictures', next ? 'on' : 'off'); } catch { /* it just is not remembered */ }
   };
+  // With several boards the island can fill the screen with the player's own board or show the whole island.
+  // Which part of the island fills the screen: the player's own board, every board, or one board by name.
+  const [shown, setShown] = useState<'mine' | 'whole' | string>('mine');
+  const [sound, setSound] = useState(soundEnabled);
   const [picked, setPicked] = useState<SourceKey | null>(null); // where the move or action being made starts, once the player has picked it
   const [pointedAt, setPointedAt] = useState<SourceKey | null>(null); // the action the pointer is on: what it could target is shown
   const { response, staticView, busy } = state;
@@ -40,6 +47,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const boards = staticView?.setup.boards ?? [];
+  const myBoard = extra?.table ? boards[extra.table.yourSeat] ?? null : null; // seat n sits at the nth board
+  const focusBoard = boards.length < 2 ? null : shown === 'whole' ? null : shown === 'mine' ? myBoard : shown;
+  if (response && extra) spreadPresenceHues(response.view.spirits.map(s => s.id)); // (colours of the spirits at a table: see images.ts)
   const options = response?.decision?.options ?? [];
   const moves = useMemo(() => movesBySource(options), [response]);
   if (!response) return <main><p>Loading the game...</p></main>;
@@ -54,6 +65,12 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   // The spirits the picked (or pointed at) action could target.
   const reachFrom = selected ?? pointedAt;
   const spiritReach = spiritDestinationsOf(reachFrom ? moves.get(reachFrom) ?? [] : []);
+  // At a table the player sees only their own panel: the other spirits that something in this choice can target get badges beside it, as drop sites.
+  const viewerId = response.view.viewerSpiritId;
+  const otherTargets = [...new Set(options.map(o => o.target.toSpirit).filter((s): s is string => !!s && s !== viewerId))].map(id => ({
+    id, name: response.view.spirits.find(s => s.id === id)?.name ?? id,
+    reached: spiritReach.has(id), option: selected ? spiritReach.get(id) : undefined,
+  }));
 
   // The game's number (its seed) with its spirit, board and adversary is all it takes to play the same game again.
   const setup = staticView?.setup;
@@ -76,10 +93,18 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           { label: 'Games', onSelect: actions.leave },
           ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
           { label: `Land backgrounds: ${landPictures ? 'pictures' : 'flat colours'}`, title: 'Switch between terrain pictures and flat colours', onSelect: toggleLandPictures },
+          ...(extra ? [{ label: `Sound for questions: ${sound ? 'on' : 'off'}`, title: "A short beep when another spirit's action needs your answer", onSelect: () => { setSound(s => { setSoundEnabled(!s); return !s; }); } }] : []),
+          ...(extra && extra.table && !extra.table.result ? [{ label: 'Leave: hand my seat over', title: 'Give your seat to somebody else; the game carries on', disabled: state.busy, onSelect: () => { if (window.confirm('Hand your seat over? You will get a link for the player who takes it, and you will leave the table.')) void extra.handOver(extra.table!.yourSeat); } }] : []),
+          ...(extra && response && 1 < seatsAt(response.gameId).length ? [{ label: 'Play another of my seats in this tab', title: 'This browser has more than one seat at this table', onSelect: () => playNoSeatInThisTab(response.gameId) }] : []),
+          ...(extra ? [{ label: 'Copy my seat link', title: 'A link that lets you play this seat on another device', onSelect: () => { void navigator.clipboard.writeText(extra.seatLink).catch(() => window.prompt('Copy this link:', extra.seatLink)); } }] : []),
+          ...(boards.length > 1 ? [
+            { label: `Show the whole island${shown === 'whole' ? ' ✓' : ''}`, title: 'Every board at once', onSelect: () => setShown('whole') },
+            ...boards.map(board => ({ label: `Show board ${board}${board === myBoard ? ' (yours)' : ''}${focusBoard === board ? ' ✓' : ''}`, title: `Fill the screen with board ${board}`, onSelect: () => setShown(board === myBoard ? 'mine' : board) })),
+          ] : []),
           { label: 'Log', title: 'What has happened in this game', onSelect: () => setLogOpen(true) },
         ]} />
       </StatusBar>
-      {extra && <TableBar extra={extra} busy={busy} />}
+      {extra && <TableBar extra={extra} busy={busy} onLeave={actions.leave} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 
@@ -103,7 +128,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               )}
             </div>
             {staticView
-              ? <Island staticView={staticView} view={response.view} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} />
+              ? <Island staticView={staticView} view={response.view} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} />
               : <p>Loading the board...</p>}
           </div>
           <DecisionPanel
@@ -113,8 +138,9 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           />
         </div>
         <div class="side">
-          {response.view.spirits.map(s => (
-            <SpiritPanel key={s.id} spirit={s} info={staticView?.spirits.find(x => x.id === s.id)} isViewer={s.id === response.view.viewerSpiritId} options={options} moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
+          {/* At a table a player sees only their own spirit's panel (the others' presence is on the island, their hands are hidden anyway). */}
+          {response.view.spirits.filter(s => !extra || s.id === response.view.viewerSpiritId).map(s => (
+            <SpiritPanel key={s.id} otherSpirits={extra ? otherTargets : undefined} spirit={s} info={staticView?.spirits.find(x => x.id === s.id)} isViewer={s.id === response.view.viewerSpiritId} options={options} moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
               reached={spiritReach.has(s.id)} targetOption={selected ? spiritReach.get(s.id) : undefined} busy={busy} onChoose={actions.choose} />
           ))}
         </div>

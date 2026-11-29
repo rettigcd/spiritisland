@@ -31,6 +31,31 @@ public sealed class MultiGameHost( IMultiGameFiles files, ChangeHub? hub = null 
 		return record;
 	}
 
+	/// <summary> How long another spirit's action may wait for a spirit before the action's owner may answer for it (null: the engine's 2 minutes). Set at startup. </summary>
+	public TimeSpan? PendingTimeout { get; set; }
+
+	/// <summary> The time the games use (null: the real time). A test sets it to move time on. </summary>
+	public Func<DateTimeOffset>? Clock { get; set; }
+
+	/// <summary>
+	/// Changes what the record holds besides the game (the seats), under the game's own lock so it cannot overlap a call that is running on the
+	/// game. <paramref name="change"/> returns the new record. Returns null if there is no such game.
+	/// </summary>
+	public async Task<T?> UpdateRecordAsync<T>( string id, Func<MultiGameRecord, (MultiGameRecord Record, T Result)> change ) where T : class {
+		SemaphoreSlim gate = _gates.GetOrAdd( id, _ => new SemaphoreSlim( 1, 1 ) );
+		await gate.WaitAsync();
+		try {
+			MultiGameRecord? record = files.Read( id );
+			if( record is null ) return null;
+			(MultiGameRecord changed, T result) = change( record );
+			if( !ReferenceEquals( changed, record ) ) { files.Write( changed ); hub?.Publish( id ); }
+			return result;
+		}
+		finally {
+			gate.Release();
+		}
+	}
+
 	/// <summary> The record as last saved; null if there is no such game. </summary>
 	public MultiGameRecord? Find( string id ) => files.Read( id );
 
@@ -46,8 +71,13 @@ public sealed class MultiGameHost( IMultiGameFiles files, ChangeHub? hub = null 
 			if( record is null ) return null;
 			(T result, MultiGameRecord saved) = await Task.Run( async () => {
 				(MultiplayerGame game, _) = MultiplayerGameFile.FromJson( record.ToJson(), GameSetup.Builder ); // also sets up ActionScope here
+				if( PendingTimeout is TimeSpan timeout ) game.PendingTimeout = timeout;
+				if( Clock is not null ) game.Clock = Clock;
+				game.RefuseLivePrompts = true; // nobody waits for a prompt here: one that is asked outside an action built from picks is an error, not a hang
+				int before = game.Version;
 				T result = await call( game );
-				return (result, record with { Version = game.Version, Game = game.Save(), Over = game.Result is not null });
+				TableLogLine[] log = [.. ( record.Log ?? [] ), .. LogOf( game.CommittedSince( before ) )];
+				return (result, record with { Version = game.Version, Game = game.Save(), Over = record.Over || game.Result is not null, OverOutcome = record.OverOutcome ?? game.Result?.Result.ToString(), OverCause = record.OverCause ?? game.Result?.Cause, Log = log[Math.Max( 0, log.Length - MultiGameRecord.MaxLogLines )..] });
 			} );
 			files.Write( saved );
 			if( !JsonNode.DeepEquals( record.Game, saved.Game ) ) hub?.Publish( id ); // (watchers are told when the game is different, not when it was only looked at)
@@ -57,6 +87,11 @@ public sealed class MultiGameHost( IMultiGameFiles files, ChangeHub? hub = null 
 			gate.Release();
 		}
 	}
+
+	/// <summary> The lines a player is shown for what these commits logged (see <see cref="View.LogFilter"/>). </summary>
+	public static IEnumerable<TableLogLine> LogOf( IEnumerable<CommittedAction> commits )
+		=> commits.SelectMany( c => ( c.Action.Length == 0 ? [] : new[] { new TableLogLine( c.Version, c.Seat, "other", c.Action, c.Step ) } ) // (what the spirit chose to do, then what it caused)
+			.Concat( c.Entries.Select( View.LogFilter.From ).OfType<View.LogLineView>().Where( l => l.Text.Length > 0 ).Select( l => new TableLogLine( c.Version, c.Seat, l.Kind, l.Text, c.Step ) ) ) );
 
 	static string NewToken() => Convert.ToHexString( RandomNumberGenerator.GetBytes( 16 ) ).ToLowerInvariant();
 

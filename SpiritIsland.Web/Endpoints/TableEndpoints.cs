@@ -38,6 +38,20 @@ public static class TableEndpoints {
 			.Produces<SubmitView>()
 			.Produces<ErrorView>( StatusCodes.Status403Forbidden );
 
+		// A player leaving hands their seat over; another seat can do it once that player has been away for the set time.
+		api.MapPost( "/{id}/handover", ( string id, HandOverRequest request, TableService tables, HttpContext context )
+			=> LobbyEndpoints.Run( async () => Results.Ok( await tables.HandOverAsync( id, LobbyEndpoints.Token( context ), request.Seat ) ) ) )
+			.WithName( "handOverSeat" )
+			.Produces<HandOverView>()
+			.Produces<ErrorView>( StatusCodes.Status409Conflict );
+
+		// Whoever has the claim link takes the vacant seat (no seat token: the claim code is the secret).
+		api.MapPost( "/{id}/claim", ( string id, ClaimRequest request, TableService tables )
+			=> LobbyEndpoints.Run( async () => Results.Ok( await tables.ClaimAsync( id, request ) ) ) )
+			.WithName( "claimSeat" )
+			.Produces<JoinedView>()
+			.Produces<ErrorView>( StatusCodes.Status403Forbidden );
+
 		api.MapPost( "/{id}/answer", ( string id, AnswerRequest request, TableService tables, HttpContext context )
 			=> LobbyEndpoints.Run( async () => Results.Ok( await tables.AnswerAsync( id, LobbyEndpoints.Token( context ), request ) ) ) )
 			.WithName( "answerTable" )

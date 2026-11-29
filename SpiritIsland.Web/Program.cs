@@ -28,7 +28,14 @@ builder.Services.AddSingleton<OracleService>();
 builder.Services.AddSingleton<IMultiGameFiles>( sp => new MultiGameFiles( Path.Combine(
 	sp.GetRequiredService<IConfiguration>()["GamesDir"] is { Length: > 0 } dir ? dir : Path.Combine( AppContext.BaseDirectory, "games" ), "multi" ) ) );
 builder.Services.AddSingleton<ChangeHub>();
-builder.Services.AddSingleton<MultiGameHost>();
+// how long a seat that is not connected must have been quiet before the table may hand its seat to someone else (setting Tables:AbsentAfterMinutes; the default is 5)
+builder.Services.AddSingleton( new SeatPresence {
+	AbsentAfter = TimeSpan.FromMinutes( builder.Configuration.GetValue<double?>( "Tables:AbsentAfterMinutes" ) ?? 5 ),
+} );
+builder.Services.AddSingleton<MultiGameHost>( sp => new MultiGameHost( sp.GetRequiredService<IMultiGameFiles>(), sp.GetRequiredService<ChangeHub>() ) {
+	// how long another spirit's action may wait for a spirit before the action's owner may answer for it (setting Tables:PendingTimeoutMinutes; the default is the engine's 2)
+	PendingTimeout = builder.Configuration.GetValue<double?>( "Tables:PendingTimeoutMinutes" ) is double minutes ? TimeSpan.FromMinutes( minutes ) : null,
+} );
 builder.Services.AddSingleton<ILobbyFiles>( sp => new LobbyFiles( Path.Combine(
 	sp.GetRequiredService<IConfiguration>()["GamesDir"] is { Length: > 0 } dir ? dir : Path.Combine( AppContext.BaseDirectory, "games" ), "lobbies" ) ) );
 builder.Services.AddSingleton<LobbyService>();

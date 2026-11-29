@@ -679,6 +679,106 @@
         }
       }
     },
+    "/api/tables/{id}/handover": {
+      "post": {
+        "tags": [
+          "SpiritIsland.Web"
+        ],
+        "operationId": "handOverSeat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOverView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tables/{id}/claim": {
+      "post": {
+        "tags": [
+          "SpiritIsland.Web"
+        ],
+        "operationId": "claimSeat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tables/{id}/answer": {
       "post": {
         "tags": [
@@ -951,6 +1051,21 @@
           }
         }
       },
+      "ClaimRequest": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CommittedView": {
         "required": [
           "version",
@@ -1206,6 +1321,29 @@
           }
         }
       },
+      "HandOverRequest": {
+        "required": [
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "seat": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HandOverView": {
+        "required": [
+          "claimCode"
+        ],
+        "type": "object",
+        "properties": {
+          "claimCode": {
+            "type": "string"
+          }
+        }
+      },
       "InnateStatic": {
         "required": [
           "name",
@@ -1379,6 +1517,19 @@
           "commandTheBeasts": {
             "type": "boolean",
             "default": false
+          },
+          "boards": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "randomBoards": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -1435,6 +1586,28 @@
           }
         }
       },
+      "MenuAct": {
+        "required": [
+          "id",
+          "action",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MenuView": {
         "required": [
           "kind",
@@ -1457,6 +1630,25 @@
             "items": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DecisionView"
+              }
+            ]
+          },
+          "acts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MenuAct"
             }
           }
         }
@@ -1792,7 +1984,8 @@
         "required": [
           "spirits",
           "boards",
-          "adversaries"
+          "adversaries",
+          "aspects"
         ],
         "type": "object",
         "properties": {
@@ -1815,6 +2008,15 @@
               "items": {
                 "type": "integer",
                 "format": "int32"
+              }
+            }
+          },
+          "aspects": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
               }
             }
           }
@@ -2145,6 +2347,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2182,6 +2390,16 @@
               "null",
               "string"
             ]
+          },
+          "preview": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GameView"
+              }
+            ]
           }
         }
       },
@@ -2205,6 +2423,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2256,11 +2480,43 @@
           }
         }
       },
+      "TableLogLine": {
+        "required": [
+          "version",
+          "seat",
+          "kind",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
       "TableSeatView": {
         "required": [
           "name",
           "spirit",
-          "done"
+          "done",
+          "vacant",
+          "present",
+          "awaySeconds"
         ],
         "type": "object",
         "properties": {
@@ -2272,6 +2528,16 @@
           },
           "done": {
             "type": "boolean"
+          },
+          "vacant": {
+            "type": "boolean"
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "awaySeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2286,7 +2552,11 @@
           "questions",
           "game",
           "result",
-          "staticVersion"
+          "staticVersion",
+          "log",
+          "waiting",
+          "invaderNext",
+          "absentAfterSeconds"
         ],
         "type": "object",
         "properties": {
@@ -2334,6 +2604,32 @@
           },
           "staticVersion": {
             "type": "string"
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableLogLine"
+            }
+          },
+          "waiting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WaitingView"
+              }
+            ]
+          },
+          "invaderNext": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "absentAfterSeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2411,6 +2707,31 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "WaitingView": {
+        "required": [
+          "seat",
+          "action",
+          "prompt",
+          "answerableInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "seat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "answerableInSeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

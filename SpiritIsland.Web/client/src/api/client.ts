@@ -1,7 +1,7 @@
 import createClient from 'openapi-fetch';
 import { ACCESS_HEADER, accessNeeded, forgetToken, savedToken } from './access';
 import type { paths } from './types';
-import type { CreatedLobbyView, StepView, SubmitView, TableView, GameSummary, JoinedView, LobbySettings, LobbyView, NewGameRequest, OracleResponse, SetupOptions, StaticView } from './model';
+import type { CreatedLobbyView, HandOverView, StepView, SubmitView, TableView, GameSummary, JoinedView, LobbySettings, LobbyView, NewGameRequest, OracleResponse, SetupOptions, StaticView } from './model';
 
 const http = createClient<paths>({ baseUrl: '' });
 
@@ -156,14 +156,14 @@ export async function getTableStatic(id: string, token: string): Promise<Loaded<
 }
 
 /** What the picks so far need next. Nothing is applied. */
-export async function stepTable(id: string, token: string, action: string, picks: string[]): Promise<Loaded<StepView>> {
-  const r = await attempt(() => http.POST('/api/tables/{id}/step', { params: { path: { id } }, headers: seatHeaders(token), body: { action, picks } }));
+export async function stepTable(id: string, token: string, action: string, picks: string[], target: string | null = null): Promise<Loaded<StepView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/step', { params: { path: { id } }, headers: seatHeaders(token), body: { action, picks, target } }));
   if ('networkError' in r) return { ok: false, message: r.networkError };
   return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not check that action.') };
 }
 
-export async function submitTable(id: string, token: string, version: number, action: string, picks: string[]): Promise<Loaded<SubmitView>> {
-  const r = await attempt(() => http.POST('/api/tables/{id}/submit', { params: { path: { id } }, headers: seatHeaders(token), body: { version, action, picks } }));
+export async function submitTable(id: string, token: string, version: number, action: string, picks: string[], target: string | null = null): Promise<Loaded<SubmitView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/submit', { params: { path: { id } }, headers: seatHeaders(token), body: { version, action, picks, target } }));
   if ('networkError' in r) return { ok: false, message: r.networkError };
   return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not do that action.') };
 }
@@ -172,4 +172,18 @@ export async function answerTable(id: string, token: string, questionId: number,
   const r = await attempt(() => http.POST('/api/tables/{id}/answer', { params: { path: { id } }, headers: seatHeaders(token), body: { questionId, option } }));
   if ('networkError' in r) return { ok: false, message: r.networkError };
   return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not answer that question.') };
+}
+
+/** Gives up a seat so somebody else can take it: your own (you are leaving), or another's once its player has been away long enough. */
+export async function handOverSeat(id: string, token: string, seat: number): Promise<Loaded<HandOverView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/handover', { params: { path: { id } }, headers: seatHeaders(token), body: { seat } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not hand the seat over.') };
+}
+
+/** Takes a vacant seat with the code from a claim link. */
+export async function claimSeat(id: string, code: string, name: string): Promise<Loaded<JoinedView>> {
+  const r = await attempt(() => http.POST('/api/tables/{id}/claim', { params: { path: { id } }, body: { code, name } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not take that seat.') };
 }

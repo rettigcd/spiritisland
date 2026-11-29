@@ -25,6 +25,11 @@ public static class GameSetup {
 		name => Builder.GetAdversaryBuilder( name ).Levels.Select( l => l.Level ).ToArray()
 	);
 
+	/// <summary> The aspects each spirit can take (only spirits that have some). </summary>
+	public static Dictionary<string, string[]> Aspects => Builder.AspectNames
+		.GroupBy( a => a.Spirit )
+		.ToDictionary( g => g.Key, g => g.Select( a => a.Aspect ).Distinct().Order().ToArray() );
+
 	/// <exception cref="ArgumentException">the request names something that doesn't exist</exception>
 	public static GameConfiguration Configure( NewGameRequest req ) {
 		if( !Spirits.Contains( req.Spirit ) )

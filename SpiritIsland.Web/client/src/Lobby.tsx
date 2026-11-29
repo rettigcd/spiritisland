@@ -31,7 +31,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
 
   const host = async (e: Event) => {
     e.preventDefault();
-    const r = await createLobby(hostName.trim(), { seats: 2, adversaryLevel: 0, commandTheBeasts: false });
+    const r = await createLobby(hostName.trim(), { seats: 2, adversaryLevel: 0, commandTheBeasts: false, randomBoards: false });
     if (!r.ok) { setHostError(r.message); return; }
     holdSeat(r.value.lobby.id, { token: r.value.token, seat: 0, name: hostName.trim() });
     openTable(r.value.lobby.id);
@@ -126,7 +126,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
           <ul class="saved">
             {tables.map(t => (
               <li key={t.id}>
-                <button type="button" onClick={() => openTable(t.id)}>
+                <button type="button" onClick={() => openTable(t.id, t.held.seat)}>
                   Table {t.id} - seat {t.held.seat + 1} as {t.held.name}
                   <span class="muted"> - {new Date(t.held.when).toLocaleString()}</span>
                 </button>

@@ -9,7 +9,7 @@ namespace SpiritIsland.Web.Tests;
 /// Step 1 of docs/web-multi-player/plan.md: the host that loads a multiplayer game for each call, runs it, and saves it again.
 /// The games are played through the stepwise calls (<c>SubmitAsync</c>) the way a client would, always taking the first option.
 /// </summary>
-public sealed class MultiGameHost_Tests : IDisposable {
+public sealed class MultiGameHost_Tests( Xunit.Abstractions.ITestOutputHelper output ) : IDisposable {
 
 	readonly string _dir = Path.Combine( Path.GetTempPath(), "spiritisland-multi-tests-" + Guid.NewGuid().ToString( "N" ) );
 
@@ -135,5 +135,68 @@ public sealed class MultiGameHost_Tests : IDisposable {
 		} ) ) );
 
 		most.ShouldBe( 1 );
+	}
+
+	[Fact]
+	public async Task AQuestionWaitingForAnotherSpirit_SurvivesALoad_AndTheOwnerMayAnswerForItWhenItIsLate() {
+		DateTimeOffset now = new( 2026, 1, 1, 12, 0, 0, TimeSpan.Zero );
+		MultiGameHost host = NewHost( "a" );
+		host.Clock = () => now;
+		GameConfiguration config = new GameConfiguration { ShuffleNumber = 3 }.ConfigSpirits( NatureIncarnate.ToweringRootsOfTheJungle.Name, RiverSurges.Name ).ConfigBoards( "A", "B" );
+		string id = ( await host.CreateAsync( config, ["Ann", "Bo"] ) ).Id;
+		for( int turn = 0; turn < 200 && await host.RunAsync( id, g => Task.FromResult( g.Step.ToString() ) ) != "Slow"; ++turn )
+			await host.RunAsync( id, game => TurnAsync( game, turn % 2 ) );
+
+		// seat 0 has Boon of Resilient Power to use in Slow, aimed at River Surges, which has a Destroyed Presence to place
+		await host.RunAsync( id, game => {
+			Spirit roots = game.Spirits[0];
+			PowerCard boon = PowerCard.ForDecorated( NatureIncarnate.BoonOfResilientPower.ActAsync );
+			roots.Hand.Add( boon );
+			roots.Energy = 5;
+			roots.PlayCard( boon );
+			game.Spirits[1].Presence.Destroyed.Count = 1;
+			return Task.FromResult( "arranged" );
+		} );
+		SubmitResult submitted = ( await host.RunAsync( id, async game => {
+			await game.AdvanceAsync( game.Spirits[0] );
+			return await game.SubmitAsync( game.Spirits[0], game.Version, "Boon of Resilient Power", [RiverSurges.Name] );
+		} ) )!;
+		submitted.Outcome.ShouldBe( SubmitOutcome.WaitingForAnotherSpirit );
+		// the owner can see what its action waits for, and when it may answer for the other spirit
+		WaitingAction waiting = ( await host.RunAsync( id, game => Task.FromResult( game.WaitingActionOf( game.Spirits[0] )! ) ) )!;
+		waiting.Seat.ShouldBe( 1 );
+		waiting.ActionTitle.ShouldBe( "Boon of Resilient Power" );
+		( waiting.AnswerableFrom - now ).ShouldBe( TimeSpan.FromMinutes( 2 ) );
+
+		// a later call (the game is loaded again): the question is still there, for River, and not yet for seat 0 to answer
+		int[] seen = ( await host.RunAsync( id, game => Task.FromResult( new[] {
+			game.QuestionsFor( game.Spirits[1] ).Length, game.QuestionsFor( game.Spirits[0] ).Count( q => q.CanBeAnsweredByOwner ) } ) ) )!;
+		int riverQuestions = seen[0];
+		bool ownerMayAnswer = 0 < seen[1];
+		riverQuestions.ShouldBe( 1 );
+		ownerMayAnswer.ShouldBeFalse();
+
+		// after the time allowed (2 minutes) seat 0 may answer for River, after yet another load
+		now += TimeSpan.FromMinutes( 3 );
+		int answerableByOwner = ( await host.RunAsync( id, game => Task.FromResult( new[] { game.QuestionsFor( game.Spirits[0] ).Count( q => q.CanBeAnsweredByOwner ) } ) ) )![0];
+		answerableByOwner.ShouldBe( 1 );
+	}
+
+	[Fact]
+	public async Task ALateGameCall_LoadsRunsAndSavesInWellUnderASecond() {
+		MultiGameHost host = NewHost( "a" );
+		string id = ( await host.CreateAsync( TwoSpirits( 2 ), ["Ann", "Bo"] ) ).Id;
+		var times = new List<double>();
+		for( int turn = 0; turn < 200; ++turn ) {
+			var watch = System.Diagnostics.Stopwatch.StartNew();
+			string? what = await host.RunAsync( id, game => TurnAsync( game, turn % 2 ) );
+			watch.Stop();
+			if( what == "GameOver" ) break;
+			times.Add( watch.Elapsed.TotalMilliseconds );
+		}
+		times.Count.ShouldBeGreaterThan( 60 );
+		double[] late = [.. times.Skip( times.Count / 2 ).Order()];
+		output.WriteLine( $"{times.Count} calls; second half: median {late[late.Length / 2]:F0} ms, slowest {late[^1]:F0} ms; save file {new FileInfo( Path.Combine( _dir, "a", id + ".json" ) ).Length / 1024} KB" );
+		late[late.Length / 2].ShouldBeLessThan( 1000 );
 	}
 }

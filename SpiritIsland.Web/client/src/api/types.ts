@@ -244,6 +244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tables/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["handOverSeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tables/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claimSeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tables/{id}/answer": {
         parameters: {
             query?: never;
@@ -339,6 +371,10 @@ export interface components {
             spirit: null | string;
             aspect?: null | string;
         };
+        ClaimRequest: {
+            code: string;
+            name: string;
+        };
         CommittedView: {
             /** Format: int32 */
             version: number;
@@ -407,6 +443,13 @@ export interface components {
             /** Format: int32 */
             energyChange: number;
         };
+        HandOverRequest: {
+            /** Format: int32 */
+            seat: number;
+        };
+        HandOverView: {
+            claimCode: string;
+        };
         InnateStatic: {
             name: string;
             speed: string;
@@ -456,6 +499,9 @@ export interface components {
             seed?: null | number;
             /** @default false */
             commandTheBeasts: boolean;
+            boards?: null | string[];
+            /** @default false */
+            randomBoards: boolean;
         };
         LobbyView: {
             id: string;
@@ -470,10 +516,17 @@ export interface components {
             kind: string;
             text: string;
         };
+        MenuAct: {
+            id: string;
+            action: string;
+            target: null | string;
+        };
         MenuView: {
             kind: string;
             actions: string[];
             waitingOn: number[];
+            decision?: null | components["schemas"]["DecisionView"];
+            acts?: null | components["schemas"]["MenuAct"][];
         };
         NewGameRequest: {
             spirit: string;
@@ -564,6 +617,9 @@ export interface components {
             adversaries: {
                 [key: string]: number[];
             };
+            aspects: {
+                [key: string]: string[];
+            };
         };
         SetupView: {
             boards: string[];
@@ -637,6 +693,7 @@ export interface components {
         StepRequest: {
             action: string;
             picks: string[];
+            target?: null | string;
         };
         StepView: {
             outcome: string;
@@ -644,12 +701,14 @@ export interface components {
             /** Format: int32 */
             badPick: null | number;
             why: null | string;
+            preview?: null | components["schemas"]["GameView"];
         };
         SubmitRequest: {
             /** Format: int32 */
             version: number;
             action: string;
             picks: string[];
+            target?: null | string;
         };
         SubmitView: {
             outcome: string;
@@ -660,10 +719,24 @@ export interface components {
             since: components["schemas"]["CommittedView"][];
             table: components["schemas"]["TableView"];
         };
+        TableLogLine: {
+            /** Format: int32 */
+            version: number;
+            /** Format: int32 */
+            seat: number;
+            kind: string;
+            text: string;
+            /** @default  */
+            step: string;
+        };
         TableSeatView: {
             name: string;
             spirit: string;
             done: boolean;
+            vacant: boolean;
+            present: boolean;
+            /** Format: int32 */
+            awaySeconds: number;
         };
         TableView: {
             gameId: string;
@@ -678,6 +751,11 @@ export interface components {
             game: components["schemas"]["GameView"];
             result: null | components["schemas"]["ResultView"];
             staticVersion: string;
+            log: components["schemas"]["TableLogLine"][];
+            waiting: null | components["schemas"]["WaitingView"];
+            invaderNext: null | string;
+            /** Format: int32 */
+            absentAfterSeconds: number;
         };
         TierView: {
             threshold: string;
@@ -700,6 +778,14 @@ export interface components {
         };
         TrackView: {
             revealed: number[];
+        };
+        WaitingView: {
+            /** Format: int32 */
+            seat: number;
+            action: string;
+            prompt: string;
+            /** Format: int32 */
+            answerableInSeconds: number;
         };
     };
     responses: never;
@@ -1215,6 +1301,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubmitView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorView"];
+                };
+            };
+        };
+    };
+    handOverSeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandOverView"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorView"];
+                };
+            };
+        };
+    };
+    claimSeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedView"];
                 };
             };
             /** @description Forbidden */

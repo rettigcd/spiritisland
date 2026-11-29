@@ -22,3 +22,15 @@ public class NeedsPickException( int seat, IDecisionPlus decision ) : Exception(
 	public int Seat { get; } = seat;
 	public IDecisionPlus Decision { get; } = decision;
 }
+
+/// <summary> Thrown for a decision that is asked of a spirit outside of an action that a client builds from picks, when nobody is there to answer it. </summary>
+public class LivePromptException( string spirit, string prompt ) : Exception( $"{spirit} was asked '{prompt}' outside of an action built from picks, and nobody can answer it." ) {
+	public string Spirit { get; } = spirit;
+	public string Prompt { get; } = prompt;
+}
+
+/// <summary> Answers nothing: a decision that reaches it is one that would otherwise wait for a person for ever. See <see cref="MultiplayerGame.RefuseLivePrompts"/>. </summary>
+sealed class RefusePicks( string spirit ) : IPickSource {
+	public IOption? Next( IDecisionPlus decision ) => throw new LivePromptException( spirit, decision.Prompt );
+	public void Chosen( IOption option ) { }
+}
