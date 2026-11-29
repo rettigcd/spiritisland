@@ -737,6 +737,24 @@ public class Spirit_Tests {
 	}
 
 	[Fact]
+	public void RoundTrips_WoundedWatersBleeding_WithItsThirdGrowthOptionUsed() {
+		// (the third option only exists once a healing card is claimed: the save must be loaded onto a spirit that has it before its "used" mark)
+		var ctx = CtxFor( new SoloGameState() );
+		var original = new SpiritIsland.NatureIncarnate.WoundedWatersBleeding();
+		original.AddSpecialRule( new SpecialRule( "Roiling Waters", "test" ) ); // a healing card claimed
+		original.GrowthTrack = new( [.. original.GrowthTrack.Groups, new GrowthGroup( new GainEnergy( 3 ) )] );
+		original.GrowthTrack.Groups[2].Used = true;
+		JsonObject json = original.ToJson( ctx );
+
+		var target = new SpiritIsland.NatureIncarnate.WoundedWatersBleeding();
+		target.RestoreFromJson( json, ctx );
+
+		target.GrowthTrack.Groups.Length.ShouldBe( 3 );
+		target.GrowthTrack.Groups[2].Used.ShouldBeTrue();
+		target.GrowthTrack.Groups[0].Used.ShouldBeFalse();
+	}
+
+	[Fact]
 	public void RoundTrips_WoundedWatersBleeding_StopHealingRemovesSeekingPathRule() {
 		var ctx = CtxFor( new SoloGameState() );
 

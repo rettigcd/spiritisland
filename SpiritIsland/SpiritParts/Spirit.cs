@@ -795,6 +795,10 @@ public abstract partial class Spirit
 		DiscardPile.SetItems( DeserializeCards( (JsonArray)json["DiscardPile"]! ) );
 		ForgottenCards.SetItems( json["ForgottenCards"] is JsonArray forgotten ? DeserializeCards( forgotten ) : [] ); // (older saves have none)
 
+		// Before the growth track and the used innates: a spirit's own state can change what those are (Wounded Waters Bleeding grows a third Growth
+		// option and swaps innate powers when it claims a healing card), and they are restored against what it makes them.
+		RestoreCustomStateFromJson( json["CustomState"], ctx );
+
 		TargetingSourceStrategy = TargetingSourceStrategyRegistry.Deserialize( (JsonArray)json["TargetingSource"]!, ctx );
 		PowerRangeCalc = RangeCalcRegistry.Deserialize( (JsonArray)json["PowerRangeCalc"]!, ctx );
 		GrowthTrack.RestoreFromJson( (JsonArray)json["GrowthUsed"]!, ctx );
@@ -804,7 +808,6 @@ public abstract partial class Spirit
 		_usedInnates.SetItems( ( (JsonArray)json["UsedInnates"]! ).Select( n => ResolveInnate( (JsonArray)n!, this ) ).ToArray() );
 
 		BonusDamage = json["BonusDamage"]!.GetValue<int>();
-		RestoreCustomStateFromJson( json["CustomState"], ctx );
 		RestoreModsFromJson( (JsonArray)json["Mods"]!, ctx );
 	}
 
