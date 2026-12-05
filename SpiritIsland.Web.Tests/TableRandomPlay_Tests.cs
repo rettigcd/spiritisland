@@ -51,6 +51,8 @@ public class TableRandomPlay_Tests( GamesFactory factory ) : IClassFixture<Games
 			tokens = [.. tokens, ( await CallAsync<JoinedView>( HttpMethod.Post, $"/api/lobbies/{id}/join", null, new JoinLobbyRequest( $"P{seat}" ) ) ).Token];
 		for( int seat = 0; seat < seats; ++seat )
 			await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/spirit", tokens[seat], new ChooseSpiritRequest( spirits[seat] ) );
+		for( int seat = 0; seat < seats; ++seat ) // (boards A, B, C by seat, so a seed plays the same game each run)
+			await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/board", tokens[seat], new ChooseBoardRequest( "ABCD"[seat].ToString() ) );
 		await CallAsync<StartedView>( HttpMethod.Post, $"/api/lobbies/{id}/start", tokens[0] );
 		return (id, tokens, spirits);
 	}

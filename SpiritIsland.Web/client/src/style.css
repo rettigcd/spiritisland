@@ -276,3 +276,40 @@ dialog.rules-dialog p { font-size: .95em; }
 /* other spirits' badges at a table (drop sites for a power that targets them), to the right of the player's own */
 .spirit-badge.other { top: 16px; width: 56px; height: 56px; }
 button.target-spirit.other { top: 58px; }
+/* the start screen's two tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.tabs button { border-radius: 6px 6px 0 0; border-bottom: 0; background: transparent; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--panel); color: inherit; font-weight: 600; border-color: var(--accent); }
+.board-taken ul.options { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the table's settings: each input on its label's line, taking whatever width the label leaves (never more, so it fits a narrow screen) */
+.lobby .settings label { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.lobby .settings select, .lobby .settings input:not([type="checkbox"]) { flex: 1; min-width: 0; }
+.lobby .settings input[type="checkbox"] { margin: 0; }
+/* the seats: a row of squares, four of which fit a phone's width (a long name makes its square taller rather than being cut off) */
+ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.seats li { box-sizing: border-box; width: clamp(66px, calc((100% - 18px) / 4), 104px); aspect-ratio: 1; }
+.seats .seat { box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.seats button.seat:disabled { opacity: 1; }
+.seats .seat-spirit { width: 90%; max-width: 72px; aspect-ratio: 1; border-radius: 50%; }
+.seats .seat-spirit.none { display: flex; align-items: center; justify-content: center; border: 2px dashed var(--border); width: 80%; }
+/* the name and the board are written over the picture, outlined so that they can be read on it */
+.seats .seat-name, .seats .seat-board { position: absolute; left: 1px; right: 1px; pointer-events: none; overflow-wrap: anywhere; text-shadow: 0 0 2px var(--panel), 0 0 3px var(--panel), 0 0 4px var(--panel); }
+.seats .seat-name { top: 0; z-index: 1; font-size: .75em; line-height: 1.1; } /* all the way at the top */
+.seats .seat-board { bottom: 1px; font-size: .75em; line-height: 1.2; }
+.seats .seat-invite { margin-top: 8px; font-size: .75em; line-height: 1.15; text-decoration: underline; }
+.seats .seat-icon { position: absolute; top: 2px; right: 2px; display: flex; }
+.seats .seat-icon svg { width: 13px; height: 13px; }
+.players-head { display: flex; align-items: center; gap: 10px; margin: 24px 0 10px; }
+.players-head h2 { margin: 0; }
+.lobby .settings .players-head select { flex: none; width: 4.5em; text-align: right; text-align-last: right; padding-right: 4px; }
+.seat-mine { color: #e8720c; font-weight: bold; }
+.settings .start { margin-top: 16px; }
+.settings .start p { margin: 0; }
+.settings-shown { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; }
+.settings-shown dt::after { content: ':'; }
+.settings-shown dd { margin: 0; font-weight: bold; }
+.aspects { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; }
+.aspects label { display: flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; }
+.aspects input { width: auto; margin: 0; }
+.island-wrap .rotate-board { position: absolute; top: 8px; left: 8px; display: flex; padding: 4px; }
+.island-wrap .move-hint-bar { padding-left: 38px; } /* room for the rotate button */

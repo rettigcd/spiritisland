@@ -33,11 +33,14 @@ public class Lobby_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		return ( await response.Content.ReadFromJsonAsync<JoinedView>() )!;
 	}
 
-	async Task<HttpStatusCode> ChooseAsync( string id, string token, string? spirit, string? aspect = null )
-		=> ( await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", token, new ChooseSpiritRequest( spirit, aspect ) ) ) ).StatusCode;
+	async Task<HttpStatusCode> ChooseAsync( string id, string token, string? spirit, params string[] aspects )
+		=> ( await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", token, new ChooseSpiritRequest( spirit, aspects ) ) ) ).StatusCode;
 
 	async Task<LobbyView> GetAsync( string id, string? token = null )
 		=> ( await ( await _http.SendAsync( Request( HttpMethod.Get, $"/api/lobbies/{id}", token ) ) ).Content.ReadFromJsonAsync<LobbyView>() )!;
+
+	Task<HttpResponseMessage> BoardAsync( string id, string token, string? board )
+		=> _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/board", token, new ChooseBoardRequest( board ) ) );
 
 	Task<HttpResponseMessage> StartAsync( string id, string token ) => _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/start", token ) );
 
@@ -133,6 +136,9 @@ public class Lobby_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		( await StartAsync( id, ann.Token ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict ); // no spirits yet
 		await ChooseAsync( id, ann.Token, RiverSurges.Name );
 		await ChooseAsync( id, bo.Token, Lobby.RandomSpirit );
+		( await GetAsync( id ) ).Seats.Select( s => s.Board ).ShouldBe( [Lobby.RandomBoard, Lobby.RandomBoard] ); // every seat starts with Random
+		await BoardAsync( id, ann.Token, "A" );
+		await BoardAsync( id, bo.Token, Lobby.RandomBoard );
 		( await GetAsync( id ) ).Ready.ShouldBeTrue();
 
 		( await StartAsync( id, bo.Token ) ).StatusCode.ShouldBe( HttpStatusCode.Forbidden );
@@ -153,6 +159,9 @@ public class Lobby_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		await ChooseAsync( id, ann.Token, RiverSurges.Name );
 		await ChooseAsync( id, bo.Token, Lobby.RandomSpirit );
 		await ChooseAsync( id, cy.Token, Lobby.RandomSpirit );
+		await BoardAsync( id, ann.Token, "A" );
+		await BoardAsync( id, bo.Token, "B" );
+		await BoardAsync( id, cy.Token, "C" );
 
 		( await StartAsync( id, ann.Token ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 
@@ -170,44 +179,188 @@ public class Lobby_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 	async Task<HttpStatusCode> SetAsync( string id, string token, LobbySettings settings )
 		=> ( await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/settings", token, settings ) ) ).StatusCode;
 
-	async Task<MultiGameRecord> StartWithAsync( LobbySettings settings ) {
-		(CreatedLobbyView ann, string id) = await CreateAsync( settings );
+	/// <summary> A table of two with spirits chosen and the given board choices, started. </summary>
+	async Task<MultiGameRecord> StartWithAsync( string annBoard, string boBoard, int? seed = null ) {
+		(CreatedLobbyView ann, string id) = await CreateAsync( new LobbySettings( Seats: 2, Seed: seed ) );
 		JoinedView bo = await JoinAsync( id, "Bo" );
 		await ChooseAsync( id, ann.Token, RiverSurges.Name );
 		await ChooseAsync( id, bo.Token, VitalStrength.Name );
+		( await BoardAsync( id, ann.Token, annBoard ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
+		( await BoardAsync( id, bo.Token, boBoard ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 		( await StartAsync( id, ann.Token ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 		return factory.Services.GetRequiredService<MultiGameHost>().Find( id )!;
 	}
 
 	[Fact]
-	public async Task TheCreator_ChoosesTheBoardOfEachSeat() {
-		MultiGameRecord game = await StartWithAsync( new LobbySettings( Seats: 2, Boards: ["C", "A"] ) );
+	public async Task EachPlayer_ChoosesTheirOwnBoard() {
+		MultiGameRecord game = await StartWithAsync( "C", "A" );
 
 		game.Config.Boards.ShouldBe( ["C", "A"] );
 	}
 
 	[Fact]
-	public async Task RandomBoards_AreDrawnWhenTheGameStarts_ThePlayersGetDifferentOnes_AndTheSameSeedDrawsTheSame() {
-		MultiGameRecord first = await StartWithAsync( new LobbySettings( Seats: 2, Seed: 7, RandomBoards: true ) );
-		MultiGameRecord again = await StartWithAsync( new LobbySettings( Seats: 2, Seed: 7, RandomBoards: true ) );
+	public async Task ABoardAnotherSeatTookFirst_IsRefused_WithTheBoardsStillFree_AndTheChoiceHeldStays() {
+		(CreatedLobbyView ann, string id) = await CreateAsync();
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		await BoardAsync( id, bo.Token, "D" );
+		( await BoardAsync( id, ann.Token, "B" ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 
-		first.Config.Boards!.Length.ShouldBe( 2 );
-		first.Config.Boards.Distinct().Count().ShouldBe( 2 );
-		first.Config.Boards.ShouldAllBe( board => GameSetup.Boards.Contains( board ) );
-		again.Config.Boards.ShouldBe( first.Config.Boards );
+		HttpResponseMessage refused = await BoardAsync( id, bo.Token, "B" ); // Ann was first
+
+		refused.StatusCode.ShouldBe( HttpStatusCode.Conflict );
+		BoardTakenView taken = ( await refused.Content.ReadFromJsonAsync<BoardTakenView>() )!;
+		taken.Error.ShouldContain( "B" );
+		taken.FreeBoards.ShouldBe( GameSetup.Boards.Where( b => b != "B" ).ToArray() ); // (Bo's own board is one he can keep)
+		( await GetAsync( id ) ).Seats.Select( s => s.Board ).ShouldBe( ["B", "D"] ); // Bo still has what he had
+
+		// choosing again from the list works, and a board given up is free for the other player
+		( await BoardAsync( id, bo.Token, taken.FreeBoards[0] ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
+		( await BoardAsync( id, ann.Token, "D" ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 	}
 
 	[Fact]
-	public async Task ABoardChoice_MustFit_TheSeats_AndBeRealBoardsUsedOnce() {
+	public async Task PlayersAskingForTheSameBoardAtOnce_OnlyOneGetsIt() {
+		(CreatedLobbyView ann, string id) = await CreateAsync( new LobbySettings( Seats: 4 ) );
+		string[] tokens = [ann.Token, ( await JoinAsync( id, "Bo" ) ).Token, ( await JoinAsync( id, "Cy" ) ).Token, ( await JoinAsync( id, "Di" ) ).Token];
+
+		HttpResponseMessage[] answers = await Task.WhenAll( tokens.Select( token => BoardAsync( id, token, "E" ) ) );
+
+		answers.Count( a => a.StatusCode == HttpStatusCode.OK ).ShouldBe( 1 );
+		answers.Count( a => a.StatusCode == HttpStatusCode.Conflict ).ShouldBe( 3 );
+		( await GetAsync( id ) ).Seats.Count( s => s.Board == "E" ).ShouldBe( 1 );
+	}
+
+	[Fact]
+	public async Task RandomBoards_AreNeverRefused_AndAreDrawnFromTheBoardsNobodyChose() {
+		// several seeds: the draw must never land on the board the other player chose, nor give two random seats the same one
+		for( int seed = 1; seed <= 12; ++seed ) {
+			MultiGameRecord mixed = await StartWithAsync( Lobby.RandomBoard, "C", seed );
+			mixed.Config.Boards![1].ShouldBe( "C" );
+			mixed.Config.Boards[0].ShouldNotBe( "C" );
+			GameSetup.Boards.ShouldContain( mixed.Config.Boards[0] );
+
+			MultiGameRecord both = await StartWithAsync( Lobby.RandomBoard, Lobby.RandomBoard, seed );
+			both.Config.Boards!.Distinct().Count().ShouldBe( 2 );
+		}
+		MultiGameRecord again = await StartWithAsync( Lobby.RandomBoard, "C", 7 );
+		again.Config.Boards.ShouldBe( ( await StartWithAsync( Lobby.RandomBoard, "C", 7 ) ).Config.Boards ); // the same seed draws the same
+	}
+
+	[Fact]
+	public async Task CommandTheBeasts_IsOnForANewTable() {
+		(CreatedLobbyView ann, _) = await CreateAsync();
+
+		ann.Lobby.Settings.CommandTheBeasts.ShouldBeTrue();
+	}
+
+	[Fact]
+	public async Task ASeatThatChoosesNoBoard_HasRandom_AndTheGameStarts() {
 		(CreatedLobbyView ann, string id) = await CreateAsync();
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		await ChooseAsync( id, ann.Token, RiverSurges.Name );
+		await ChooseAsync( id, bo.Token, VitalStrength.Name );
 
-		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["A", "A"] ) ) ).ShouldBe( HttpStatusCode.BadRequest );
-		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["A", "Z"] ) ) ).ShouldBe( HttpStatusCode.BadRequest );
-		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2, Boards: ["B", "D"] ) ) ).ShouldBe( HttpStatusCode.OK );
+		( await GetAsync( id ) ).Ready.ShouldBeTrue();
+		( await StartAsync( id, ann.Token ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 
-		// changing the number of seats drops a choice that was made for another number
-		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 3, Boards: ["B", "D"] ) ) ).ShouldBe( HttpStatusCode.OK );
-		( await GetAsync( id ) ).Settings.Boards.ShouldBeNull();
+		factory.Services.GetRequiredService<MultiGameHost>().Find( id )!.Config.Boards!.Distinct().Count().ShouldBe( 2 );
+	}
+
+	[Fact]
+	public async Task ABoardChoice_MustBeARealBoard_AndLeavingFreesIt() {
+		(CreatedLobbyView ann, string id) = await CreateAsync();
+		JoinedView bo = await JoinAsync( id, "Bo" );
+
+		( await BoardAsync( id, ann.Token, "Z" ) ).StatusCode.ShouldBe( HttpStatusCode.BadRequest );
+		( await BoardAsync( id, "not-a-token", "A" ) ).StatusCode.ShouldBe( HttpStatusCode.Forbidden );
+		await BoardAsync( id, bo.Token, "A" );
+		await _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/leave", bo.Token ) );
+
+		( await BoardAsync( id, ann.Token, "A" ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
+	}
+
+	Task<HttpResponseMessage> RemoveAsync( string id, string token, int seat )
+		=> _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/remove", token, new RemovePlayerRequest( seat ) ) );
+
+	[Fact]
+	public async Task ShrinkingTheTable_ClosesTheGaps_AndThePlayersKeepWhatTheyHad() {
+		(CreatedLobbyView ann, string id) = await CreateAsync( new LobbySettings( Seats: 3 ) );
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		JoinedView cy = await JoinAsync( id, "Cy" );
+		await ChooseAsync( id, cy.Token, VitalStrength.Name );
+		await BoardAsync( id, cy.Token, "D" );
+
+		// three players: there is no room for two seats
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2 ) ) ).ShouldBe( HttpStatusCode.Conflict );
+
+		// Bo (in the middle) leaves: now two players fit, and Cy moves down into Bo's number
+		await _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/leave", bo.Token ) );
+		( await SetAsync( id, ann.Token, new LobbySettings( Seats: 2 ) ) ).ShouldBe( HttpStatusCode.OK );
+
+		LobbyView seenByCy = await GetAsync( id, cy.Token );
+		seenByCy.YourSeat.ShouldBe( 1 );
+		seenByCy.Seats.Length.ShouldBe( 2 );
+		seenByCy.Seats[1].Name.ShouldBe( "Cy" );
+		seenByCy.Seats[1].Spirit.ShouldBe( VitalStrength.Name );
+		seenByCy.Seats[1].Board.ShouldBe( "D" );
+		( await GetAsync( id, ann.Token ) ).YourSeat.ShouldBe( 0 );
+	}
+
+	[Fact]
+	public async Task TheCreator_CanRemoveAPlayer_WhoseSeatIsThenFree() {
+		(CreatedLobbyView ann, string id) = await CreateAsync( new LobbySettings( Seats: 3 ) );
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		JoinedView cy = await JoinAsync( id, "Cy" );
+		await BoardAsync( id, bo.Token, "B" );
+
+		( await RemoveAsync( id, cy.Token, 1 ) ).StatusCode.ShouldBe( HttpStatusCode.Forbidden ); // only the creator
+		( await RemoveAsync( id, ann.Token, 0 ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict ); // not themselves
+		( await RemoveAsync( id, ann.Token, 7 ) ).StatusCode.ShouldBe( HttpStatusCode.BadRequest );
+		( await RemoveAsync( id, ann.Token, 1 ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
+
+		LobbyView after = await GetAsync( id, bo.Token );
+		after.YourSeat.ShouldBeNull(); // Bo's token belongs to no seat now
+		after.Seats.Select( s => s.Claimed ).ShouldBe( [true, false, true] );
+		( await ChooseAsync( id, bo.Token, RiverSurges.Name ) ).ShouldBe( HttpStatusCode.Forbidden );
+		( await BoardAsync( id, cy.Token, "B" ) ).StatusCode.ShouldBe( HttpStatusCode.OK ); // the board went with the player
+		( await RemoveAsync( id, ann.Token, 1 ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict ); // nobody there
+		( await JoinAsync( id, "Bo again" ) ).Seat.ShouldBe( 1 );
+	}
+
+	[Fact]
+	public async Task NobodyIsRemoved_OnceTheGameHasStarted() {
+		(CreatedLobbyView ann, string id) = await CreateAsync();
+		JoinedView bo = await JoinAsync( id, "Bo" );
+		await ChooseAsync( id, ann.Token, RiverSurges.Name );
+		await ChooseAsync( id, bo.Token, VitalStrength.Name );
+		await BoardAsync( id, ann.Token, "A" );
+		await BoardAsync( id, bo.Token, "B" );
+		await StartAsync( id, ann.Token );
+
+		( await RemoveAsync( id, ann.Token, 1 ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict );
+	}
+
+	[Fact]
+	public async Task ASpirit_CanTakeSeveralAspects_ButNotTwoThatReplaceTheSameThing() {
+		(CreatedLobbyView ann, string id) = await CreateAsync();
+		string lightning = LightningsSwiftStrike.Name;
+
+		(await ChooseAsync( id, ann.Token, lightning, "Wind", "Immense" )).ShouldBe( HttpStatusCode.OK );
+		(await GetAsync( id, ann.Token )).Seats[0].Aspects.ShouldBe( ["Wind", "Immense"] );
+		(await ChooseAsync( id, ann.Token, lightning, "Pandemonium", "Sparking" )).ShouldBe( HttpStatusCode.BadRequest );
+		(await ChooseAsync( id, ann.Token, lightning )).ShouldBe( HttpStatusCode.OK );
+		(await GetAsync( id, ann.Token )).Seats[0].Aspects.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void EveryCombinationOfAspectsThatDoNotClash_BuildsItsSpirit() {
+		foreach( (string spirit, string[] aspects) in GameSetup.Aspects )
+			for( int mask = 1; mask < 1 << aspects.Length; ++mask ) {
+				string[] chosen = [.. aspects.Where( ( _, i ) => (mask & 1 << i) != 0 )];
+				if( chosen.Any( a => chosen.Any( b => a != b && GameSetup.Clash( spirit, a, b ) ) ) ) continue;
+				Should.NotThrow( () => GameSetup.Builder.BuildSpirits( [spirit], [.. chosen.Select( a => new AspectConfigKey( spirit, a ) )] ),
+					$"{spirit}: {string.Join( ", ", chosen )}" );
+			}
 	}
 
 	[Fact]

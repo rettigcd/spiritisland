@@ -29,5 +29,4 @@ Each step ends with tests passing and is committed on its own.
 ## Open questions
 
 - What may a player see of another spirit? (Today: what is on the table, not hands or discard piles.)
-- Is the creator special (starts the game, can remove a player), or is the table equal?
 - Are 5 and 6 spirits wanted (more board layouts, and the island gets large)?

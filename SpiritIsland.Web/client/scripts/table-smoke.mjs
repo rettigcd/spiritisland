@@ -24,9 +24,9 @@ async function player(name) {
   const page = await (await browser.createBrowserContext()).newPage();
   await page.evaluateOnNewDocument(token => localStorage.setItem('accessToken', token), ACCESS_TOKEN);
   page.on('pageerror', e => problems.push(`${name} page error: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error') problems.push(`${name} console: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('409 (Conflict)')) problems.push(`${name} console: ${m.text()}`); });
   page.on('requestfailed', r => { if (!r.url().endsWith('/events')) problems.push(`${name} request failed: ${r.url()}`); }); // (a stream is cut when the page closes)
-  page.on('response', r => { if (r.status() >= 400) problems.push(`${name} HTTP ${r.status()}: ${r.url()}`); });
+  page.on('response', r => { if (r.status() >= 400 && !(r.status() === 409 && r.url().endsWith('/board'))) problems.push(`${name} HTTP ${r.status()}: ${r.url()}`); });
   return page;
 }
 const shot = (page, file) => SHOTS ? page.screenshot({ path: `${SHOTS}/${file}.png` }) : Promise.resolve();
@@ -80,10 +80,20 @@ try {
   const ann = await player('Ann');
   await ann.goto(URL, { waitUntil: 'domcontentloaded' });
   await ann.waitForSelector('form');
+  await clickButton(ann, 'Multi-player');
+  await ann.waitForFunction(() => document.body.innerText.includes('Play with others'), { polling: 250 });
+  // no table without a name: the button stays disabled for an empty name and for one of only spaces
+  const canMake = () => ann.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Make a table' && !b.disabled));
+  if (await canMake()) throw new Error('a table can be made with no name');
+  await typeInto(ann, 'Your name', '   ');
+  if (await canMake()) throw new Error('a table can be made with a name of only spaces');
+  await shot(ann, 'start-multi');
   await typeInto(ann, 'Your name', 'Ann');
   await clickButton(ann, 'Make a table');
   await ann.waitForFunction(() => location.hash.startsWith('#/table/'));
   const id = (await ann.evaluate(() => location.hash)).replace('#/table/', '');
+  // inviting is a button on each free seat's line (not on a taken one)
+  await waitFor(ann, 'the invite button on the free seat', () => [...document.querySelectorAll('.seats li')].map(li => li.textContent.includes('Invite a player')).join() === 'false,true');
 
   const bo = await player('Bo');
   await bo.goto(`${URL}#/table/${id}`, { waitUntil: 'domcontentloaded' });
@@ -100,7 +110,42 @@ try {
   await setSelect(bo, 'Spirit', 'Vital Strength of the Earth');
   await waitFor(ann, "Ann's screen to show Bo's spirit (the event stream)", () => document.body.innerText.includes('Vital Strength of the Earth'));
   await shot(ann, 'lobby');
+  await setSelect(ann, 'Board', 'A');
+  // Bo asks for the board Ann has (as if their page had not caught up): refused, with the free boards to choose from
+  await waitFor(bo, 'Ann board on Bo page', () => document.querySelector('.seats li .seat-board')?.textContent === 'Board A');
+  // the creator can remove a player, and cannot shrink the table below the number of players
+  ann.on('dialog', d => void d.accept()); // ("Remove Bo from the table?")
+  await ann.select('select[aria-label=\"# of Players\"]', '3');
+  await waitFor(ann, 'three seats', () => document.querySelectorAll('.seats li').length === 3);
+  const extra = await player('Cy to be removed');
+  await extra.goto(`${URL}#/table/${id}`, { waitUntil: 'domcontentloaded' });
+  await waitFor(extra, 'the join form for Cy', () => document.body.innerText.includes('Take a seat'));
+  await typeInto(extra, 'Your name', 'Cy');
+  await clickButton(extra, 'Join');
+  await waitFor(ann, 'Cy on Ann page', () => document.querySelectorAll('.seats li')[2]?.textContent.includes('Cy'));
+  const two = await ann.evaluate(() => [...document.querySelectorAll('option')].find(o => o.value === '2' && o.textContent.includes('too few'))?.disabled === true);
+  if (!two) throw new Error('2 players is still offered with 3 at the table');
+  await ann.evaluate(() => [...document.querySelectorAll('.seats li')][2].querySelector('button').click());
+  await waitFor(extra, 'Cy to be told', () => document.body.innerText.includes('removed you from this table'));
+  await waitFor(ann, 'the seat to be free again', () => document.querySelectorAll('.seats li')[2]?.textContent.includes('(free)'));
+  await extra.close();
+  await ann.select('select[aria-label=\"# of Players\"]', '2');
+  await waitFor(ann, 'two seats again', () => document.querySelectorAll('.seats li').length === 2);
+
+  await waitFor(bo, 'the settings, read-only', () => document.querySelector('.settings-shown')?.textContent.includes('Command the Beasts') && !document.querySelector('.settings select'));
+  if (await ann.$('.settings-shown')) throw new Error('the creator sees the read-only settings too');
+
+  await setSelect(bo, 'Board', 'A');
+  await waitFor(bo, 'the refusal with the free boards', () => document.querySelector('.board-taken') !== null);
+  const offered = await bo.evaluate(() => [...document.querySelectorAll('.board-taken button')].map(x => x.textContent.trim()));
+  if (offered.includes('Board A') || !offered.includes('Board B')) throw new Error(`wrong boards offered after a refusal: ${offered.join(', ')}`);
+  await shot(bo, 'board-taken');
+  await clickButton(bo, 'Board B');
+  await waitFor(bo, 'the refusal to go away', () => document.querySelector('.board-taken') === null && document.querySelectorAll('.seats li')[1]?.querySelector('.seat-board')?.textContent === 'Board B');
   await waitFor(ann, 'the Start button to be enabled', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
+  // the link for another device is a button on the player's own seat line, and on no other
+  const seatButtons = await ann.evaluate(() => [...document.querySelectorAll('.seats li')].map(li => li.querySelector('button.seat-link') !== null));
+  if (seatButtons.join() !== 'true,false') throw new Error(`the seat link button is on the wrong seat lines: ${seatButtons.join()}`);
   await clickButton(ann, 'Start the game');
 
   await Promise.all([ann, bo].map(p => p.waitForFunction(() => document.body.innerText.includes('Step:'), { timeout: 15000 })));
@@ -110,6 +155,16 @@ try {
   // each player sees only their own spirit's panel: the other player's spirit has none
   const panelOf = (page, spirit) => page.evaluate(s => document.querySelector('.side')?.innerText.includes(s) ?? false, spirit);
   if (await panelOf(ann, 'Vital Strength of the Earth')) throw new Error("Ann can see Bo's spirit panel");
+  // each player turns their own view of the board
+  const lands = page => page.evaluate(() => [...document.querySelectorAll('.island polygon.space')].map(p => p.getAttribute('points')).join(';'));
+  const [annBefore, boBefore] = [await lands(ann), await lands(bo)];
+  await ann.click('.rotate-board');
+  await sleep(500);
+  if ((await lands(ann)) === annBefore) throw new Error('the rotate button did not turn the board');
+  if ((await lands(bo)) !== boBefore) throw new Error("Ann's rotation turned Bo's board");
+  await shot(ann, 'game-ann-turned');
+  for (let i = 0; i < 3; ++i) { await ann.click('.rotate-board'); await sleep(200); }
+
   if (await panelOf(bo, 'River Surges in Sunlight')) throw new Error("Bo can see Ann's spirit panel");
   if (!(await panelOf(ann, 'River Surges in Sunlight'))) throw new Error('Ann cannot see her own spirit panel');
   if (!(await panelOf(bo, 'Vital Strength of the Earth'))) throw new Error('Bo cannot see his own spirit panel');

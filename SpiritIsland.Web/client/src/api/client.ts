@@ -121,9 +121,9 @@ export async function leaveLobby(id: string, token: string): Promise<Loaded<null
   return r.response.ok ? { ok: true, value: null } : { ok: false, message: messageOf(r.error, 'Could not leave the table.') };
 }
 
-export async function chooseLobbySpirit(id: string, token: string, spirit: string | null, aspect: string | null = null): Promise<Loaded<LobbyView>> {
+export async function chooseLobbySpirit(id: string, token: string, spirit: string | null, aspects: string[] = []): Promise<Loaded<LobbyView>> {
   const r = await attempt(() => http.PUT('/api/lobbies/{id}/spirit', {
-    params: { path: { id } }, headers: seatHeaders(token), body: { spirit, aspect },
+    params: { path: { id } }, headers: seatHeaders(token), body: { spirit, aspects },
   }));
   if ('networkError' in r) return { ok: false, message: r.networkError };
   return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not choose that spirit.') };
@@ -186,4 +186,23 @@ export async function claimSeat(id: string, code: string, name: string): Promise
   const r = await attempt(() => http.POST('/api/tables/{id}/claim', { params: { path: { id } }, body: { code, name } }));
   if ('networkError' in r) return { ok: false, message: r.networkError };
   return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not take that seat.') };
+}
+
+/** What choosing a board came to. `freeBoards` is set when another seat took the board first: choose again from those. */
+export type BoardChoice = { ok: true; value: LobbyView } | { ok: false; message: string; freeBoards?: string[] };
+
+/** Chooses this seat's board. Nothing is held while a player is choosing, so the board can have been taken in the meantime. */
+export async function chooseLobbyBoard(id: string, token: string, board: string | null): Promise<BoardChoice> {
+  const r = await attempt(() => http.PUT('/api/lobbies/{id}/board', { params: { path: { id } }, headers: seatHeaders(token), body: { board } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  if (r.data) return { ok: true, value: r.data };
+  const free = (r.error as { freeBoards?: unknown } | undefined)?.freeBoards;
+  return { ok: false, message: messageOf(r.error, 'Could not choose that board.'), freeBoards: Array.isArray(free) ? free as string[] : undefined };
+}
+
+/** The creator takes a player off the table (before the game starts): their seat is free again. */
+export async function removeLobbyPlayer(id: string, token: string, seat: number): Promise<Loaded<LobbyView>> {
+  const r = await attempt(() => http.POST('/api/lobbies/{id}/remove', { params: { path: { id } }, headers: seatHeaders(token), body: { seat } }));
+  if ('networkError' in r) return { ok: false, message: r.networkError };
+  return r.data ? { ok: true, value: r.data } : { ok: false, message: messageOf(r.error, 'Could not remove that player.') };
 }

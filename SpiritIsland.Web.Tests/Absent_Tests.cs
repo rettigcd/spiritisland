@@ -42,6 +42,8 @@ public class Absent_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> 
 		var bo = await CallAsync<JoinedView>( HttpMethod.Post, $"/api/lobbies/{id}/join", null, new JoinLobbyRequest( "Bo" ) );
 		await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/spirit", created.Token, new ChooseSpiritRequest( RiverSurges.Name ) );
 		await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/spirit", bo.Token, new ChooseSpiritRequest( VitalStrength.Name ) );
+		await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/board", created.Token, new ChooseBoardRequest( "A" ) );
+		await CallAsync<LobbyView>( HttpMethod.Put, $"/api/lobbies/{id}/board", bo.Token, new ChooseBoardRequest( "B" ) );
 		await CallAsync<StartedView>( HttpMethod.Post, $"/api/lobbies/{id}/start", created.Token );
 		return (id, [created.Token, bo.Token], clock);
 	}

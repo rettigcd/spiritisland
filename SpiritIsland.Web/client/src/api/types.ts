@@ -148,6 +148,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lobbies/{id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["chooseBoard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lobbies/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removePlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lobbies/{id}/settings": {
         parameters: {
             query?: never;
@@ -346,6 +378,10 @@ export interface components {
             /** Format: int32 */
             blightRemainingOnCard: number;
         };
+        BoardTakenView: {
+            error: string;
+            freeBoards: string[];
+        };
         BoundsView: {
             /** Format: double */
             x: number;
@@ -367,9 +403,12 @@ export interface components {
             target: string;
             instructions: string;
         };
+        ChooseBoardRequest: {
+            board: null | string;
+        };
         ChooseSpiritRequest: {
             spirit: null | string;
-            aspect?: null | string;
+            aspects?: null | string[];
         };
         ClaimRequest: {
             code: string;
@@ -481,7 +520,8 @@ export interface components {
             claimed: boolean;
             name: null | string;
             spirit: null | string;
-            aspect: null | string;
+            aspects: string[];
+            board: null | string;
         };
         LobbySettings: {
             /**
@@ -497,11 +537,8 @@ export interface components {
             adversaryLevel: number;
             /** Format: int32 */
             seed?: null | number;
-            /** @default false */
+            /** @default true */
             commandTheBeasts: boolean;
-            boards?: null | string[];
-            /** @default false */
-            randomBoards: boolean;
         };
         LobbyView: {
             id: string;
@@ -603,6 +640,10 @@ export interface components {
             options: string[];
             canAnswerForThem: boolean;
         };
+        RemovePlayerRequest: {
+            /** Format: int32 */
+            seat: number;
+        };
         ResultView: {
             outcome: string;
             cause: string;
@@ -619,6 +660,11 @@ export interface components {
             };
             aspects: {
                 [key: string]: string[];
+            };
+            aspectConflicts: {
+                [key: string]: {
+                    [key: string]: string[];
+                };
             };
         };
         SetupView: {
@@ -1094,6 +1140,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LobbyView"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorView"];
+                };
+            };
+        };
+    };
+    chooseBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseBoardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LobbyView"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardTakenView"];
+                };
+            };
+        };
+    };
+    removePlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovePlayerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LobbyView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorView"];
                 };
             };
             /** @description Conflict */

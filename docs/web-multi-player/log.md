@@ -134,3 +134,115 @@ With the Invader phase run by the server, one random game (2 seats, seed 2: Serp
 1. **A card played did not show in In play.** At a table an action is built pick by pick against the newest game and applied only when it is submitted, and playing the cards is one action (it ends with Done or when the plays run out), so the screen kept showing the game as it was. Now each step that stops at the next pick also sends a preview: the game as the picks so far leave it (`MultiplayerGame.StepReachedADecision`, raised while the dry run is stopped at that decision, before it is undone; `StepView.Preview`, built the same way as a seat's view, so other hands stay hidden). The client shows the preview while an action is being built (`table.ts`), so a card played appears in play, a token moved appears where it went, and so on; nothing is applied until the action is submitted. Test: `AStep_ShowsTheGameAsThePicksSoFarLeaveIt_WhileNothingIsApplied` (Lightning, two plays).
 2. **Other spirits' badges.** A player sees only their own spirit panel, so a power that targets another spirit had nowhere to be dropped. When something in the current choice can target other spirits, their badges are drawn to the right of the player's own (the player's badge moves left to make room); each is a drop site, shows the ring while a power that can target it is held over it, and has "Use here" once that power is picked (`SpiritPanel.otherSpirits`, `GameScreen`).
 Checked in Chrome with `npm run targets` (`scripts/table-targets.mjs`): Lightning's first card shows in play while the second is still to choose; River's Boon of Vigor puts Lightning's badge beside River's, marks it while held over it, and is used when dropped on it. `npm run smoke`, `drag` and `tabs` still pass.
+
+## 2026-12-05 07:33 (start screen in two tabs; a name is needed to make a table)
+
+Asked for by the author. The start screen has a "Solo" tab (new game, saved games) and a "Multi-player" tab ("Play with others", "Your tables"); Solo the first time, then whichever was used last (`localStorage` `si:lobby-tab`). Making a table needs a name: the button stays disabled for an empty or all-spaces name, a line under it says why, and the submit refuses it too (the server already refused a blank name). The disabled button was in the code before this, so how the author got past it is not known. The Chrome scripts now open the Multi-player tab first, and `npm run smoke` checks that no table can be made without a name; smoke, drag, tabs and targets pass.
+
+## 2026-12-05 07:44 (table page cleanup: no "use this tab for another seat")
+
+Asked for by the author: the "use this tab for another seat" link was removed from the table page. It only changed which seat the tab played; opening the table in a new tab already offers the same choices. The menu item "Play another of my seats in this tab" on the game screen is still there.
+
+## 2026-12-05 07:51 (table page: the seat link is a button on your own seat line)
+
+Asked for by the author: the "Your seat on another device" panel took too much room and was not tied to the seat. It is replaced by a small button, "Play on another device", at the end of the player's own line in the seat list; it copies the seat link ("Link copied") and its tooltip says what it does and to keep it private. (The old panel also shared its "Copied" state with the invite button; they are separate now.) `npm run smoke` checks the button is on the player's own line only. The in-game menu item is still called "Copy my seat link".
+
+## 2026-12-05 07:58 (the server took about 20 seconds to stop)
+
+The author saw "Application is shutting down..." for a long time after Ctrl+C. The event streams of open table pages never end by themselves, and a stopping server waits for requests in progress. The stream now also ends when `ApplicationStopping` fires (`EventEndpoints`); the browser opens it again when the server is back. Test: `AnOpenStream_Ends_WhenTheServerStartsToStop` (fails without the fix). The Web suite passes (229). Not timed against a real Ctrl+C.
+
+## 2026-12-05 08:01 (table page: inviting is a button on the free seat lines)
+
+Asked for by the author: the Invite panel had the same problem as the seat-link panel. It is replaced by an "Invite a player" button on each free seat line, shown to players who hold a seat; it copies the table's link. There is one link for the table, whichever line's button is used, and whoever opens it gets the first free seat. `npm run smoke` and `tabs` pass.
+
+## 2026-12-05 08:15 (each player chooses their own board)
+
+Decided with the author. This replaces the creator's per-seat board dropdowns and "Random boards" checkbox.
+- A seat holds its board with its spirit (`LobbySeat.Board`); `PUT /api/lobbies/{id}/board` is the player's own choice. Seat lines show the board.
+- Optimistic: nothing is reserved while a player is choosing. The check is made when the choice arrives (calls on one lobby run one at a time). A board another seat holds is refused with 409 and the boards still free (`BoardTakenView`); the player keeps what they had, and the page shows the free boards as buttons. Taken boards are also disabled in the dropdown.
+- "Random" is never refused and never needs choosing again: it is only drawn when the game starts, from the boards no seat chose, with no two the same.
+- The game cannot start until every seat has a player, a spirit and a board.
+- Choosing a board says which board the spirit starts on, not where it sits: the island's layout still follows seat order.
+- Tests (`Lobby_Tests`): own choices; a taken board and choosing again; four players asking for one board at once (one gets it); random draws over 12 seeds; unknown board, and leaving frees a board. `npm run smoke` forces a taken board and picks from the offered list. Web suite 231; smoke, drag, tabs and targets pass.
+
+## 2026-12-05 08:39 (the creator can remove a player; shrinking a table)
+
+Decided with the author: the creator can remove a player, before the game starts.
+- `POST /api/lobbies/{id}/remove` (creator only; not themselves): the seat is free again, with its spirit and board, and the old token belongs to no seat. The removed player's page says "The creator removed you from this table" and they can join again with the link (there is no ban). Once the game has started nobody is removed; handing a seat over is what applies then.
+- Making a table smaller is refused only when there are more players than seats. Otherwise free seats are dropped wherever they are and the players after a gap move down, keeping token, name, spirit and board (before, only free seats at the end could go). The Players dropdown disables counts below the number of players.
+- Because a seat's number can change, a tab now remembers its seat by its token (`tables.ts`), and the table screen keeps the numbers of the seats this browser holds in step. Overlapping refreshes of that screen are now ordered: a slower, older one could show a player who had just joined as not seated.
+- Tests: `Lobby_Tests` (shrinking closes gaps; removing; nobody removed after the start); `npm run smoke` adds a third player, checks that 2 is disabled, removes them and shrinks. Web suite 234; smoke, drag, tabs and targets pass.
+
+## 2026-12-05 09:09 (five changes to the table page)
+
+Asked for by the author, one commit each:
+1. A seat starts with a Random board; "(choose a board)" is gone. A seat with no choice is Random, so boards no longer hold up the start.
+2. The seed box is labelled "Seed" and says "random if empty" inside.
+3. Command the Beasts is on for a new table (tables already made keep their setting; solo is unchanged).
+4. Settings are two columns, labels then inputs.
+5. The creator's start button reads "Waiting on Players" until it can be pressed. The line other players see now says the creator starts "when everybody has a spirit" (boards are no longer needed).
+Web suite 236; smoke, drag, tabs and targets pass.
+
+## 2026-12-05 09:14 (table settings: label and input on one line, not columns)
+
+Corrected by the author: no label column. Each setting's input follows its label on the same line and takes the width that is left, never more, so it fits a phone. `npm run narrow` (`scripts/table-narrow.mjs`) opens the table page 360 px wide with a long name and the longest adversary, and fails if anything is wider than the screen or an input is not on its label's line. It and `smoke` pass.
+
+## 2026-12-05 09:20 (the seat list: one line a seat)
+
+Asked for by the author: the seats are not indented; everything about a seat is on one line; "random board" is not shown; a chosen board shows only its letter. Where the line is too long the spirit's name is shortened first, then the player's (the whole of each is in its tooltip). On a phone (480 px or less) the text is smaller and the buttons read "Invite" and "Device"; even so, a long spirit name does not fit at 360 px and is cut off. `npm run narrow` now also checks each seat is one line and not indented; narrow, smoke and tabs pass.
+
+## 2026-12-05 09:24 (seat list keeps its font size)
+
+The author wants the original font size on phones too: the smaller text is removed (the short button labels and tighter spacing stay). Long names are cut off more as a result; how to shorten the line is to be worked out with the author later.
+
+## 2026-12-05 09:25 (seat buttons keep their full labels)
+
+The author asked for the old button labels back for now ("Invite a player", "Play on another device", on phones too); shortening them is to be worked out with the author later. On a phone the name and spirit are cut off more because of it.
+
+## 2026-12-05 09:37 (reading a table while it is saved)
+
+The browser smoke test got one 500: a request read a game file (a check of a seat's token, which does not hold the game's lock) while another was saving it. Reads and saves of a table's or lobby's file now take turns (`SharedFile`). This relies on there being one server process. A test reads and saves one table at once.
+
+## 2026-12-05 09:44 (seat line: an asterisk marks your seat)
+
+At the author's request: "(you)" is now a coloured asterisk after the name, and the "creator" and "yours, in another tab" labels are gone.
+
+## 2026-12-05 09:47 (seat line: the name is never shortened)
+
+At the author's request the player's name and asterisk are always shown whole; only the spirit's name is cut off. A very long name on a phone can push the line past the screen's edge.
+
+## 2026-12-05 09:50 (settings and seats on one card)
+
+At the author's request: one card, in the order Adversary (and Level), Command the Beasts, Seed, a "Players" heading, "# of Players", the seats, Start. Players other than the creator see only the "Players" heading and the seats. The card is where the seats were, above "Your spirit and board".
+
+## 2026-12-05 09:55 (waiting is a message, not a greyed-out button)
+
+The author could not tell whether "Waiting on Players" was a button. It is now plain text, and the "Start the game" button appears only once the game can start. A space separates either from the seats.
+
+## 2026-12-05 09:58 (everybody sees the settings)
+
+At the author's request, players other than the creator see the adversary and level, Command the Beasts and the seed, read-only, so they know what game they are joining.
+
+## 2026-12-05 10:07 (several aspects, as checkboxes)
+
+At the author's request a spirit can take several aspects: checkboxes under the spirit, with no label. Two that replace the same thing cannot be taken together (the box is disabled, and the server refuses it), going by each aspect's `Replaces`; a test builds every other combination. `GameBuilder.AspectFor` was added so the web can ask.
+
+## 2026-12-05 10:13 (rotate the board)
+
+At the author's request, a button at the board's top left turns it 90 degrees clockwise. It is the viewer's own view only (kept per browser tab, in session storage); the game does not change. Positions are turned rather than the picture, so tokens and names stay upright. The board is shared with the solo game, which has the button too.
+
+## 2026-12-05 11:32 (seats as squares)
+
+At the author's request: the number of players is a small dropdown beside the "Players" heading, and each seat is a square (four across on a phone) with the name on top, the spirit's picture in the middle (full name in its tooltip) and "Board X" underneath. Your own has a phone icon (play on another device), the creator has an X on other players' squares (with a confirmation), and a free seat has "Invite a player". This replaces the one-line-per-seat list.
+
+## 2026-12-05 11:42 (the whole seat is the button)
+
+At the author's request: the whole square does the seat's action (play on another device, invite, or remove with its confirmation), the icon is in the top right corner, and the spirit's picture is nearly twice as large, with the name and board written a little over it.
+
+## 2026-12-05 11:47 (seat name at the top; one tooltip)
+
+At the author's request the name is at the very top of the square, and hovering anywhere on a seat shows what clicking it does. The spirit's picture no longer has a tooltip of its own, so its name is not shown on the seat.
+
+## 2026-12-05 11:53 (player count right-aligned)
+
+At the author's request the number in the player count dropdown is right-aligned.

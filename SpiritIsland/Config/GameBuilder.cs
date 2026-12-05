@@ -30,6 +30,9 @@ public class GameBuilder( params IGameComponentProvider[] _providers ) {
 		return spirit;
 	}
 
+	/// <summary> What an aspect is, without applying it (e.g. to see which others it can be combined with). </summary>
+	public IAspect AspectFor( AspectConfigKey key ) => Build1Aspect( key );
+
 	//IAspect Build1Aspect(AspectConfigKey key) => _providers.Select(p => p.MakeAspect(key)).FirstOrDefault()
 	//	?? throw new ArgumentException($"Unable to build Aspect found for [{key.Spirit}-{key.Aspect}]");
 

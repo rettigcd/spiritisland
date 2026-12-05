@@ -24,8 +24,8 @@ function writeAll(all: Record<string, SeatHeld[]>) {
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* the seats are lost when the page closes */ }
 }
 
-function tabSeat(tableId: string): number | null {
-  try { const text = sessionStorage.getItem(TAB_KEY(tableId)); return text === null ? null : Number(text); } catch { return null; }
+function tabToken(tableId: string): string | null {
+  try { return sessionStorage.getItem(TAB_KEY(tableId)); } catch { return null; }
 }
 
 /** Every seat this browser holds at the table. */
@@ -36,13 +36,13 @@ export function seatsAt(tableId: string): SeatHeld[] { return readAll()[tableId]
  * seat asks whether to play it or take another, because another tab of the same browser may already be playing it.
  */
 export function seatAt(tableId: string): SeatHeld | null {
-  const chosen = tabSeat(tableId);
-  return chosen === null ? null : seatsAt(tableId).find(s => s.seat === chosen) ?? null;
+  const chosen = tabToken(tableId);
+  return chosen === null ? null : seatsAt(tableId).find(s => s.token === chosen) ?? null;
 }
 
 /** This tab plays that seat (one the browser holds). */
-export function playSeatInThisTab(tableId: string, seat: number) {
-  try { sessionStorage.setItem(TAB_KEY(tableId), String(seat)); } catch { /* the tab asks again after a refresh */ }
+export function playSeatInThisTab(tableId: string, token: string) {
+  try { sessionStorage.setItem(TAB_KEY(tableId), token); } catch { /* the tab asks again after a refresh */ }
   window.dispatchEvent(new Event(SEAT_CHANGED));
 }
 
@@ -55,12 +55,21 @@ export function playNoSeatInThisTab(tableId: string) {
 /** Raised on the window when the seat a tab plays changes, so the table screen shows the right one. */
 export const SEAT_CHANGED = 'si:seat-changed';
 
-/** Keeps a seat this browser has taken (replacing a seat it held with that number) and plays it in this tab. */
+/** Keeps a seat this browser has taken and plays it in this tab. */
 export function holdSeat(tableId: string, held: Omit<SeatHeld, 'when'>) {
   const all = readAll();
-  all[tableId] = [...(all[tableId] ?? []).filter(s => s.seat !== held.seat), { ...held, when: Date.now() }];
+  all[tableId] = [...(all[tableId] ?? []).filter(s => s.token !== held.token), { ...held, when: Date.now() }];
   writeAll(all);
-  playSeatInThisTab(tableId, held.seat);
+  playSeatInThisTab(tableId, held.token);
+}
+
+/** The seat's number changed (the table was made smaller before the game started and the players closed up). */
+export function moveSeat(tableId: string, token: string, seat: number) {
+  const all = readAll();
+  const held = all[tableId]?.find(s => s.token === token);
+  if (!held || held.seat === seat) return;
+  held.seat = seat;
+  writeAll(all);
 }
 
 /** Forgets a seat (its token no longer works, or the player left it); with no token, the seat this tab plays. */
@@ -70,7 +79,7 @@ export function forgetSeat(tableId: string, token?: string) {
   all[tableId] = (all[tableId] ?? []).filter(s => s.token !== gone);
   if (all[tableId]!.length === 0) delete all[tableId];
   writeAll(all);
-  playNoSeatInThisTab(tableId);
+  if (gone !== undefined && gone === tabToken(tableId)) playNoSeatInThisTab(tableId); // (forgetting another of this browser's seats leaves this tab's alone)
 }
 
 /** The seats held here, newest first: one line for each seat (a table where the browser holds two seats is listed twice). */
@@ -113,9 +122,9 @@ export function hideSeatToken(tableId: string) {
 
 export function tableLink(tableId: string): string { return `${location.origin}${location.pathname}${PREFIX}${encodeURIComponent(tableId)}`; }
 
-/** Opens the table in this tab; with a seat, this tab plays that seat (one the browser holds). */
-export function openTable(tableId: string, seat?: number) {
-  if (seat !== undefined) playSeatInThisTab(tableId, seat);
+/** Opens the table in this tab; with a token, this tab plays that seat (one the browser holds). */
+export function openTable(tableId: string, token?: string) {
+  if (token !== undefined) playSeatInThisTab(tableId, token);
   location.hash = PREFIX + encodeURIComponent(tableId);
 }
 

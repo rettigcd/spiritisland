@@ -13,7 +13,15 @@ interface Props {
   onOpen(gameId: string): void;
 }
 
-/** The start screen: pick a spirit, board, adversary and seed; or go back to a saved game. */
+type Tab = 'solo' | 'multi';
+const TAB_KEY = 'si:lobby-tab';
+
+/** The tab last used here; Solo the first time. */
+function savedTab(): Tab {
+  try { return localStorage.getItem(TAB_KEY) === 'multi' ? 'multi' : 'solo'; } catch { return 'solo'; }
+}
+
+/** The start screen, in two tabs. Solo: a new game, or a saved one. Multi-player: make a table, or go back to one of yours. */
 export function Lobby({ busy, error, onStart, onOpen }: Props) {
   const [options, setOptions] = useState<SetupOptions | null>(null);
   const [games, setGames] = useState<GameSummary[]>([]);
@@ -28,10 +36,17 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
   const [hostName, setHostName] = useState('');
   const [hostError, setHostError] = useState<string | null>(null);
   const tables = tablesHeld();
+  const [tab, setTab] = useState<Tab>(savedTab);
+  const showTab = (next: Tab) => {
+    setTab(next);
+    try { localStorage.setItem(TAB_KEY, next); } catch { /* it just is not remembered */ }
+  };
+  const named = hostName.trim() !== ''; // a table is not made without a name for its creator
 
   const host = async (e: Event) => {
     e.preventDefault();
-    const r = await createLobby(hostName.trim(), { seats: 2, adversaryLevel: 0, commandTheBeasts: false, randomBoards: false });
+    if (!named) { setHostError('Enter your name to make a table.'); return; }
+    const r = await createLobby(hostName.trim(), { seats: 2, adversaryLevel: 0, commandTheBeasts: true });
     if (!r.ok) { setHostError(r.message); return; }
     holdSeat(r.value.lobby.id, { token: r.value.token, seat: 0, name: hostName.trim() });
     openTable(r.value.lobby.id);
@@ -75,7 +90,12 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
       <h1>Spirit Island</h1>
       {(error ?? loadError) && <p class="error" role="alert">{error ?? loadError}</p>}
 
-      <form class="panel" onSubmit={submit}>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'solo'} onClick={() => showTab('solo')}>Solo</button>
+        <button type="button" role="tab" aria-selected={tab === 'multi'} onClick={() => showTab('multi')}>Multi-player</button>
+      </div>
+
+      {tab === 'solo' && <form class="panel" onSubmit={submit}>
         <h2>New game</h2>
         <label>Spirit
           <select value={spirit} required onChange={e => setSpirit(e.currentTarget.value)}>
@@ -108,25 +128,26 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
           <input type="number" value={seed} onInput={e => setSeed(e.currentTarget.value)} />
         </label>
         <button type="submit" disabled={busy || !options}>{busy ? 'Starting...' : 'Start'}</button>
-      </form>
+      </form>}
 
-      <form class="panel" onSubmit={e => void host(e)}>
+      {tab === 'multi' && <form class="panel" onSubmit={e => void host(e)}>
         <h2>Play with others</h2>
         <p class="muted">Make a table, then send the link to the other players.</p>
         {hostError && <p class="error" role="alert">{hostError}</p>}
         <label>Your name
           <input type="text" value={hostName} maxLength={30} required onInput={e => setHostName(e.currentTarget.value)} />
         </label>
-        <button type="submit" disabled={hostName.trim() === ''}>Make a table</button>
-      </form>
+        <button type="submit" disabled={!named}>Make a table</button>
+        {!named && <span class="muted">Enter your name to make a table.</span>}
+      </form>}
 
-      {tables.length > 0 && (
+      {tab === 'multi' && tables.length > 0 && (
         <section class="panel">
           <h2>Your tables</h2>
           <ul class="saved">
             {tables.map(t => (
               <li key={t.id}>
-                <button type="button" onClick={() => openTable(t.id, t.held.seat)}>
+                <button type="button" onClick={() => openTable(t.id, t.held.token)}>
                   Table {t.id} - seat {t.held.seat + 1} as {t.held.name}
                   <span class="muted"> - {new Date(t.held.when).toLocaleString()}</span>
                 </button>
@@ -136,7 +157,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
         </section>
       )}
 
-      {games.length > 0 && (
+      {tab === 'solo' && games.length > 0 && (
         <section class="panel">
           <h2>Saved games <span class="muted">(played here in the last month)</span></h2>
           <ul class="saved">

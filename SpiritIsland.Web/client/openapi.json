@@ -399,6 +399,116 @@
         }
       }
     },
+    "/api/lobbies/{id}/board": {
+      "put": {
+        "tags": [
+          "SpiritIsland.Web"
+        ],
+        "operationId": "chooseBoard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseBoardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LobbyView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardTakenView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lobbies/{id}/remove": {
+      "post": {
+        "tags": [
+          "SpiritIsland.Web"
+        ],
+        "operationId": "removePlayer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePlayerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LobbyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lobbies/{id}/settings": {
       "put": {
         "tags": [
@@ -964,6 +1074,24 @@
           }
         }
       },
+      "BoardTakenView": {
+        "required": [
+          "error",
+          "freeBoards"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "freeBoards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "BoundsView": {
         "required": [
           "x",
@@ -1031,6 +1159,20 @@
           }
         }
       },
+      "ChooseBoardRequest": {
+        "required": [
+          "board"
+        ],
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ChooseSpiritRequest": {
         "required": [
           "spirit"
@@ -1043,11 +1185,14 @@
               "string"
             ]
           },
-          "aspect": {
+          "aspects": {
             "type": [
               "null",
-              "string"
-            ]
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1461,7 +1606,8 @@
           "claimed",
           "name",
           "spirit",
-          "aspect"
+          "aspects",
+          "board"
         ],
         "type": "object",
         "properties": {
@@ -1480,7 +1626,13 @@
               "string"
             ]
           },
-          "aspect": {
+          "aspects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "board": {
             "type": [
               "null",
               "string"
@@ -1516,20 +1668,7 @@
           },
           "commandTheBeasts": {
             "type": "boolean",
-            "default": false
-          },
-          "boards": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "randomBoards": {
-            "type": "boolean",
-            "default": false
+            "default": true
           }
         }
       },
@@ -1950,6 +2089,18 @@
           }
         }
       },
+      "RemovePlayerRequest": {
+        "required": [
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "seat": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ResultView": {
         "required": [
           "outcome",
@@ -1985,7 +2136,8 @@
           "spirits",
           "boards",
           "adversaries",
-          "aspects"
+          "aspects",
+          "aspectConflicts"
         ],
         "type": "object",
         "properties": {
@@ -2017,6 +2169,18 @@
               "type": "array",
               "items": {
                 "type": "string"
+              }
+            }
+          },
+          "aspectConflicts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }

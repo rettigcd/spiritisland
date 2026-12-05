@@ -145,6 +145,22 @@ public class Events_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> 
 		}
 	}
 
+	[Fact]
+	public async Task AnOpenStream_Ends_WhenTheServerStartsToStop() {
+		// (a stream that only ended when the browser went away made the server wait for it, up to its shutdown timeout)
+		using var server = new GamesFactory(); // its own server: this one is stopped
+		HttpClient http = server.CreateClient();
+		var created = ( await ( await http.PostAsJsonAsync( "/api/lobbies", new CreateLobbyRequest( "Ann", new LobbySettings( Seats: 2 ) ) ) ).Content.ReadFromJsonAsync<CreatedLobbyView>() )!;
+		HttpResponseMessage response = await http.SendAsync( Get( $"/api/lobbies/{created.Lobby.Id}/events" ), HttpCompletionOption.ResponseHeadersRead );
+		using var reader = new StreamReader( await response.Content.ReadAsStreamAsync() );
+		using var timeout = new CancellationTokenSource( TimeSpan.FromSeconds( 5 ) );
+		( await reader.ReadLineAsync( timeout.Token ) ).ShouldBe( "event: changed" ); // the stream is up
+
+		server.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>().StopApplication();
+
+		while( await reader.ReadLineAsync( timeout.Token ) is not null ) { } // it comes to its end (it times out here if it stays open)
+	}
+
 	// ---- a started table, and one action to change it ----
 
 	async Task<(string Id, string[] Tokens)> StartedTableAsync() {
@@ -153,6 +169,11 @@ public class Events_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> 
 		var bo = ( await ( await _http.PostAsJsonAsync( $"/api/lobbies/{id}/join", new JoinLobbyRequest( "Bo" ) ) ).Content.ReadFromJsonAsync<JoinedView>() )!;
 		foreach( (string token, string spirit) in new[] { (created.Token, RiverSurges.Name), (bo.Token, VitalStrength.Name) } ) {
 			var choose = new HttpRequestMessage( HttpMethod.Put, $"/api/lobbies/{id}/spirit" ) { Content = JsonContent.Create( new ChooseSpiritRequest( spirit ) ) };
+			choose.Headers.Add( LobbyEndpoints.SeatTokenHeader, token );
+			await _http.SendAsync( choose );
+		}
+		foreach( (string token, string board) in new[] { (created.Token, "A"), (bo.Token, "B") } ) {
+			var choose = new HttpRequestMessage( HttpMethod.Put, $"/api/lobbies/{id}/board" ) { Content = JsonContent.Create( new ChooseBoardRequest( board ) ) };
 			choose.Headers.Add( LobbyEndpoints.SeatTokenHeader, token );
 			await _http.SendAsync( choose );
 		}

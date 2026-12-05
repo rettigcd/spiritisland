@@ -49,6 +49,8 @@ try {
   const one = await tab('tab 1');
   await one.goto(URL, { waitUntil: 'domcontentloaded' });
   await one.waitForSelector('form');
+  await clickButton(one, 'Multi-player');
+  await one.waitForFunction(() => document.body.innerText.includes('Play with others'), { polling: 250 });
   await typeInto(one, 'Your name', 'Ann');
   await clickButton(one, 'Make a table');
   await one.waitForFunction(() => location.hash.startsWith('#/table/'));
@@ -58,19 +60,21 @@ try {
   const two = await tab('tab 2');
   await two.goto(`${URL}#/table/${id}`, { waitUntil: 'domcontentloaded' });
   await waitFor(two, 'tab 2 to offer the seat or a free one', () => document.body.innerText.includes('Play your seat in this tab?') && document.body.innerText.includes('Take a seat'));
-  if ((await text(two)).includes('Ann (you)')) throw new Error('tab 2 took Ann\u2019s seat by itself');
+  if (await two.evaluate(() => document.querySelector('.seat-mine') !== null)) throw new Error('tab 2 took Ann\u2019s seat by itself');
   await shot(two, 'tabs-second-tab');
   await typeInto(two, 'Your name', 'Bo');
   await clickButton(two, 'Join');
-  await waitFor(two, 'tab 2 to be Bo', () => document.body.innerText.includes('Bo (you)'));
-  await waitFor(one, 'tab 1 to still be Ann', () => document.body.innerText.includes('Ann (you)') && document.body.innerText.includes('Bo'));
+  await waitFor(two, 'tab 2 to be Bo', () => [...document.querySelectorAll('.seats li')].some(li => li.querySelector('.seat-mine') && li.textContent.includes('Bo')));
+  await waitFor(one, 'tab 1 to still be Ann', () => [...document.querySelectorAll('.seats li')].some(li => li.querySelector('.seat-mine') && li.textContent.includes('Ann')) && document.body.innerText.includes('Bo'));
 
   await waitFor(one, 'the spirit list in tab 1', () => [...document.querySelectorAll('select')].some(s => s.textContent.includes('Random')));
   await setSelect(one, 'Spirit', 'River Surges in Sunlight');
   await waitFor(two, 'the spirit list in tab 2', () => [...document.querySelectorAll('select')].some(s => s.textContent.includes('Random')));
   await setSelect(two, 'Spirit', 'Vital Strength of the Earth');
-  await waitFor(two, 'Bo spirit chosen in tab 2', () => [...document.querySelectorAll('.seats li')].some(li => li.textContent.includes('Bo') && li.textContent.includes('Vital Strength')));
-  await waitFor(one, 'Bo spirit in tab 1', () => [...document.querySelectorAll('.seats li')].some(li => li.textContent.includes('Bo') && li.textContent.includes('Vital Strength')));
+  await waitFor(two, 'Bo spirit chosen in tab 2', () => [...document.querySelectorAll('.seats li')].some(li => li.textContent.includes('Bo') && li.querySelector('img.seat-spirit')?.alt.includes('Vital Strength')));
+  await waitFor(one, 'Bo spirit in tab 1', () => [...document.querySelectorAll('.seats li')].some(li => li.textContent.includes('Bo') && li.querySelector('img.seat-spirit')?.alt.includes('Vital Strength')));
+  await setSelect(one, 'Board', 'A');
+  await setSelect(two, 'Board', 'B');
   await waitFor(one, 'the Start button', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
   await clickButton(one, 'Start the game');
 

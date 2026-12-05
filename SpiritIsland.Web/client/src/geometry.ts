@@ -28,3 +28,10 @@ export function insetPolygon(corners: readonly Point[], distance: number): Point
     return { x: corner.x + (n1.x + n2.x) * scale, y: corner.y + (n1.y + n2.y) * scale };
   });
 }
+
+/** A point turned clockwise (as seen on screen, where y goes down) about another, by a number of quarter turns. */
+export function turnPoint(p: Point, about: Point, quarterTurns: number): Point {
+  let dx = p.x - about.x, dy = p.y - about.y;
+  for (let i = 0; i < ((quarterTurns % 4) + 4) % 4; i++) [dx, dy] = [-dy, dx];
+  return { x: about.x + dx, y: about.y + dy };
+}

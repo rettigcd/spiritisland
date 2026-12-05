@@ -30,6 +30,18 @@ public static class GameSetup {
 		.GroupBy( a => a.Spirit )
 		.ToDictionary( g => g.Key, g => g.Select( a => a.Aspect ).Distinct().Order().ToArray() );
 
+	/// <summary> For each spirit with aspects that clash: each such aspect, with the ones it cannot be taken with (they replace the same thing). </summary>
+	public static Dictionary<string, Dictionary<string, string[]>> AspectConflicts => Aspects
+		.Select( s => (Spirit: s.Key, Clashes: s.Value
+			.Select( a => (Aspect: a, Others: s.Value.Where( b => a != b && Clash( s.Key, a, b ) ).ToArray()) )
+			.Where( x => x.Others.Length > 0 )
+			.ToDictionary( x => x.Aspect, x => x.Others )) )
+		.Where( x => x.Clashes.Count > 0 )
+		.ToDictionary( x => x.Spirit, x => x.Clashes );
+
+	public static bool Clash( string spirit, string aspect, string other )
+		=> Builder.AspectFor( new( spirit, aspect ) ).Replaces.Intersect( Builder.AspectFor( new( spirit, other ) ).Replaces ).Any();
+
 	/// <exception cref="ArgumentException">the request names something that doesn't exist</exception>
 	public static GameConfiguration Configure( NewGameRequest req ) {
 		if( !Spirits.Contains( req.Spirit ) )

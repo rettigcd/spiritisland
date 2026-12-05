@@ -24,6 +24,7 @@
     "smoke": "node scripts/table-smoke.mjs",
     "drag": "node scripts/table-drag.mjs",
     "tabs": "node scripts/table-tabs.mjs",
-    "targets": "node scripts/table-targets.mjs"
+    "targets": "node scripts/table-targets.mjs",
+    "narrow": "node scripts/table-narrow.mjs"
   }
 }

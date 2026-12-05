@@ -17,20 +17,11 @@ public sealed class LobbyFiles( string directory ) : ILobbyFiles {
 	public string NewId() => Guid.NewGuid().ToString( "N" )[..8];
 
 	public LobbyRecord? Read( string id )
-		=> IsValidId( id ) && File.Exists( PathOf( id ) ) ? JsonSerializer.Deserialize<LobbyRecord>( File.ReadAllText( PathOf( id ) ) ) : null;
+		=> IsValidId( id ) && SharedFile.ReadAllTextOrNull( PathOf( id ) ) is string text ? JsonSerializer.Deserialize<LobbyRecord>( text ) : null;
 
 	public void Write( LobbyRecord record ) {
 		Directory.CreateDirectory( directory );
-		string temp = PathOf( record.Id ) + ".tmp"; // a crash mid-write leaves the previous save intact
-		File.WriteAllText( temp, JsonSerializer.Serialize( record ) );
-		for( int attempt = 1; ; ++attempt ) {
-			try {
-				File.Move( temp, PathOf( record.Id ), overwrite: true );
-				return;
-			} catch( Exception ex ) when( ex is UnauthorizedAccessException or IOException && attempt < 5 ) {
-				Thread.Sleep( 20 * attempt );
-			}
-		}
+		SharedFile.Replace( PathOf( record.Id ), JsonSerializer.Serialize( record ) );
 	}
 
 	static bool IsValidId( string id ) => id.Length is > 0 and <= 32 && id.All( char.IsAsciiLetterOrDigit );
@@ -77,32 +68,72 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 		RequireOpen( record );
 		int seat = SeatOf( record, token );
 		string? spirit = request.Spirit;
-		string? aspect = request.Aspect;
-		if( spirit is null ) aspect = null;
+		string[] aspects = [.. (request.Aspects ?? []).Distinct()];
+		if( spirit is null ) aspects = [];
 		else if( spirit != Lobby.RandomSpirit ) {
 			if( !GameSetup.Spirits.Contains( spirit ) )
 				throw new LobbyException( LobbyFailure.Invalid, $"Unknown spirit '{spirit}'." );
 			if( record.Seats.Where( ( s, i ) => i != seat ).Any( s => s.Spirit == spirit ) )
 				throw new LobbyException( LobbyFailure.Conflict, $"{spirit} is already taken." );
-			if( aspect is not null && !GameSetup.Builder.AspectsFor( spirit ).Any( a => a.Aspect == aspect ) )
-				throw new LobbyException( LobbyFailure.Invalid, $"{spirit} has no aspect '{aspect}'." );
+			foreach( string aspect in aspects )
+				if( !GameSetup.Builder.AspectsFor( spirit ).Any( a => a.Aspect == aspect ) )
+					throw new LobbyException( LobbyFailure.Invalid, $"{spirit} has no aspect '{aspect}'." );
+			for( int i = 0; i < aspects.Length; ++i )
+				foreach( string other in aspects.Skip( i + 1 ) )
+					if( GameSetup.Clash( spirit, aspects[i], other ) )
+						throw new LobbyException( LobbyFailure.Invalid, $"{aspects[i]} and {other} replace the same thing: take one of them." );
 		}
-		else aspect = null;
-		LobbyRecord changed = With( record, seat, record.Seats[seat] with { Spirit = spirit, Aspect = aspect } );
+		else aspects = [];
+		LobbyRecord changed = With( record, seat, record.Seats[seat] with { Spirit = spirit, Aspects = aspects } );
 		return (changed, ViewOf( changed, token ));
 	} );
 
-	/// <summary> Only the creator. Fewer seats than are claimed is refused; fewer than there are seats drops free seats from the end. </summary>
+	/// <summary>
+	/// A player chooses the board of their own seat. Nothing is reserved while a player is choosing: whether the board is free is checked here, when
+	/// the choice arrives (calls on one lobby run one at a time, so of two players asking for the same board only the first gets it). The other is
+	/// refused with <see cref="BoardTakenException"/>, which lists the boards to choose from, and keeps whatever they had. "Random" is never refused:
+	/// it is drawn when the game starts from the boards nobody has chosen.
+	/// </summary>
+	public Task<LobbyView> ChooseBoardAsync( string id, string token, string? board ) => RunAsync( id, record => {
+		RequireOpen( record );
+		int seat = SeatOf( record, token );
+		if( board is not null && board != Lobby.RandomBoard ) {
+			if( !GameSetup.Boards.Contains( board ) )
+				throw new LobbyException( LobbyFailure.Invalid, $"Unknown board '{board}'. Options: {string.Join( ", ", GameSetup.Boards )}" );
+			string?[] others = [.. record.Seats.Where( ( s, i ) => i != seat ).Select( s => s.Board )];
+			if( others.Contains( board ) )
+				throw new BoardTakenException( board, [.. GameSetup.Boards.Where( b => !others.Contains( b ) )] );
+		}
+		LobbyRecord changed = With( record, seat, record.Seats[seat] with { Board = board } );
+		return (changed, ViewOf( changed, token ));
+	} );
+
+	/// <summary> Only the creator, before the game starts: takes a player off the table. Their seat is free again and their token no longer works. </summary>
+	public Task<LobbyView> RemovePlayerAsync( string id, string token, int seat ) => RunAsync( id, record => {
+		RequireOpen( record );
+		RequireCreator( record, token );
+		if( (uint)seat >= (uint)record.Seats.Length ) throw new LobbyException( LobbyFailure.Invalid, "There is no such seat." );
+		if( seat == 0 ) throw new LobbyException( LobbyFailure.Conflict, "The creator cannot be removed." );
+		if( !record.Seats[seat].Claimed ) throw new LobbyException( LobbyFailure.Conflict, "Nobody is in that seat." );
+		LobbyRecord changed = With( record, seat, new LobbySeat() );
+		return (changed, ViewOf( changed, token ));
+	} );
+
+	/// <summary>
+	/// Only the creator. Fewer seats than there are players is refused. Otherwise a smaller table drops free seats, wherever they are: the players
+	/// after a gap move down (keeping their token, name, spirit and board; only their number, and so their place in the order, changes).
+	/// </summary>
 	public Task<LobbyView> ChangeSettingsAsync( string id, string token, LobbySettings settings ) => RunAsync( id, record => {
 		RequireOpen( record );
 		RequireCreator( record, token );
-		if( settings.Boards is { } kept && kept.Length != settings.Seats ) settings = settings with { Boards = null }; // (a board choice made for another number of seats no longer fits: the creator chooses again)
 		Validate( settings );
 		LobbySeat[] seats = record.Seats;
 		if( settings.Seats < seats.Length ) {
-			if( seats.Skip( settings.Seats ).Any( s => s.Claimed ) )
-				throw new LobbyException( LobbyFailure.Conflict, "A player is sitting in a seat that would be removed." );
-			seats = seats[..settings.Seats];
+			LobbySeat[] players = [.. seats.Where( s => s.Claimed )];
+			if( players.Length > settings.Seats )
+				throw new LobbyException( LobbyFailure.Conflict, $"There are {players.Length} players at the table: remove one first." );
+			// the players keep their order (the creator stays first), then as many free seats as there is room for
+			seats = [.. players, .. seats.Where( s => !s.Claimed ).Take( settings.Seats - players.Length )];
 		}
 		else if( seats.Length < settings.Seats )
 			seats = [.. seats, .. Enumerable.Repeat( new LobbySeat(), settings.Seats - seats.Length )];
@@ -125,9 +156,8 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 			string[] spirits = ResolveRandomSpirits( record, seed );
 			GameConfiguration config = new GameConfiguration { ShuffleNumber = seed, CommandTheBeasts = record.Settings.CommandTheBeasts }
 				.ConfigSpirits( spirits )
-				.ConfigBoards( BoardsFor( record.Settings, spirits.Length, seed ) );
-			AspectConfigKey[] aspects = [.. record.Seats.Select( ( s, i ) => (Seat: s, Spirit: spirits[i]) )
-				.Where( x => x.Seat.Aspect is not null ).Select( x => new AspectConfigKey( x.Spirit, x.Seat.Aspect! ) )];
+				.ConfigBoards( ResolveRandomBoards( record, seed ) );
+			AspectConfigKey[] aspects = [.. record.Seats.SelectMany( ( s, i ) => (s.Aspects ?? []).Select( a => new AspectConfigKey( spirits[i], a ) ) )];
 			if( aspects.Length > 0 ) config.ConfigAspects( aspects );
 			if( record.Settings.Adversary is not null ) config.ConfigAdversary( record.Settings.Adversary, record.Settings.AdversaryLevel );
 
@@ -158,13 +188,11 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 		}
 	}
 
-	/// <summary> The boards of the game: drawn (not repeated) when the table asked for random ones, else the chosen ones, else A, B, C, D by seat. </summary>
-	static string[] BoardsFor( LobbySettings settings, int seats, int seed ) {
-		if( settings.RandomBoards ) {
-			var rng = new Random( seed ^ 0x5EED );
-			return [.. GameSetup.Boards.OrderBy( _ => rng.Next() ).Take( seats )];
-		}
-		return settings.Boards is { } chosen && chosen.Length == seats ? chosen : Lobby.BoardsBySeat[..seats];
+	/// <summary> Each seat's board: the one it chose, or for "Random" one drawn from the boards no seat chose (no two the same). </summary>
+	static string[] ResolveRandomBoards( LobbyRecord record, int seed ) {
+		var rng = new Random( seed ^ 0x5EED );
+		var free = new Queue<string>( GameSetup.Boards.Except( record.Seats.Select( BoardOf ) ).OrderBy( _ => rng.Next() ) );
+		return [.. record.Seats.Select( s => BoardOf( s ) == Lobby.RandomBoard ? free.Dequeue() : BoardOf( s ) )];
 	}
 
 	static string[] ResolveRandomSpirits( LobbyRecord record, int seed ) {
@@ -173,11 +201,14 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 		return [.. record.Seats.Select( s => s.Spirit == Lobby.RandomSpirit ? free.Dequeue() : s.Spirit! )];
 	}
 
+	/// <summary> A seat that has not chosen a board has "Random". </summary>
+	static string BoardOf( LobbySeat seat ) => seat.Board ?? Lobby.RandomBoard;
+
 	static bool IsReady( LobbyRecord record ) => record.Seats.All( s => s.Claimed && s.Spirit is not null );
 
 	static LobbyView ViewOf( LobbyRecord record, string? token ) => new(
 		record.Id, record.Settings,
-		[.. record.Seats.Select( s => new LobbySeatView( s.Claimed, s.Name, s.Spirit, s.Aspect ) )],
+		[.. record.Seats.Select( s => new LobbySeatView( s.Claimed, s.Name, s.Spirit, s.Aspects ?? [], s.Claimed ? BoardOf( s ) : null ) )],
 		record.Started,
 		token is null ? null : record.Seats.Select( ( s, i ) => (s, i) ).Where( x => x.s.Token == token ).Select( x => (int?)x.i ).FirstOrDefault(),
 		IsReady( record ) );
@@ -204,14 +235,6 @@ public sealed class LobbyService( ILobbyFiles lobbies, MultiGameHost games, Chan
 	static void Validate( LobbySettings settings ) {
 		if( settings.Seats is < Lobby.MinSeats or > Lobby.MaxSeats )
 			throw new LobbyException( LobbyFailure.Invalid, $"A game has {Lobby.MinSeats} to {Lobby.MaxSeats} seats." );
-		if( settings.Boards is { } boards ) {
-			if( boards.Length != settings.Seats )
-				throw new LobbyException( LobbyFailure.Invalid, "There must be one board for each seat." );
-			if( boards.Any( board => !GameSetup.Boards.Contains( board ) ) )
-				throw new LobbyException( LobbyFailure.Invalid, $"Unknown board. Options: {string.Join( ", ", GameSetup.Boards )}" );
-			if( boards.Distinct().Count() != boards.Length )
-				throw new LobbyException( LobbyFailure.Invalid, "Two seats cannot have the same board." );
-		}
 		if( string.IsNullOrEmpty( settings.Adversary ) ) return;
 		if( !GameSetup.Adversaries.TryGetValue( settings.Adversary, out int[]? levels ) )
 			throw new LobbyException( LobbyFailure.Invalid, $"Unknown adversary '{settings.Adversary}'." );

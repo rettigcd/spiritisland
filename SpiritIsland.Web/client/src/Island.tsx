@@ -4,7 +4,7 @@ import { isPresence, PRESENCE_IMAGE, presenceHue, presenceImageUrl, STRIFE_IMAGE
 import { destinationsOf, tokenSource } from './moves';
 import type { SourceKey } from './moves';
 import { boardOptions, spacesOf, tokenKey } from './options';
-import { insetPolygon } from './geometry';
+import { insetPolygon, turnPoint } from './geometry';
 
 interface Props {
   staticView: StaticView;
@@ -98,8 +98,40 @@ function boardCentres(staticView: StaticView): { board: string; x: number; y: nu
   });
 }
 
-export function Island({ staticView, view, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
+/** The island as seen after turning it: every position turned about the middle. Pictures and writing are placed at these, so they stay upright. */
+function turned(staticView: StaticView, view: GameView, quarterTurns: number): { staticView: StaticView; view: GameView } {
+  if (quarterTurns === 0) return { staticView, view };
+  const w = staticView.worldBounds;
+  const middle = { x: w.x + w.width / 2, y: w.y + w.height / 2 };
+  const turn = <T extends { x: number; y: number }>(p: T): T => ({ ...p, ...turnPoint(p, middle, quarterTurns) });
+  const sideways = quarterTurns % 2 === 1;
+  const width = sideways ? w.height : w.width, height = sideways ? w.width : w.height;
+  return {
+    staticView: {
+      ...staticView,
+      worldBounds: { ...w, x: middle.x - width / 2, y: middle.y - height / 2, width, height },
+      spaces: staticView.spaces.map(s => ({ ...s, corners: s.corners.map(turn), nameLocation: turn(s.nameLocation) })),
+    },
+    view: { ...view, spaces: view.spaces.map(s => ({ ...s, tokens: s.tokens.map(turn) })) },
+  };
+}
+
+// How far this tab has the board turned (kept for the tab, so players, and one person's several tabs, each have their own).
+const TURNS_KEY = 'si:board-turns';
+function savedTurns(): number {
+  try { return Number(sessionStorage.getItem(TURNS_KEY)) % 4 || 0; } catch { return 0; }
+}
+
+export function Island({ staticView: unturned, view: unturnedView, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
+  const [turns, setTurns] = useState(savedTurns);
+  const rotate = () => {
+    const next = (turns + 1) % 4;
+    setTurns(next);
+    try { sessionStorage.setItem(TURNS_KEY, String(next)); } catch { /* a refresh shows the board unturned */ }
+  };
+  const { staticView, view } = turned(unturned, unturnedView, turns);
   const world = staticView.worldBounds;
+  const tile = unturned.worldBounds.width / TILES_ACROSS; // the terrain pictures and board letters keep their size however the board is turned
   const { x, y, width, height } = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
   const { bySpace, byToken } = boardOptions(options);
   const tokensBySpace = new Map(view.spaces.map(s => [s.id, s.tokens]));
@@ -189,14 +221,21 @@ export function Island({ staticView, view, options, hovered, hoveredSource, move
   };
 
   return (
+    <>
+    <button type="button" class="rotate-board" onClick={rotate} title="Rotate the board clockwise" aria-label="Rotate the board clockwise">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" />
+        <path d="M20 3.5v5h-5" />
+      </svg>
+    </button>
     <svg
       ref={svg} class={['island', drag?.moved ? 'dragging' : ''].join(' ')} viewBox={`${x} ${y} ${width} ${height}`} role="img" aria-label="The island"
       onPointerMove={dragTo} onPointerUp={endDrag} onPointerCancel={() => { setDrag(null); setOver(null); }}
     >
       <defs>
         {pictures && terrainPicture.map(([, name]) => (
-          <pattern key={name} id={`terrain-${name}`} patternUnits="userSpaceOnUse" width={world.width / TILES_ACROSS} height={world.width / TILES_ACROSS}>
-            <image href={`/img/terrain/${name}.jpg`} width={world.width / TILES_ACROSS} height={world.width / TILES_ACROSS} preserveAspectRatio="none" />
+          <pattern key={name} id={`terrain-${name}`} patternUnits="userSpaceOnUse" width={tile} height={tile}>
+            <image href={`/img/terrain/${name}.jpg`} width={tile} height={tile} preserveAspectRatio="none" />
           </pattern>
         ))}
         {/* The glow behind presence on a sacred site: bright gold in the middle, fading to nothing at the edge. */}
@@ -208,7 +247,7 @@ export function Island({ staticView, view, options, hovered, hoveredSource, move
       </defs>
       {/* With several boards, each one's letter is written large and faint under its lands, so it is clear which is which. */}
       {boardLabels.map(l => (
-        <text key={l.board} x={l.x} y={l.y} class="board-label" font-size={world.width / 6} text-anchor="middle" dominant-baseline="central">{l.board}</text>
+        <text key={l.board} x={l.x} y={l.y} class="board-label" font-size={unturned.worldBounds.width / 6} text-anchor="middle" dominant-baseline="central">{l.board}</text>
       ))}
       {staticView.spaces.map(space => {
         const option = bySpace.get(space.id);
@@ -266,6 +305,7 @@ export function Island({ staticView, view, options, hovered, hoveredSource, move
         </g>
       )}
     </svg>
+    </>
   );
 }
 

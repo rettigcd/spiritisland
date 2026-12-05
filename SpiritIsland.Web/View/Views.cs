@@ -115,7 +115,8 @@ public record ResultView( string Outcome, string Cause );
 
 /// <summary> Setup choices for a new game. </summary>
 /// <param name="Aspects">Each spirit that has aspects, with their names (a spirit without aspects is not listed).</param>
-public record SetupOptions( string[] Spirits, string[] Boards, Dictionary<string, int[]> Adversaries, Dictionary<string, string[]> Aspects );
+/// <param name="AspectConflicts">The aspects that cannot be taken together.</param>
+public record SetupOptions( string[] Spirits, string[] Boards, Dictionary<string, int[]> Adversaries, Dictionary<string, string[]> Aspects, Dictionary<string, Dictionary<string, string[]>> AspectConflicts );
 
 /// <summary> The oracle call: the checkpoint the client built on and the picks it has made since. </summary>
 public record DecideRequest( int CheckpointVersion, string[] Picks );

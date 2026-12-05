@@ -42,6 +42,20 @@ public static class LobbyEndpoints {
 			.Produces<LobbyView>()
 			.Produces<ErrorView>( StatusCodes.Status409Conflict );
 
+		// Refused with the free boards when another seat took the board first: the player chooses again.
+		api.MapPut( "/{id}/board", ( string id, ChooseBoardRequest request, LobbyService lobbies, HttpContext context )
+			=> Run( async () => Results.Ok( await lobbies.ChooseBoardAsync( id, Token( context ), request.Board ) ) ) )
+			.WithName( "chooseBoard" )
+			.Produces<LobbyView>()
+			.Produces<BoardTakenView>( StatusCodes.Status409Conflict );
+
+		api.MapPost( "/{id}/remove", ( string id, RemovePlayerRequest request, LobbyService lobbies, HttpContext context )
+			=> Run( async () => Results.Ok( await lobbies.RemovePlayerAsync( id, Token( context ), request.Seat ) ) ) )
+			.WithName( "removePlayer" )
+			.Produces<LobbyView>()
+			.Produces<ErrorView>( StatusCodes.Status403Forbidden )
+			.Produces<ErrorView>( StatusCodes.Status409Conflict );
+
 		api.MapPut( "/{id}/settings", ( string id, LobbySettings settings, LobbyService lobbies, HttpContext context )
 			=> Run( async () => Results.Ok( await lobbies.ChangeSettingsAsync( id, Token( context ), settings ) ) ) )
 			.WithName( "changeLobbySettings" )
@@ -60,6 +74,9 @@ public static class LobbyEndpoints {
 	/// <summary> A failed lobby call becomes a status code and the same JSON error body as the rest of the API. </summary>
 	internal static async Task<IResult> Run( Func<Task<IResult>> call ) {
 		try { return await call(); }
+		catch( BoardTakenException taken ) {
+			return Results.Conflict( new BoardTakenView( taken.Message, taken.FreeBoards ) );
+		}
 		catch( LobbyException ex ) {
 			var error = new ErrorView( ex.Message );
 			return ex.Failure switch {

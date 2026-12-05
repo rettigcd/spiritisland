@@ -47,24 +47,30 @@ public static class EventEndpoints {
 		response.Headers["X-Accel-Buffering"] = "no"; // (a reverse proxy must not hold the stream back)
 		await response.Body.FlushAsync( context.RequestAborted );
 
+		// A stream never ends by itself, and a server that is shutting down waits for the requests in progress: so the stream also ends when the server
+		// starts to stop (the browser opens it again once the server is back).
+		CancellationToken stopping = context.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+		using var ending = CancellationTokenSource.CreateLinkedTokenSource( context.RequestAborted, stopping );
+		CancellationToken end = ending.Token;
+
 		using ChangeHub.Subscription watch = hub.Watch( id );
 		try {
-			while( !context.RequestAborted.IsCancellationRequested ) {
-				using var wait = CancellationTokenSource.CreateLinkedTokenSource( context.RequestAborted );
+			while( !end.IsCancellationRequested ) {
+				using var wait = CancellationTokenSource.CreateLinkedTokenSource( end );
 				wait.CancelAfter( KeepAlive );
 				string message;
 				try {
 					long revision = await watch.Reader.ReadAsync( wait.Token );
 					message = $"event: changed\ndata: {{\"revision\":{revision}}}\n\n";
 				}
-				catch( OperationCanceledException ) when( !context.RequestAborted.IsCancellationRequested ) {
+				catch( OperationCanceledException ) when( !end.IsCancellationRequested ) {
 					message = ": keep-alive\n\n";
 				}
-				await response.Body.WriteAsync( Encoding.UTF8.GetBytes( message ), context.RequestAborted );
-				await response.Body.FlushAsync( context.RequestAborted );
+				await response.Body.WriteAsync( Encoding.UTF8.GetBytes( message ), end );
+				await response.Body.FlushAsync( end );
 			}
 		}
-		catch( OperationCanceledException ) { /* the client went away */ }
+		catch( OperationCanceledException ) { /* the client went away, or the server is stopping */ }
 		catch( System.Threading.Channels.ChannelClosedException ) { /* stopped */ }
 		return Results.Empty;
 	}

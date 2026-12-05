@@ -66,6 +66,8 @@ try {
   const ann = await player('Ann');
   await ann.goto(URL, { waitUntil: 'domcontentloaded' });
   await ann.waitForSelector('form');
+  await clickButton(ann, 'Multi-player');
+  await ann.waitForFunction(() => document.body.innerText.includes('Play with others'), { polling: 250 });
   await typeInto(ann, 'Your name', 'Ann');
   await clickButton(ann, 'Make a table');
   await ann.waitForFunction(() => location.hash.startsWith('#/table/'));
@@ -80,7 +82,9 @@ try {
   await setSelect(ann, 'Spirit', 'River Surges in Sunlight');
   await waitFor(bo, 'the spirit list', () => [...document.querySelectorAll('select')].some(s => s.textContent.includes('Random')));
   await setSelect(bo, 'Spirit', LIGHTNING);
-  await waitFor(ann, 'Bo spirit', () => [...document.querySelectorAll('.seats li')].some(li => li.textContent.includes('Lightning')));
+  await waitFor(ann, 'Bo spirit', () => [...document.querySelectorAll('.seats li')].some(li => li.querySelector('img.seat-spirit')?.alt.includes('Lightning')));
+  await setSelect(ann, 'Board', 'A');
+  await setSelect(bo, 'Board', 'B');
   await waitFor(ann, 'the Start button', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
   await clickButton(ann, 'Start the game');
   await Promise.all([ann, bo].map(p => waitFor(p, 'the game', () => document.body.innerText.includes('Step:'))));

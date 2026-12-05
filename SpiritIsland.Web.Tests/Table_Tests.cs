@@ -26,6 +26,8 @@ public class Table_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		var bo = ( await ( await _http.PostAsJsonAsync( $"/api/lobbies/{id}/join", new JoinLobbyRequest( "Bo" ) ) ).Content.ReadFromJsonAsync<JoinedView>() )!;
 		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", created.Token, new ChooseSpiritRequest( firstSpirit ) ) );
 		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/spirit", bo.Token, new ChooseSpiritRequest( VitalStrength.Name ) ) );
+		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/board", created.Token, new ChooseBoardRequest( "A" ) ) );
+		await _http.SendAsync( Request( HttpMethod.Put, $"/api/lobbies/{id}/board", bo.Token, new ChooseBoardRequest( "B" ) ) );
 		( await _http.SendAsync( Request( HttpMethod.Post, $"/api/lobbies/{id}/start", created.Token ) ) ).StatusCode.ShouldBe( HttpStatusCode.OK );
 		return (id, [created.Token, bo.Token]);
 	}

@@ -183,6 +183,22 @@ public sealed class MultiGameHost_Tests( Xunit.Abstractions.ITestOutputHelper ou
 	}
 
 	[Fact]
+	public async Task ATableCanBeRead_WhileItIsBeingSaved() {
+		// (readers that do not hold the game's lock, such as the check of a seat's token, meet saves in progress)
+		var files = new MultiGameFiles( Path.Combine( _dir, "a" ) );
+		MultiGameHost host = new( files );
+		MultiGameRecord record = await host.CreateAsync( TwoSpirits( 1 ), ["Ann", "Bo"] );
+		using var stop = new CancellationTokenSource( TimeSpan.FromSeconds( 3 ) );
+
+		Task writing = Task.Run( () => { while( !stop.IsCancellationRequested ) files.Write( record ); } );
+		Task[] reading = [.. Enumerable.Range( 0, 4 ).Select( _ => Task.Run( () => {
+			while( !stop.IsCancellationRequested ) files.Read( record.Id ).ShouldNotBeNull();
+		} ) )];
+
+		await Task.WhenAll( [writing, .. reading] ); // no read or write fails
+	}
+
+	[Fact]
 	public async Task ALateGameCall_LoadsRunsAndSavesInWellUnderASecond() {
 		MultiGameHost host = NewHost( "a" );
 		string id = ( await host.CreateAsync( TwoSpirits( 2 ), ["Ann", "Bo"] ) ).Id;

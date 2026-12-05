@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'preact/hooks';
-import { changeLobbySettings, chooseLobbySpirit, getLobby, getSetupOptions, joinLobby, leaveLobby, startLobby } from './api/client';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { changeLobbySettings, chooseLobbyBoard, chooseLobbySpirit, removeLobbyPlayer, getLobby, getSetupOptions, joinLobby, leaveLobby, startLobby } from './api/client';
 import type { Loaded } from './api/client';
 import type { LobbyView, SetupOptions } from './api/model';
 import { watchChanges } from './api/events';
+import { badgeUrl } from './images';
 import { TablePlay } from './TablePlay';
 import { claimSeat } from './api/client';
-import { forgetSeat, hideSeatToken, holdSeat, leaveTableScreen, parseTableHash, playNoSeatInThisTab, playSeatInThisTab, SEAT_CHANGED, seatAt, seatLink, seatsAt, tableLink } from './tables';
+import { forgetSeat, hideSeatToken, holdSeat, leaveTableScreen, moveSeat, parseTableHash, playSeatInThisTab, SEAT_CHANGED, seatAt, seatLink, seatsAt, tableLink } from './tables';
 
 const SAFETY_POLL_MS = 30000; // the stream says when something changed; this only repairs a change that was somehow missed
 const RANDOM = 'Random';
-const DEFAULT_BOARDS = ['A', 'B', 'C', 'D']; // seat n gets the nth board unless the creator chooses
 
 /**
  * A table before its game starts: who has joined, which spirits are picked, and (for the creator) the settings and Start. Anybody with the link
@@ -21,14 +21,37 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState<number | null>(null); // the free seat line whose invite button was pressed
+  const [seatLinkCopied, setSeatLinkCopied] = useState(false);
+  const latestRefresh = useRef(0); // refreshes overlap: only the one started last says what the screen shows
+  const leaving = useRef(false); // this player is leaving: losing the seat is then no news to them
+  const [removed, setRemoved] = useState(false); // the creator took this tab's player off the table
+  const [boardTaken, setBoardTaken] = useState<{ message: string; free: string[] } | null>(null); // another seat got the board this player asked for
   const [, setSeatChanged] = useState(0); // re-read the held seat after joining or leaving
   const held = seatAt(tableId); // the seat this tab plays
   const allHeld = seatsAt(tableId); // every seat this browser holds here (one per tab, when a person plays several spirits)
 
   const refresh = async () => {
-    const r = await getLobby(tableId, seatAt(tableId)?.token ?? null);
-    if (r.ok) { setLobby(r.value); setError(null); } else setError(r.message);
+    const turn = ++latestRefresh.current;
+    const token = seatAt(tableId)?.token ?? null;
+    const r = await getLobby(tableId, token);
+    if (turn !== latestRefresh.current) return;
+    if (!r.ok) { setError(r.message); return; }
+    // Before the game starts the creator can remove a player, or make the table smaller (which moves players to lower numbers): keep the
+    // seats this browser holds in step with what the server says about each of their tokens.
+    if (!r.value.started && !leaving.current) {
+      for (const h of seatsAt(tableId)) {
+        const seen = h.token === token ? r : await getLobby(tableId, h.token);
+        if (!seen.ok) continue;
+        if (seen.value.yourSeat === null || seen.value.yourSeat === undefined) {
+          if (h.token === token) setRemoved(true);
+          forgetSeat(tableId, h.token);
+        } else moveSeat(tableId, h.token, seen.value.yourSeat);
+      }
+    }
+    if (turn !== latestRefresh.current) return; // a newer refresh started meanwhile (this tab joined, say): its answer is the one to show
+    setLobby(r.value);
+    setError(null);
   };
   useEffect(() => {
     // A seat link (#/table/<id>/seat/<token>) gives this browser the seat: keep its token, then show the plain address.
@@ -92,7 +115,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
       <p class="muted">Each tab plays one seat, so one person can play several spirits in several tabs.{lobby && !lobby.started && lobby.seats.some(x => !x.claimed) ? ' Or take a free seat below.' : ''}</p>
       <ul class="options">
         {allHeld.map(s => (
-          <li key={s.seat}><button type="button" onClick={() => playSeatInThisTab(tableId, s.seat)}>
+          <li key={s.seat}><button type="button" onClick={() => playSeatInThisTab(tableId, s.token)}>
             {s.name}{lobby?.seats[s.seat]?.spirit ? ` - ${lobby.seats[s.seat]!.spirit}` : ''} <span class="muted">(seat {s.seat + 1})</span>
           </button></li>
         ))}
@@ -100,6 +123,17 @@ export function TableScreen({ tableId }: { tableId: string }) {
     </section>
   ) : null;
   if (chooser && lobby?.started) return <main class="lobby"><h1>Table <span class="muted">{tableId}</span></h1>{chooser}<button type="button" onClick={leaveTableScreen}>Back to the start</button></main>;
+
+  // The board can be taken between looking and choosing: the server then refuses, and the player picks again from what is free.
+  const chooseBoard = async (board: string | null) => {
+    if (!held) return;
+    setBusy(true);
+    const r = await chooseLobbyBoard(tableId, held.token, board);
+    setBusy(false);
+    setBoardTaken(!r.ok && r.freeBoards ? { message: r.message, free: r.freeBoards } : null);
+    setError(!r.ok && !r.freeBoards ? r.message : null);
+    void refresh();
+  };
 
   if (!lobby) return <main class="lobby"><p class={error ? 'error' : 'muted'}>{error ?? 'Loading the table...'}</p><button type="button" onClick={leaveTableScreen}>Back</button></main>;
 
@@ -110,10 +144,21 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const settings = lobby.settings;
   const levels = settings.adversary ? options?.adversaries[settings.adversary] ?? [] : [];
   const myChoice = mine === null ? undefined : lobby.seats[mine]?.spirit;
+  const myBoardChoice = mine === null ? undefined : lobby.seats[mine]?.board;
+  const takenBoards = new Set(lobby.seats.filter((_, i) => i !== mine).map(s => s.board).filter((x): x is string => !!x && x !== RANDOM));
 
-  const copyLink = async () => {
-    try { await navigator.clipboard.writeText(tableLink(tableId)); setCopied(true); setTimeout(() => setCopied(false), 2000); }
-    catch { window.prompt('Copy this link:', tableLink(tableId)); }
+  // The table's own link: whoever opens it can take a free seat. Offered on each free seat's line.
+  const copyInvite = async (line: number) => {
+    const link = tableLink(tableId);
+    try { await navigator.clipboard.writeText(link); setInviteCopied(line); setTimeout(() => setInviteCopied(null), 2000); }
+    catch { window.prompt('Copy this link:', link); }
+  };
+  // A link that gives whoever opens it this seat: how a player carries on, on a phone say.
+  const copySeatLink = async () => {
+    if (!held) return;
+    const link = seatLink(tableId, held.token);
+    try { await navigator.clipboard.writeText(link); setSeatLinkCopied(true); setTimeout(() => setSeatLinkCopied(false), 2000); }
+    catch { window.prompt('Copy this link:', link); }
   };
   const change = (patch: Partial<typeof settings>) => {
     if (held) void act(() => changeLobbySettings(tableId, held.token, { ...settings, ...patch }));
@@ -124,35 +169,106 @@ export function TableScreen({ tableId }: { tableId: string }) {
       <h1>Table <span class="muted">{tableId}</span></h1>
       {error && <p class="error" role="alert">{error}</p>}
 
-      <section class="panel">
-        <h2>Invite</h2>
-        <p class="muted">Anybody with this link can take a free seat.</p>
-        <p><input type="text" readOnly value={tableLink(tableId)} onFocus={e => e.currentTarget.select()} style="width:100%" /></p>
-        <button type="button" onClick={() => void copyLink()}>{copied ? 'Copied' : 'Copy link'}</button>
-      </section>
-
-      {held && (
-        <section class="panel">
-          <h2>Your seat on another device</h2>
-          <p class="muted">Open this link on the other device to play your seat there. Anyone who has it can play your seat, so keep it private.</p>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(seatLink(tableId, held.token)).then(() => setCopied(true), () => window.prompt('Copy this link:', seatLink(tableId, held.token)))}>Copy my seat link</button>
-        </section>
-      )}
+      {removed && mine === null && <p class="error" role="alert">The creator removed you from this table.</p>}
 
       {chooser}
 
-      <section class="panel">
-        <h2>Seats ({lobby.seats.length})</h2>
+      {/* the settings (the creator's to change) and the seats */}
+      <section class="panel settings">
+        <h2>Settings</h2>
+        {/* everybody but the creator sees what the game will be, with nothing to change */}
+        {!(isCreator && !lobby.started) && (
+          <dl class="settings-shown">
+            <dt>Adversary</dt>
+            <dd>{settings.adversary ? `${settings.adversary}, level ${settings.adversaryLevel ?? 0}` : '(none)'}</dd>
+            <dt>Command the Beasts</dt>
+            <dd>{settings.commandTheBeasts ? 'Yes' : 'No'}</dd>
+            <dt>Seed</dt>
+            <dd>{settings.seed ?? 'random'}</dd>
+          </dl>
+        )}
+        {isCreator && !lobby.started && (
+          <>
+            <label>Adversary
+              <select value={settings.adversary ?? ''} disabled={busy} onChange={e => change({ adversary: e.currentTarget.value || null, adversaryLevel: 0 })}>
+                <option value="">(none)</option>
+                {Object.keys(options?.adversaries ?? {}).map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </label>
+            {settings.adversary && (
+              <label>Level
+                <select value={settings.adversaryLevel ?? 0} disabled={busy} onChange={e => change({ adversaryLevel: Number(e.currentTarget.value) })}>
+                  {levels.map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </label>
+            )}
+            <label>Command the Beasts
+              <input type="checkbox" checked={settings.commandTheBeasts ?? false} disabled={busy}
+                onChange={e => change({ commandTheBeasts: e.currentTarget.checked })} />
+            </label>
+            <label>Seed
+              <input type="number" value={settings.seed ?? ''} placeholder="random if empty" disabled={busy}
+                onChange={e => { const v = e.currentTarget.value.trim(); change({ seed: v === '' || !Number.isInteger(Number(v)) ? null : Number(v) }); }} />
+            </label>
+          </>
+        )}
+        <div class="players-head">
+          <h2>Players</h2>
+          {isCreator && !lobby.started && (
+            <select aria-label="# of Players" title="Number of players" value={settings.seats} disabled={busy} onChange={e => change({ seats: Number(e.currentTarget.value) })}>
+              {[2, 3, 4].map(n => {
+                const tooFew = n < lobby.seats.filter(s => s.claimed).length; // there are more players than that: one has to go first
+                return <option key={n} value={n} disabled={tooFew}>{n}{tooFew ? ' (too few for the players here)' : ''}</option>;
+              })}
+            </select>
+          )}
+        </div>
+        {/* A square for each seat. Where there is something to do with a seat, the whole square is the button for it. */}
         <ol class="seats">
-          {lobby.seats.map((s, i) => (
-            <li key={i}>
-              {s.claimed ? <b>{s.name}</b> : <span class="muted">(free)</span>}
-              {i === mine && ' (you)'}{i !== mine && allHeld.some(h => h.seat === i) && ' (yours, in another tab)'}{i === 0 && ' - creator'}
-              {s.spirit && <span> - {s.spirit}</span>}
-              {s.claimed && !s.spirit && <span class="muted"> - no spirit yet</span>}
-            </li>
-          ))}
+          {lobby.seats.map((s, i) => {
+            const action = i === mine && held
+              ? { kind: 'seat-link', label: seatLinkCopied ? 'Link copied' : 'Play on another device', icon: seatLinkCopied ? <CheckIcon /> : <DeviceIcon />, run: () => void copySeatLink(),
+                  help: 'Play on another device: copies a link that opens your seat on a phone or another computer. Keep it private: anyone who has it can play your seat.' }
+              : !s.claimed && mine !== null && !lobby.started
+              ? { kind: 'seat-link', label: 'Invite a player', icon: null, run: () => void copyInvite(i), help: "Copies this table's link. Whoever opens it can take a free seat." }
+              : s.claimed && isCreator && i !== 0 && !lobby.started && held
+              ? { kind: 'seat-remove', label: `Remove ${s.name}`, icon: <CrossIcon />, help: `Remove ${s.name} from the table`,
+                  run: () => { if (window.confirm(`Remove ${s.name} from the table?`)) void act(() => removeLobbyPlayer(tableId, held.token, i)); } }
+              : null;
+            const content = (
+              <>
+                {s.claimed && (s.spirit && s.spirit !== RANDOM
+                  ? <img class="seat-spirit" src={badgeUrl(s.spirit)} alt={s.spirit} draggable={false} />
+                  : <span class="seat-spirit none" role="img" aria-label={s.spirit ? 'Random spirit' : 'no spirit yet'}>{s.spirit ? '?' : ''}</span>)}
+                <span class="seat-name">
+                  {s.claimed ? <b>{s.name}</b> : <span class="muted">(free)</span>}
+                  {i === mine && <span class="seat-mine" role="img" aria-label="your seat">*</span>}
+                </span>
+                {!s.claimed && action && <span class="seat-invite">{inviteCopied === i ? 'Link copied' : 'Invite a player'}</span>}
+                {action?.icon && <span class="seat-icon">{action.icon}</span>}
+                {/* a random board is not worth saying: only a chosen one is shown */}
+                <span class="seat-board">{s.board && s.board !== RANDOM ? `Board ${s.board}` : ''}</span>
+              </>
+            );
+            return (
+              <li key={i}>
+                {action
+                  ? <button type="button" class={`seat ${action.kind}`} disabled={busy} aria-label={action.label} title={action.help} onClick={action.run}>{content}</button>
+                  : <div class="seat">{content}</div>}
+              </li>
+            );
+          })}
         </ol>
+        {isCreator && !lobby.started && (
+          <>
+            {/* not yet a button until the game can start: a greyed-out one reads as neither a button nor a message */}
+            <div class="start">
+              {lobby.ready
+                ? <button type="button" disabled={busy} onClick={() => held && void act(() => startLobby(tableId, held.token))}>Start the game</button>
+                : <p class="muted" role="status">Waiting on Players</p>}
+            </div>
+          </>
+        )}
       </section>
 
       {mine === null && !lobby.started && free && (
@@ -168,13 +284,10 @@ export function TableScreen({ tableId }: { tableId: string }) {
         </form>
       )}
       {mine === null && !lobby.started && !free && <p class="muted">The table is full.</p>}
-      {mine !== null && !lobby.started && (free || 1 < allHeld.length) && (
-        <p class="muted">Playing more than one spirit? Open this table in another tab, or <button type="button" onClick={() => playNoSeatInThisTab(tableId)}>use this tab for another seat</button>.</p>
-      )}
 
       {mine !== null && !lobby.started && held && (
         <section class="panel">
-          <h2>Your spirit</h2>
+          <h2>Your spirit and board</h2>
           <label>Spirit
             <select value={myChoice ?? ''} disabled={busy}
               onChange={e => void act(() => chooseLobbySpirit(tableId, held.token, e.currentTarget.value || null))}>
@@ -187,61 +300,39 @@ export function TableScreen({ tableId }: { tableId: string }) {
             </select>
           </label>
           {myChoice && options?.aspects[myChoice] && (
-            <label>Aspect
-              <select value={lobby.seats[mine]?.aspect ?? ''} disabled={busy}
-                onChange={e => void act(() => chooseLobbySpirit(tableId, held.token, myChoice, e.currentTarget.value || null))}>
-                <option value="">(none)</option>
-                {options.aspects[myChoice]?.map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
-            </label>
+            <div class="aspects" role="group" aria-label="Aspects">
+              {options.aspects[myChoice]!.map(a => {
+                const chosen = lobby.seats[mine]?.aspects ?? [];
+                const clash = chosen.find(c => options.aspectConflicts[myChoice]?.[a]?.includes(c)); // both replace the same thing
+                return (
+                  <label key={a} title={clash ? `Cannot be taken with ${clash}` : undefined}>
+                    <input type="checkbox" checked={chosen.includes(a)} disabled={busy || !!clash}
+                      onChange={e => void act(() => chooseLobbySpirit(tableId, held.token, myChoice, e.currentTarget.checked ? [...chosen, a] : chosen.filter(c => c !== a)))} />
+                    {a}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          <label>Board
+            <select value={myBoardChoice ?? RANDOM} disabled={busy} onChange={e => void chooseBoard(e.currentTarget.value)}>
+              <option value={RANDOM}>Random</option>
+              {(options?.boards ?? []).map(board => <option key={board} value={board} disabled={takenBoards.has(board)}>{board}{takenBoards.has(board) ? ' (taken)' : ''}</option>)}
+            </select>
+          </label>
+          {boardTaken && (
+            <div class="board-taken" role="alert">
+              <p class="error">{boardTaken.message}</p>
+              <ul class="options">
+                {boardTaken.free.map(board => <li key={board}><button type="button" disabled={busy} onClick={() => void chooseBoard(board)}>Board {board}</button></li>)}
+              </ul>
+            </div>
           )}
           {!isCreator && <button type="button" disabled={busy}
-            onClick={() => void act(() => leaveLobby(tableId, held.token), () => { forgetSeat(tableId, held.token); leaveTableScreen(); })}>Leave the table</button>}
+            onClick={() => { leaving.current = true; void act(() => leaveLobby(tableId, held.token), () => { forgetSeat(tableId, held.token); leaveTableScreen(); }).finally(() => { leaving.current = false; }); }}>Leave the table</button>}
         </section>
       )}
 
-      {isCreator && !lobby.started && (
-        <section class="panel">
-          <h2>Settings</h2>
-          <label>Players
-            <select value={settings.seats} disabled={busy} onChange={e => change({ seats: Number(e.currentTarget.value) })}>
-              {[2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label>Adversary
-            <select value={settings.adversary ?? ''} disabled={busy} onChange={e => change({ adversary: e.currentTarget.value || null, adversaryLevel: 0 })}>
-              <option value="">(none)</option>
-              {Object.keys(options?.adversaries ?? {}).map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </label>
-          {settings.adversary && (
-            <label>Level
-              <select value={settings.adversaryLevel ?? 0} disabled={busy} onChange={e => change({ adversaryLevel: Number(e.currentTarget.value) })}>
-                {levels.map(l => <option key={l} value={l}>{l}</option>)}
-              </select>
-            </label>
-          )}
-          <label>Seed (blank for a random game)
-            <input type="number" value={settings.seed ?? ''} disabled={busy}
-              onChange={e => { const v = e.currentTarget.value.trim(); change({ seed: v === '' || !Number.isInteger(Number(v)) ? null : Number(v) }); }} />
-          </label>
-          <label class="check"><input type="checkbox" checked={settings.commandTheBeasts ?? false} disabled={busy}
-            onChange={e => change({ commandTheBeasts: e.currentTarget.checked })} /> Command the Beasts</label>
-          <label class="check"><input type="checkbox" checked={settings.randomBoards ?? false} disabled={busy}
-            onChange={e => change({ randomBoards: e.currentTarget.checked })} /> Random boards (drawn when the game starts)</label>
-          {!settings.randomBoards && lobby.seats.map((s, i) => (
-            <label key={i}>Board for {s.claimed ? s.name : `seat ${i + 1}`}
-              <select value={settings.boards?.[i] ?? DEFAULT_BOARDS[i]} disabled={busy}
-                onChange={e => change({ boards: lobby.seats.map((_, k) => k === i ? e.currentTarget.value : settings.boards?.[k] ?? DEFAULT_BOARDS[k] ?? '') })}>
-                {(options?.boards ?? []).map(board => <option key={board} value={board}>{board}</option>)}
-              </select>
-            </label>
-          ))}
-          <button type="button" disabled={busy || !lobby.ready} onClick={() => held && void act(() => startLobby(tableId, held.token))}>
-            {lobby.ready ? 'Start the game' : 'Waiting for every seat to have a player and a spirit'}
-          </button>
-        </section>
-      )}
       {!isCreator && mine !== null && !lobby.started && <p class="muted">The creator starts the game when everybody has a spirit.</p>}
 
       {lobby.started && (
@@ -255,3 +346,9 @@ export function TableScreen({ tableId }: { tableId: string }) {
     </main>
   );
 }
+
+const iconProps = { viewBox: '0 0 24 24', width: 15, height: 15, 'aria-hidden': true, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
+/** A phone: "play on another device". */
+const DeviceIcon = () => <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>;
+const CheckIcon = () => <svg {...iconProps}><path d="M4 12.5l5 5L20 6.5" /></svg>;
+const CrossIcon = () => <svg {...iconProps}><path d="M6 6l12 12M18 6L6 18" /></svg>;

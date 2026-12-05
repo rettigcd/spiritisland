@@ -3,13 +3,12 @@
 /// <summary> What the creator of a multiplayer game chooses for the whole table. </summary>
 /// <param name="Seats">How many players (and so spirits and boards).</param>
 /// <param name="Seed">Null picks a random one when the game starts.</param>
-/// <param name="Boards">The board of each seat, in seat order (their places on the island follow from how many there are); null gives A, B, C, D by seat.</param>
-/// <param name="RandomBoards">The boards are drawn when the game starts (and <paramref name="Boards"/> is not used).</param>
-public sealed record LobbySettings( int Seats = 2, string? Adversary = null, int AdversaryLevel = 0, int? Seed = null, bool CommandTheBeasts = false, string[]? Boards = null, bool RandomBoards = false );
+public sealed record LobbySettings( int Seats = 2, string? Adversary = null, int AdversaryLevel = 0, int? Seed = null, bool CommandTheBeasts = true );
 
 /// <summary> One place at the table. It is free until a player claims it, which gives the player its secret token. </summary>
 /// <param name="Spirit">A spirit's name, <see cref="Lobby.RandomSpirit"/>, or null when not chosen yet.</param>
-public sealed record LobbySeat( string? Token = null, string? Name = null, string? Spirit = null, string? Aspect = null ) {
+/// <param name="Board">A board's name or <see cref="Lobby.RandomBoard"/>; null is the same as Random, which every seat starts with. No two seats hold the same named board.</param>
+public sealed record LobbySeat( string? Token = null, string? Name = null, string? Spirit = null, string[]? Aspects = null, string? Board = null ) {
 	public bool Claimed => Token is not null;
 }
 
@@ -23,23 +22,34 @@ public static class Lobby {
 	public const string RandomSpirit = "Random";
 	public const int MinSeats = 2;
 	public const int MaxSeats = 4;
-	/// <summary> Boards in the order the seats get them: seat 0 gets A, and so on. </summary>
-	public static readonly string[] BoardsBySeat = ["A", "B", "C", "D"];
+	public const string RandomBoard = "Random";
 }
 
 // What a client sees of a lobby: never anybody's token.
-public sealed record LobbySeatView( bool Claimed, string? Name, string? Spirit, string? Aspect );
+public sealed record LobbySeatView( bool Claimed, string? Name, string? Spirit, string[] Aspects, string? Board );
 public sealed record LobbyView( string Id, LobbySettings Settings, LobbySeatView[] Seats, bool Started, int? YourSeat, bool Ready );
 
 public sealed record CreateLobbyRequest( string Name, LobbySettings? Settings = null );
 public sealed record CreatedLobbyView( LobbyView Lobby, string Token );
 public sealed record JoinLobbyRequest( string Name );
 public sealed record JoinedView( int Seat, string Token );
-public sealed record ChooseSpiritRequest( string? Spirit, string? Aspect = null );
+public sealed record ChooseSpiritRequest( string? Spirit, string[]? Aspects = null );
 public sealed record StartedView( string GameId );
+public sealed record ChooseBoardRequest( string? Board );
+
+/// <param name="Seat">The number of the seat whose player is to go.</param>
+public sealed record RemovePlayerRequest( int Seat );
+
+/// <summary> The board asked for was taken by another seat first. </summary>
+/// <param name="FreeBoards">The boards nobody holds now (and the player's own, if they have one): choose again from these.</param>
+public sealed record BoardTakenView( string Error, string[] FreeBoards );
 
 public enum LobbyFailure { NotFound, Forbidden, Conflict, Invalid }
 
-public sealed class LobbyException( LobbyFailure failure, string message ) : Exception( message ) {
+public class LobbyException( LobbyFailure failure, string message ) : Exception( message ) {
 	public LobbyFailure Failure { get; } = failure;
+}
+
+public sealed class BoardTakenException( string board, string[] freeBoards ) : LobbyException( LobbyFailure.Conflict, $"Board {board} has just been taken. Choose another." ) {
+	public string[] FreeBoards { get; } = freeBoards;
 }

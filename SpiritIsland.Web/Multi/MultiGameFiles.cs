@@ -16,24 +16,12 @@ public sealed class MultiGameFiles( string directory ) : IMultiGameFiles {
 
 	public MultiGameRecord? Read( string id ) {
 		if( !IsValidId( id ) ) return null;
-		string path = PathOf( id );
-		return File.Exists( path ) ? MultiGameRecord.FromJson( JsonNode.Parse( File.ReadAllText( path ) )!.AsObject() ) : null;
+		return SharedFile.ReadAllTextOrNull( PathOf( id ) ) is string text ? MultiGameRecord.FromJson( JsonNode.Parse( text )!.AsObject() ) : null;
 	}
 
 	public void Write( MultiGameRecord record ) {
 		Directory.CreateDirectory( directory );
-		string path = PathOf( record.Id );
-		string temp = path + ".tmp"; // a crash mid-write leaves the previous save intact
-		File.WriteAllText( temp, record.ToJson().ToJsonString() );
-		// On Windows a virus scanner or indexer can briefly hold the file just written, so the replace is denied. Retry.
-		for( int attempt = 1; ; ++attempt ) {
-			try {
-				File.Move( temp, path, overwrite: true );
-				return;
-			} catch( Exception ex ) when( ex is UnauthorizedAccessException or IOException && attempt < 5 ) {
-				Thread.Sleep( 20 * attempt );
-			}
-		}
+		SharedFile.Replace( PathOf( record.Id ), record.ToJson().ToJsonString() );
 	}
 
 	// ids become file names
