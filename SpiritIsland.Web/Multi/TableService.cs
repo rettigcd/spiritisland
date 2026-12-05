@@ -159,7 +159,7 @@ public sealed class TableService( MultiGameHost host, SeatPresence presence ) {
 	/// </summary>
 	static CommittedView[] SinceFromTheLog( MultiplayerGame game, MultiGameRecord record, int seat, int version, SubmitOutcome outcome )
 		=> outcome != SubmitOutcome.Rejected ? [] : [.. LogShown( game, record )
-			.Where( l => version < l.Version && l.Seat != seat )
+			.Where( l => version < l.Version && l.Seat != seat && l.Kind != "move" ) // (the board shows the moves: the notice is for what they meant)
 			.GroupBy( l => (l.Version, l.Seat) )
 			.Select( g => new CommittedView( g.Key.Version, g.Key.Seat, [.. g.Select( l => l.Text )] ) )];
 
@@ -169,7 +169,7 @@ public sealed class TableService( MultiGameHost host, SeatPresence presence ) {
 		return log[Math.Max( 0, log.Length - ShownLines )..];
 	}
 
-	const int ShownLines = 150;
+	const int ShownLines = 300;
 
 	static async Task<MenuView> MenuOfAsync( MultiplayerGame game, Spirit spirit, PendingMenu menu ) {
 		string[] actions = menu.Kind switch {

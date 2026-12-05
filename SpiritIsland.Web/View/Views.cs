@@ -12,8 +12,18 @@ namespace SpiritIsland.Web.View;
 public record OracleResponse( string GameId, int CheckpointVersion, string[] Picks, string StaticVersion, GameView View, DecisionView? Decision, ResultView? Result, LogLineView[] Log );
 
 /// <summary> One line of the game log. </summary>
-/// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad" or "other".</param>
-public record LogLineView( string Kind, string Text );
+/// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move" or "other".</param>
+/// <param name="Move">Set when the line is a piece moving, so a client can show it.</param>
+/// <param name="Invader">Set when the line is something the invaders did in one land.</param>
+public record LogLineView( string Kind, string Text, LogMoveView? Move = null, LogInvaderView? Invader = null );
+
+/// <param name="Image">The piece's picture, as in <see cref="TokenView.Image"/>.</param>
+/// <param name="From">The land it left; null when it did not come from the island (a presence track, say).</param>
+/// <param name="To">The land it arrived in; null when it did not go to one.</param>
+public record LogMoveView( string Image, string? From, string? To, int Count );
+
+/// <param name="Action">"explore", "build" or "ravage".</param>
+public record LogInvaderView( string Action, string Space );
 
 /// <summary>
 /// Everything a player may see of the game right now. Built by <see cref="GameViewBuilder"/>, which never reads what is

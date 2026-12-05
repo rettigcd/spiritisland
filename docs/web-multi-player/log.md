@@ -282,3 +282,37 @@ Guess to review: "earned" means the cards waiting face down, not cards already r
 Item 4. The pop-up for a power card (hover, long press or right-click) is now shaped like the printed card: cost and name on top, elements down the left, a Speed / Range / Target band, then the text; red frame for fast, blue for slow. As asked, no new place on the screen for cards.
 
 Guesses to review: there is no artwork (the web app has none), so that area is a plain tinted band; no Minor / Major / unique label (the server does not send the card's type); innate powers' pop-ups and the choice buttons' plain tooltips are unchanged.
+
+## 2026-12-05 16:05 (engine fix found while testing: All Things Weaken)
+
+A random-play test hit a crash: with the All Things Weaken blight card, blight going back onto the card was treated like blight added to a land, and the card is not a land. Fixed with a test in the solo engine tests (commit "Fix: All Things Weaken ..."). All engine tests pass.
+
+To review: by the project's rule engine fixes go to `main` and the web branch is rebased. The branch is already pushed and the author was away, so it was left as a commit of its own on `web-multi-player`; cherry-pick it to `main` when convenient.
+
+## 2026-12-05 16:05 (piece moves are back in the log)
+
+Item 5, first half. The log again shows pieces moving and being replaced (the engine files these as detail, which the web had filtered out). A move line also carries the piece, where from and where to; an explore, build or ravage line carries the land: the animations will use these. The log keeps 600 lines (was 300) and a table is sent the last 300 (was 150), since moves fill it faster. The "since you last looked" notice after a rejected action leaves moves out.
+
+Guesses to review: damage and other adjustments to a piece (HumanAdjustment) are still left out; pieces that are added or destroyed have no log line of their own (the engine writes none).
+
+## 2026-12-05 16:32 (moves and invader actions are animated)
+
+Item 5, second half. When the board changes, a piece that went from one land to another slides there, a piece that arrived is ringed, one that went away shrinks out, and a land the invaders explored (amber), built in (purple) or ravaged (red) flashes, one land after another. This covers other players' moves and the Invader phase. Which pieces moved comes from the log; a loss and a gain of the same piece in neighbouring lands is also read as a move (an action still being built logs nothing). Nothing is animated on first opening a game, with reduced motion asked for, or (apart from the invader flashes) when more than 40 things changed at once.
+
+Seen in a browser: arrivals, departures, explore and build flashes, and (by altering one server reply in a test browser) a slide. Not seen: a ravage flash, or a move made by a real power.
+
+Guesses to review: the timings (0.7s a move, 0.35s between invader lands) and colours; your own moves are animated too; destroyed pieces just shrink out, with nothing to say why.
+
+## 2026-12-05 16:50 (the move hint floats over the island)
+
+At the author's request the strip above the board is no longer a space of its own: the island uses it too. It shows nothing until there is a hint, which then has a half-transparent white background (with dark blue text in either theme).
+
+## 2026-12-05 16:53 (menu says Lobby)
+
+At the author's request the game menu's "Games" item is now "Lobby". The solo game has the same menu, so it says "Lobby" there too.
+
+## 2026-12-05 17:07 (builds, explores and invader actions one at a time)
+
+At the author's request: a built town or city grows out of an invader already in its land; an explorer comes from a town or city (in its land or a neighbouring one), otherwise from the neighbouring ocean; what the invaders do is shown one land's action after another, a piece staying off its land until it gets there. The game menu has "Animation speed: slow / normal / fast / off" (each click goes to the next; remembered by the browser). Normal is 0.9s an invader action and 0.7s a piece; slow doubles and fast halves them.
+
+Guesses to review: of several possible sources the first found is used, preferring a city to a town; the explorer's source is worked out by the client from the board, not told by the engine, so with special rules it may not be the real one; pieces still on their way cannot be clicked; the speed also governs players' moves.

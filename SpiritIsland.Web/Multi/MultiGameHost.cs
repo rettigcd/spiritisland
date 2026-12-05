@@ -91,7 +91,7 @@ public sealed class MultiGameHost( IMultiGameFiles files, ChangeHub? hub = null 
 	/// <summary> The lines a player is shown for what these commits logged (see <see cref="View.LogFilter"/>). </summary>
 	public static IEnumerable<TableLogLine> LogOf( IEnumerable<CommittedAction> commits )
 		=> commits.SelectMany( c => ( c.Action.Length == 0 ? [] : new[] { new TableLogLine( c.Version, c.Seat, "other", c.Action, c.Step ) } ) // (what the spirit chose to do, then what it caused)
-			.Concat( c.Entries.Select( View.LogFilter.From ).OfType<View.LogLineView>().Where( l => l.Text.Length > 0 ).Select( l => new TableLogLine( c.Version, c.Seat, l.Kind, l.Text, c.Step ) ) ) );
+			.Concat( c.Entries.Select( View.LogFilter.From ).OfType<View.LogLineView>().Where( l => l.Text.Length > 0 ).Select( l => new TableLogLine( c.Version, c.Seat, l.Kind, l.Text, c.Step, l.Move, l.Invader ) ) ) );
 
 	static string NewToken() => Convert.ToHexString( RandomNumberGenerator.GetBytes( 16 ) ).ToLowerInvariant();
 

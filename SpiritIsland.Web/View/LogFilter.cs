@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SpiritIsland.Log;
 
 namespace SpiritIsland.Web.View;
@@ -11,9 +12,27 @@ public static class LogFilter {
 	/// <summary> The line to show for an entry; null for one that is not shown. </summary>
 	public static LogLineView? From( ILogEntry entry ) {
 		if( entry is DecisionLogEntry or ExceptionEntry ) return null; // what you chose you already know; a failure is reported as an error
-		if( Log.LogLevel.Info < entry.Level ) return null; // the Debug detail (each token moved, ...) is on the board
-		return new LogLineView( KindOf( entry ), Clean( entry.Msg( Log.LogLevel.Info ) ) );
+		// Pieces moving and being replaced are Debug detail to the engine, but players want them. The rest of the Debug detail is on the board.
+		if( entry is TokenMovedArgs moved ) return moved.Count == 0 ? null : new LogLineView( "move", Clean( entry.Msg( Log.LogLevel.Info ) ), Move: MoveOf( moved ) );
+		if( entry is TokenReplacedArgs replaced ) return replaced.RemovedCount == 0 ? null : new LogLineView( "move", Clean( entry.Msg( Log.LogLevel.Info ) ) );
+		if( Log.LogLevel.Info < entry.Level ) return null;
+		string text = Clean( entry.Msg( Log.LogLevel.Info ) );
+		return new LogLineView( KindOf( entry ), text, Invader: InvaderOf( entry, text ) );
 	}
+
+	static LogMoveView MoveOf( TokenMovedArgs moved ) => new(
+		moved.Added is SpiritPresenceToken presence ? "Presence:" + presence.Self.SpiritName : moved.Added.Img.ToString(),
+		( moved.From as Space )?.SpaceSpec.Label, ( moved.To as Space )?.SpaceSpec.Label, moved.Count );
+
+	static LogInvaderView? InvaderOf( ILogEntry entry, string text ) => entry switch {
+		SpaceExplored explored => new( "explore", explored.Space.Label ),
+		RavageEntry { Exchange: [var first, ..] } => new( "ravage", first.Space.SpaceSpec.Label ),
+		// (a build is a plain message, "A3: Town"; "A3: build stopped by ..." is not one)
+		InvaderActionEntry when BuiltLine.Match( text ) is { Success: true } built => new( "build", built.Groups[1].Value ),
+		_ => null,
+	};
+
+	static readonly Regex BuiltLine = new( "^([A-Z][0-9]+): (Town|City)$" );
 
 	/// <summary> The engine writes for a console: some messages underline words on a second line of ^ marks. Drop those and the blank ends. </summary>
 	static string Clean( string text ) => string.Join( "\n", text.Split( ["\r\n", "\n"], StringSplitOptions.None )

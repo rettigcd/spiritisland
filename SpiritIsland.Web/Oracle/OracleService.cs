@@ -84,7 +84,7 @@ public sealed class OracleService( IGameFiles files ) {
 			Latest( [.. record.Log ?? [], .. state.LogPending] ) );
 
 	/// <summary> Only the most recent lines are kept and sent. </summary>
-	const int MaxLogLines = 300;
+	const int MaxLogLines = 600;
 	static LogLineView[] Latest( IEnumerable<LogLineView> lines ) => [.. lines.TakeLast( MaxLogLines )];
 
 	readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();

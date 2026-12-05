@@ -551,9 +551,22 @@ export interface components {
             yourSeat: null | number;
             ready: boolean;
         };
+        LogInvaderView: {
+            action: string;
+            space: string;
+        };
         LogLineView: {
             kind: string;
             text: string;
+            move?: null | components["schemas"]["LogMoveView"];
+            invader?: null | components["schemas"]["LogInvaderView"];
+        };
+        LogMoveView: {
+            image: string;
+            from: null | string;
+            to: null | string;
+            /** Format: int32 */
+            count: number;
         };
         MenuAct: {
             id: string;
@@ -776,6 +789,8 @@ export interface components {
             text: string;
             /** @default  */
             step: string;
+            move?: null | components["schemas"]["LogMoveView"];
+            invader?: null | components["schemas"]["LogInvaderView"];
         };
         TableSeatView: {
             name: string;

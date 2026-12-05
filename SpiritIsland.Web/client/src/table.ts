@@ -222,7 +222,7 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     decision,
     result: table.result,
     // a line that a spirit's own action caused says whose it is (the Invader phase's and the phase markers are nobody's)
-    log: table.log.map(l => ({ kind: l.kind, text: l.kind === 'other' && l.step !== 'Invaders' && table.seats[l.seat] ? `${table.seats[l.seat]?.name}: ${l.text}` : l.text })),
+    log: table.log.map(l => ({ kind: l.kind, move: l.move, invader: l.invader, text: l.kind === 'other' && l.step !== 'Invaders' && table.seats[l.seat] ? `${table.seats[l.seat]?.name}: ${l.text}` : l.text })),
   } : null;
 
   const state: GameState = {

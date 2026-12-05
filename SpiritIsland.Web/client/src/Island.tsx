@@ -1,15 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { GameView, OptionView, SpaceGeometry, StaticView, TokenView } from './api/model';
+import type { GameView, LogLineView, OptionView, SpaceGeometry, StaticView, TokenView } from './api/model';
 import { isPresence, PRESENCE_IMAGE, presenceHue, presenceImageUrl, STRIFE_IMAGE, tokenImageUrl } from './images';
 import { destinationsOf, tokenSource } from './moves';
 import type { SourceKey } from './moves';
 import { boardOptions, spacesOf, tokenKey } from './options';
 import { insetPolygon, turnPoint } from './geometry';
 import { usePanZoom } from './usePanZoom';
+import { arriving, EffectsLayer, useEffects } from './Effects';
 
 interface Props {
   staticView: StaticView;
   view: GameView;
+  /** The game's log: its new lines say what moved and what the invaders did. */
+  log: readonly LogLineView[];
   options: readonly OptionView[];
   /** The option the player is pointing at in the decision panel, so the island can show where it applies. */
   hovered: OptionView | null;
@@ -124,7 +127,7 @@ function savedTurns(): number {
   try { return Number(sessionStorage.getItem(TURNS_KEY)) % 4 || 0; } catch { return 0; }
 }
 
-export function Island({ staticView: unturned, view: unturnedView, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
+export function Island({ staticView: unturned, view: unturnedView, log, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
   const [turns, setTurns] = useState(savedTurns);
   const rotate = () => {
     const next = (turns + 1) % 4;
@@ -132,6 +135,9 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
     try { sessionStorage.setItem(TURNS_KEY, String(next)); } catch { /* a refresh shows the board unturned */ }
   };
   const { staticView, view } = turned(unturned, unturnedView, turns);
+  const effects = useEffects(unturnedView.spaces, log, unturned.spaces);
+  const middle = { x: unturned.worldBounds.x + unturned.worldBounds.width / 2, y: unturned.worldBounds.y + unturned.worldBounds.height / 2 };
+  const onTheWay = arriving(effects);
   const world = staticView.worldBounds;
   const tile = unturned.worldBounds.width / TILES_ACROSS; // the terrain pictures and board letters keep their size however the board is turned
   const fitted = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
@@ -276,7 +282,10 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
               {!selected && <title>{option ? `${space.id} (${space.terrain}) - choose` : `${space.id} (${space.terrain})`}</title>}
             </polygon>
             <text class="space-name" x={space.nameLocation.x} y={space.nameLocation.y} font-size={space.tokenSize * 0.45}>{space.id}</text>
-            {(tokensBySpace.get(space.id) ?? []).map(t => {
+            {(tokensBySpace.get(space.id) ?? []).map(all => {
+              const t = { ...all, count: all.count - (onTheWay.get(`${space.id}|${all.image}`) ?? 0) };
+              onTheWay.set(`${space.id}|${all.image}`, Math.max(0, -t.count)); // (what is left over belongs to another piece with this picture)
+              if (t.count <= 0) return null;
               const source = tokenSource(space.id, t.id);
               const chooses = byToken.get(tokenKey(space.id, t.id));
               const movable = !chooses && moves.has(source);
@@ -306,6 +315,7 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
       ))}
       {/* The land a drag would drop on right now, above the borders: a red wash and a thick red outline. */}
       {targetSpace && <polygon class="target-over" points={inside(targetSpace)} stroke-width={pixel * 3} pointer-events="none" />}
+      <EffectsLayer effects={effects} geometry={unturned.spaces} place={p => turnPoint(p, middle, turns)} />
       {arrow && <Arrow from={arrow.from} to={arrow.to} size={arrow.size} width={pixel * 4} />}
       {drag?.moved && (
         <g class="ghost">

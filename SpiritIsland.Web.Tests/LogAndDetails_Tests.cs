@@ -7,6 +7,18 @@ namespace SpiritIsland.Web.Tests;
 public class LogAndDetails_Tests {
 
 	[Fact]
+	public void ALogLine_KeepsItsMoveAndInvaderDetail_WhenSaved() {
+		var line = new SpiritIsland.Web.Multi.TableLogLine( 3, 1, "move", "Dahan moved: A1 => A2", "Fast", new LogMoveView( "Dahan", "A1", "A2", 2 ) );
+		SpiritIsland.Web.Multi.TableLogLine.FromJson( line.ToJson() ).ShouldBe( line );
+		var built = line with { Move = null, Invader = new LogInvaderView( "build", "A3" ) };
+		SpiritIsland.Web.Multi.TableLogLine.FromJson( built.ToJson() ).ShouldBe( built );
+		// a line saved before there was any detail
+		SpiritIsland.Web.Multi.TableLogLine.FromJson( System.Text.Json.Nodes.JsonNode.Parse( """[1,0,"other","x","Growth"]""" )! ).Move.ShouldBeNull();
+		LogFilter.From( new Log.InvaderActionEntry( "A3: Town" ) )!.Invader.ShouldBe( new LogInvaderView( "build", "A3" ) );
+		LogFilter.From( new Log.InvaderActionEntry( "A3: build stopped by Wilds" ) )!.Invader.ShouldBeNull();
+	}
+
+	[Fact]
 	public void RoundsAndPhases_AreShown_AsPhaseLines() {
 		LogFilter.From( new Log.Round( 2 ) ).ShouldBe( new LogLineView( "phase", "=== Round 2 ===" ) );
 		LogFilter.From( new Log.Phase( Phase.Slow ) )!.Kind.ShouldBe( "phase" );

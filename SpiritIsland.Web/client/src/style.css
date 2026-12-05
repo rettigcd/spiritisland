@@ -68,8 +68,12 @@ ul.saved button { width: 100%; }
 .resizer:hover, .resizer:focus-visible, .resizer.resizing { background: color-mix(in srgb, var(--accent) 45%, transparent); outline: none; }
 .island-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 120px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
 /* a fixed height, with the hint kept to one line inside it, so that picking something up never moves the island */
-.move-hint-bar { flex: none; height: 34px; overflow: hidden; display: flex; align-items: center; }
-.move-hint { margin: 0; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: .9em; color: var(--notice); }
+/* the hint floats over the top of the island: nothing there until it has something to say, then half-transparent white, so the island shows through */
+.move-hint-bar { position: absolute; top: 8px; left: 8px; right: 8px; height: 34px; overflow: hidden; display: flex; align-items: center; border-radius: 6px; pointer-events: none; }
+/* (the pointer goes through it, except on Cancel: a piece or a power can be dropped on the land underneath) */
+.move-hint-bar:has(.move-hint) { background: rgba(255, 255, 255, .5); }
+.move-hint button { pointer-events: auto; }
+.move-hint { margin: 0; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: .9em; color: #14498c; } /* dark in either theme: it is on white */
 .move-hint-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .move-hint button { flex: none; padding: 1px 8px; }
 
@@ -316,7 +320,7 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .aspects { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; }
 .aspects label { display: flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; }
 .aspects input { width: auto; margin: 0; }
-.island-wrap .rotate-board { position: absolute; top: 8px; left: 8px; display: flex; padding: 4px; }
+.island-wrap .rotate-board { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; padding: 4px; }
 .island-wrap .move-hint-bar { padding-left: 38px; } /* room for the rotate button */
 /* the round's phases: five equal sections; the current one has a line for each player */
 .phase-bar { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 4px 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }
@@ -349,3 +353,24 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .power-card-band dt { font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .power-card-band dd { margin: 0; font-size: .9em; line-height: 1.25; }
 .peek p.power-card-text { margin: 0; padding: 8px 10px; min-height: 30%; white-space: pre-line; }
+.log-lines li.log-move { color: color-mix(in srgb, #d08040 80%, var(--text)); font-size: .9em; }
+/* what has just happened, shown for a moment over the island */
+.fx { animation-fill-mode: both; transform-box: fill-box; transform-origin: center; }
+.fx-move { animation-name: fx-move; animation-timing-function: ease-in-out; }
+@keyframes fx-move { 0% { transform: translate(var(--fx-x), var(--fx-y)); } 100% { transform: translate(0, 0); } }
+/* an invader being built or explored grows out of where it came from */
+.fx-emerge { animation-name: fx-emerge; animation-timing-function: ease-in-out; }
+@keyframes fx-emerge { 0% { transform: translate(var(--fx-x), var(--fx-y)) scale(.2); opacity: 0; } 15% { opacity: 1; } 80% { transform: translate(0, 0) scale(1.25); } 100% { transform: translate(0, 0) scale(1); opacity: 1; } }
+.fx-arrive { animation-name: fx-arrive; }
+@keyframes fx-arrive { 0% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.fx-vanish { animation-name: fx-vanish; animation-timing-function: ease-in; }
+@keyframes fx-vanish { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.2) rotate(60deg); } }
+.fx-appear { fill: none; stroke: #1faa4a; animation-name: fx-appear; }
+@keyframes fx-appear { 0% { opacity: 0; transform: scale(2.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
+.fx-land { fill: #888; animation-name: fx-land; }
+.fx-land.fx-explore { fill: #f0a500; }
+.fx-land.fx-build { fill: #7a4fd0; }
+.fx-land.fx-ravage { fill: #d32020; }
+@keyframes fx-land { 0%, 100% { opacity: 0; } 15%, 80% { opacity: .45; } }
+.fx-count { fill: #fff; stroke: #000; paint-order: stroke; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .effects { display: none; } }

@@ -220,10 +220,14 @@ try {
   await bo.mouse.move(from.x - 15, from.y - 15, { steps: 4 });
   await sleep(200);
   const target = await bo.evaluate(() => {
-    const p = [...document.querySelectorAll('svg.island polygon.space')].find(x => x.classList.contains('destination') || x.classList.contains('choosable'));
-    if (!p) return null;
-    const r = p.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: p.parentElement?.getAttribute('data-space') };
+    // (a land of a neighbouring board can be mostly out of view: take one whose middle is really there to be dropped on)
+    for (const p of document.querySelectorAll('svg.island polygon.space')) {
+      if (!p.classList.contains('destination') && !p.classList.contains('choosable')) continue;
+      const r = p.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const id = p.parentElement?.getAttribute('data-space');
+      if (document.elementFromPoint(x, y)?.closest('[data-space]')?.getAttribute('data-space') === id) return { x, y, id };
+    }
+    return null;
   });
   await shot(bo, 'drag-power-during');
   if (!target) throw new Error('while the power card is held no land is marked as a place it can go');

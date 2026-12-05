@@ -346,6 +346,6 @@ public class Table_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 		first.Log.Select( l => l.Version ).ShouldBe( first.Log.Select( l => l.Version ).Order() ); // oldest first
 		first.Log.Select( l => l.Seat ).Distinct().Count().ShouldBeGreaterThan( 1 ); // both seats did things
 		first.Log.Select( l => ( l.Version, l.Text ) ).ShouldBe( second.Log.Select( l => ( l.Version, l.Text ) ) ); // the same log for everybody
-		first.Log.Select( l => l.Kind ).Distinct().ShouldBeSubsetOf( ["phase", "invaders", "fear-blight", "bad", "other"] );
+		first.Log.Select( l => l.Kind ).Distinct().ShouldBeSubsetOf( ["phase", "invaders", "fear-blight", "bad", "move", "other"] );
 	}
 }

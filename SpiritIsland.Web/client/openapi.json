@@ -1715,6 +1715,21 @@
           }
         }
       },
+      "LogInvaderView": {
+        "required": [
+          "action",
+          "space"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "space": {
+            "type": "string"
+          }
+        }
+      },
       "LogLineView": {
         "required": [
           "kind",
@@ -1727,6 +1742,56 @@
           },
           "text": {
             "type": "string"
+          },
+          "move": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogMoveView"
+              }
+            ]
+          },
+          "invader": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogInvaderView"
+              }
+            ]
+          }
+        }
+      },
+      "LogMoveView": {
+        "required": [
+          "image",
+          "from",
+          "to",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2675,6 +2740,26 @@
           "step": {
             "type": "string",
             "default": ""
+          },
+          "move": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogMoveView"
+              }
+            ]
+          },
+          "invader": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogInvaderView"
+              }
+            ]
           }
         }
       },

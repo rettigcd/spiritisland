@@ -214,6 +214,9 @@ try {
   await shot(ann, 'card-popup');
   await ann.mouse.move(5, 5);
 
+  // note every animation that gets drawn on Ann's board from here on
+  await ann.evaluate(() => { window.seenEffects = new Set(); new MutationObserver(() => document.querySelectorAll('.effects .fx').forEach(e => { window.seenEffects.add(e.getAttribute('class')); if (e.classList.contains('fx-land')) (window.landDelays ??= new Set()).add(Math.round(parseFloat(e.style.animationDelay))); })).observe(document.body, { childList: true, subtree: true }); });
+
   // each player turns their own view of the board
   const lands = page => page.evaluate(() => [...document.querySelectorAll('.island polygon.space')].map(p => p.getAttribute('points')).join(';'));
   const [annBefore, boBefore] = [await lands(ann), await lands(bo)];
@@ -274,6 +277,16 @@ try {
     if (!reached.has(step)) throw new Error(`the players never reached the ${step} step (saw: ${[...reached].join(', ')})`);
   // (the Invader phase runs by itself on the server, so it may pass before anyone looks: what matters is that the round went on past Fast)
   if (!['Invaders', 'Slow', 'TimePasses', 'a second round'].some(step => reached.has(step))) throw new Error(`the round never went past Fast (saw: ${[...reached].join(', ')})`);
+
+  // a round has been played, with its Invader phase: pieces and lands were animated
+  const seen = await ann.evaluate(() => [...window.seenEffects]);
+  console.log(`animations seen: ${seen.join(' | ')}`);
+  if (!seen.some(c => c.includes('fx-land'))) throw new Error('nothing the invaders did was animated');
+  const delays = await ann.evaluate(() => [...window.landDelays ?? []].sort((a, b) => a - b));
+  console.log(`invader actions start after (ms): ${delays.join(', ')}`);
+  if (!seen.some(c => c.includes('fx-emerge'))) throw new Error('no invader was shown coming out of anywhere');
+  if (delays.length < 2) throw new Error('the invader actions were not shown one after another');
+
 }
 catch (e) {
   failure = e.message;

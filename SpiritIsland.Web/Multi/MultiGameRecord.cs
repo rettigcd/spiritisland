@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
 using SpiritIsland.Multiplayer;
 
 namespace SpiritIsland.Web.Multi;
@@ -28,15 +29,19 @@ public sealed record SeatRecord( string Token, string Name, string? ClaimCode = 
 /// <summary> One line of the table's log: what a committed action logged, with the version it made and the seat that did it. </summary>
 /// <param name="Kind">For colouring: "phase", "invaders", "fear-blight", "bad" or "other" (see <see cref="View.LogFilter"/>).</param>
 /// <param name="Step">The step the game was in (an Invader-phase line is not the spirit's own, though seat 0 committed it).</param>
-public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "" ) {
-	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step );
-	public static TableLogLine FromJson( JsonNode json ) => new( json[0]!.GetValue<int>(), json[1]!.GetValue<int>(), json[2]!.GetValue<string>(), json[3]!.GetValue<string>(), json.AsArray().Count > 4 ? json[4]!.GetValue<string>() : "" );
+public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "", View.LogMoveView? Move = null, View.LogInvaderView? Invader = null ) {
+	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step, JsonSerializer.SerializeToNode( Move ), JsonSerializer.SerializeToNode( Invader ) );
+	public static TableLogLine FromJson( JsonNode json ) {
+		JsonArray a = json.AsArray(); // (lines saved by earlier versions are shorter)
+		return new( a[0]!.GetValue<int>(), a[1]!.GetValue<int>(), a[2]!.GetValue<string>(), a[3]!.GetValue<string>(), a.Count > 4 ? a[4]!.GetValue<string>() : "",
+			a.Count > 5 ? a[5]?.Deserialize<View.LogMoveView>() : null, a.Count > 6 ? a[6]?.Deserialize<View.LogInvaderView>() : null );
+	}
 }
 
 public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatRecord[] Seats, int Version, JsonObject Game, bool Over = false, TableLogLine[]? Log = null, string? OverOutcome = null, string? OverCause = null ) {
 
 	/// <summary> The most lines kept: the log is what a player scrolls back through, not a record of the game. </summary>
-	public const int MaxLogLines = 300;
+	public const int MaxLogLines = 600;
 
 
 	public JsonObject ToJson() {
