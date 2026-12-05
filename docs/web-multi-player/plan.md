@@ -14,7 +14,6 @@ Each step ends with tests passing and is committed on its own.
 
 - **Spectators**: a read-only view of a table with no hidden information, by its own link.
 - **Show on the board what other spirits changed** after a rejected action (today the other spirits' log lines are shown).
-- **Free pan and zoom** of the island, and **rotating the island** so the player's board is nearest.
 - **Bot seats** (a seat that picks at random, or the first option) so one person can test a three-seat game alone.
 - **Hidden information** needs its own tests; the solo `PlayerObservation` checklist covers the invader deck and fear cards, not other spirits.
 - **Mobile layout**, already open in the solo plan, matters more with several panels.

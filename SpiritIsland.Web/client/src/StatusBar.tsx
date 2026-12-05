@@ -12,7 +12,11 @@ export function StatusBar({ view, children }: { view: GameView; children?: Compo
     <header class="status">
       <span>Round {view.round}</span>
       <span>{view.phase}</span>
-      <span>Fear {fear.fearPool}/{fear.fearPoolMax} (terror {fear.terrorLevel})</span>
+      <span title="Fear in the pool, out of what earns the next fear card">Fear {fear.fearPool}/{fear.fearPoolMax}</span>
+      <span title="Fear cards earned and waiting to be revealed in the Invader phase">Earned {fear.earnedCardsPending}</span>
+      <span title={fear.terrorLevel < 3 ? `Fear cards still to earn before terror level ${fear.terrorLevel + 1}` : 'Fear cards still to earn for a fear victory'}>
+        Terror {fear.terrorLevel > 3 ? 'victory' : <>{fear.terrorLevel} ({fear.cardsToNextTerrorLevel} {fear.cardsToNextTerrorLevel === 1 ? 'card' : 'cards'} to {fear.terrorLevel < 3 ? fear.terrorLevel + 1 : 'victory'})</>}
+      </span>
       <span>Blight on card {blight.blightRemainingOnCard}{blight.cardFlipped && blight.card ? ` - ${blight.card}` : ''}</span>
       {slot('Ravage', invaders.ravage)}
       {slot('Build', invaders.build)}

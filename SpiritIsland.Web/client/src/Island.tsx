@@ -5,6 +5,7 @@ import { destinationsOf, tokenSource } from './moves';
 import type { SourceKey } from './moves';
 import { boardOptions, spacesOf, tokenKey } from './options';
 import { insetPolygon, turnPoint } from './geometry';
+import { usePanZoom } from './usePanZoom';
 
 interface Props {
   staticView: StaticView;
@@ -66,17 +67,18 @@ const TILES_ACROSS = 6; // how many times the picture repeats across the board's
  * outline that should be a few pixels thick is a few of these. (CSS's `vector-effect: non-scaling-stroke` would do this, but on
  * some GPUs it draws black boxes, so the widths are worked out here and set on the shapes.)
  */
-function useUnitsPerPixel(svg: { current: SVGSVGElement | null }, worldWidth: number): number {
+function useUnitsPerPixel(svg: { current: SVGSVGElement | null }, worldWidth: number, worldHeight: number): number {
   const [unit, setUnit] = useState(worldWidth / 800);
   useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
-    const measure = () => { if (el.clientWidth > 0) setUnit(worldWidth / el.clientWidth); };
+    // the whole of the part shown is fitted into the box, so the tighter direction sets the scale
+    const measure = () => { if (el.clientWidth > 0 && el.clientHeight > 0) setUnit(Math.max(worldWidth / el.clientWidth, worldHeight / el.clientHeight)); };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [worldWidth]);
+  }, [worldWidth, worldHeight]);
   return unit;
 }
 
@@ -132,11 +134,13 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
   const { staticView, view } = turned(unturned, unturnedView, turns);
   const world = staticView.worldBounds;
   const tile = unturned.worldBounds.width / TILES_ACROSS; // the terrain pictures and board letters keep their size however the board is turned
-  const { x, y, width, height } = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
+  const fitted = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
   const { bySpace, byToken } = boardOptions(options);
   const tokensBySpace = new Map(view.spaces.map(s => [s.id, s.tokens]));
   const svg = useRef<SVGSVGElement>(null);
-  const pixel = useUnitsPerPixel(svg, width);
+  const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${turns}`);
+  const { x, y, width, height } = panZoom.box;
+  const pixel = useUnitsPerPixel(svg, width, height);
   const boardLabels = staticView.setup.boards.length > 1 ? boardCentres(staticView) : [];
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null); // the land the pointer is over while a move is being made
@@ -179,6 +183,7 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
   const beginDrag = (e: PointerEvent, source: SourceKey, token: TokenView, space: SpaceGeometry) => {
     if (disabled) return;
     e.preventDefault();
+    e.stopPropagation(); // moving a token, not the board
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId); // keep hearing about the pointer when it leaves the token
     setDrag({ source, token, space, wasSelected: selected === source, startX: e.clientX, startY: e.clientY, moved: false, at: toSvg(e) });
     onSelect(source);
@@ -228,9 +233,12 @@ export function Island({ staticView: unturned, view: unturnedView, options, hove
         <path d="M20 3.5v5h-5" />
       </svg>
     </button>
+    {panZoom.changed && <button type="button" class="fit-board" onClick={panZoom.reset} title="Show the board as it was before moving or zooming it">Fit</button>}
     <svg
       ref={svg} class={['island', drag?.moved ? 'dragging' : ''].join(' ')} viewBox={`${x} ${y} ${width} ${height}`} role="img" aria-label="The island"
-      onPointerMove={dragTo} onPointerUp={endDrag} onPointerCancel={() => { setDrag(null); setOver(null); }}
+      onPointerDown={panZoom.onPointerDown} onClickCapture={panZoom.onClickCapture}
+      onPointerMove={e => { if (drag) dragTo(e); else panZoom.onPointerMove(e); }}
+      onPointerUp={e => { panZoom.onPointerUp(e); endDrag(e); }} onPointerCancel={e => { panZoom.onPointerCancel(e); setDrag(null); setOver(null); }}
     >
       <defs>
         {pictures && terrainPicture.map(([, name]) => (

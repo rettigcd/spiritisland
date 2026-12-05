@@ -66,6 +66,14 @@ public class GameView_Tests( GamesFactory factory ) : IClassFixture<GamesFactory
 		gs.Fear.Deck.Count.ShouldBeGreaterThan( 0 );
 
 		view.Fear.FacedownCardsRemaining.ShouldBe( gs.Fear.Deck.Count );
+		view.Fear.CardsToNextTerrorLevel.ShouldBe( 3 ); // 9 cards, 3 a level, none earned yet
+		// each card earned brings the next level one closer, and the third reaches it
+		ActionScope.Initialize( gs.RootScope );
+		foreach( (int level, int left) in new[] { (1, 2), (1, 1), (2, 3), (2, 2) } ) {
+			gs.Fear.Add( gs.Fear.PoolMax );
+			FearView fear = GameViewBuilder.Build( gs, gs.Spirits[0] ).Fear;
+			(fear.TerrorLevel, fear.CardsToNextTerrorLevel).ShouldBe( (level, left) );
+		}
 		string json = Json( view );
 		foreach( IFearCard card in gs.Fear.Deck )
 			json.ShouldNotContain( ((IOption)card).Text, Case.Sensitive, "a face-down fear card's name leaked" );

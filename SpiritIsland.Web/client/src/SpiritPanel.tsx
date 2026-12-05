@@ -470,23 +470,39 @@ interface PeekHandlers {
 function PeekPopover({ at, children }: { at: { x: number; y: number }; children: ComponentChildren }) {
   const place = (el: HTMLElement | null) => {
     if (!el) return;
-    const width = Math.min(320, window.innerWidth - 16);
+    const width = Math.min(el.querySelector('.power-card') ? 280 : 320, window.innerWidth - 16);
     el.style.width = `${width}px`;
     el.style.left = `${Math.max(8, Math.min(at.x - width / 2, window.innerWidth - width - 8))}px`;
-    if (at.y > 280) { el.style.bottom = `${window.innerHeight - at.y + 18}px`; el.style.top = 'auto'; }
-    else { el.style.top = `${at.y + 26}px`; el.style.bottom = 'auto'; }
+    const height = el.offsetHeight;
+    const above = at.y - 18 - height; // above the pointer if it fits, else below, and always on the screen
+    el.style.top = `${above >= 8 ? above : Math.max(8, Math.min(at.y + 26, window.innerHeight - height - 8))}px`;
   };
   return <div class="peek" role="tooltip" ref={place}>{children}</div>;
 }
 
-/** A power card in full. */
+/**
+ * A power card laid out like the printed one: cost and name along the top, its elements down the left side, the speed, range and target in a band
+ * across the middle, and what it does underneath. (The printed card's artwork is not here: the band above is left plain.)
+ */
 function CardDetails({ card, use }: { card: CardView; use?: string | null }) {
+  const speed = card.speed.toLowerCase().includes('fast') ? 'fast' : 'slow';
   return (
     <>
-      <h4><Coin value={card.cost} title="energy to play" speed={card.speed} /> {card.name}</h4>
-      <p><Elements text={card.elements} /></p>
-      <p class="muted">Range {rangeText(card.range)} · {card.target}</p>
-      <p>{card.instructions}</p>
+      <div class={`power-card ${speed}`}>
+        <div class="power-card-top">
+          <Coin value={card.cost} title="energy to play" speed={card.speed} />
+          <h4>{card.name}</h4>
+        </div>
+        <div class="power-card-art">
+          <div class="power-card-elements">{card.elements && <Elements text={card.elements} />}</div>
+        </div>
+        <dl class="power-card-band">
+          <div><dt>Speed</dt><dd><Speed speed={card.speed} /></dd></div>
+          <div><dt>Range</dt><dd>{rangeText(card.range)}</dd></div>
+          <div><dt>Target</dt><dd>{card.target}</dd></div>
+        </dl>
+        <p class="power-card-text">{card.instructions}</p>
+      </div>
       {use && USE_TEXT[use] && <p class="peek-use">{USE_TEXT[use]}.</p>}
     </>
   );

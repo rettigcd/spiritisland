@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { TableExtra } from './table';
 
+const PHASES: { step: string; name: string; icon?: string }[] = [
+  { step: 'Growth', name: 'Growth', icon: 'growth' },
+  { step: 'Fast', name: 'Fast', icon: 'fast' },
+  { step: 'Invaders', name: 'Invader' },
+  { step: 'Slow', name: 'Slow', icon: 'slow' },
+  { step: 'TimePasses', name: 'Time Passes' },
+];
+
 /**
- * What a table adds to the game screen: who has finished the step and who it waits for, a note when this seat's action is waiting for another
+ * What a table adds to the game screen: the round's phases, with who is still busy in the current one, a note when this seat's action is waiting for another
  * spirit, and the side channel: the questions other spirits' actions left for this seat (or, once a spirit has taken too long, for the spirit it
  * would have asked).
  */
@@ -22,7 +30,6 @@ export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: bo
   if (!table) return null;
   const wait = table.waiting;
   const secondsLeft = wait ? Math.max(0, wait.answerableInSeconds - Math.floor((now - extra.receivedAt) / 1000)) : 0;
-  const waitingOn = table.menu.waitingOn.map(i => table.seats[i]?.name).filter((n): n is string => !!n);
   const elapsed = Math.floor((now - extra.receivedAt) / 1000);
   const awayFor = (i: number) => { const s = table.seats[i]; return s && !s.vacant && !s.present ? s.awaySeconds + elapsed : 0; };
   const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -43,18 +50,27 @@ export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: bo
           </p>
         </section>
       )}
-      <p class="table-seats" role="status">
-        Step: <strong>{table.step}</strong>
-        {' - '}
-        {table.seats.map((s, i) => (
-          <span key={i} class={i === table.yourSeat ? 'seat you' : 'seat'} title={s.spirit}>
-            {s.name}{i === table.yourSeat ? ' (you)' : ''} {s.done ? '✓' : '…'}
-            {s.vacant ? <span class="muted"> (waiting for a new player)</span> : !s.present && i !== table.yourSeat && 30 <= awayFor(i) ? <span class="muted"> (away {minutes(awayFor(i))})</span> : null}{' '}
-          </span>
-        ))}
-        {extra.waiting && table.step === 'Invaders' && <span class="muted"> {table.seats[0]?.name} is running the Invader phase.</span>}
-        {extra.waiting && table.step !== 'Invaders' && waitingOn.length > 0 && <span class="muted"> You are done: waiting for {waitingOn.join(', ')}.</span>}
-      </p>
+      {/* Everybody is in the same phase: its section has a line for each player, in the middle while they are busy and to the right once done. */}
+      <ol class="phase-bar" data-step={table.step} aria-label="The round's phases">
+        {PHASES.map(phase => {
+          const current = !table.result && (table.step === phase.step || (table.step === 'Init' && phase.step === 'Growth'));
+          return (
+            <li key={phase.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={phase.name} title={phase.name}
+              style={phase.icon ? { '--phase-picture': `url(/img/phases/${phase.icon}.png)` } : undefined}>
+              <span class="phase-lines">
+                {current && table.seats.map((s, i) => {
+                  const away = !s.vacant && !s.present && i !== table.yourSeat && 30 <= awayFor(i); // (not for a mere page refresh)
+                  const done = s.done && table.step !== 'Invaders'; // nobody takes a turn in the Invader phase: it is running
+                  const note = s.vacant ? ': waiting for a new player' : away ? `: away ${minutes(awayFor(i))}` : done ? ': done' : '';
+                  const label = `${s.name} (${s.spirit})${note}`;
+                  return <span key={i} role="img" aria-label={label} title={label}
+                    class={['phase-line', i === table.yourSeat ? 'you' : '', done ? 'done' : '', s.vacant || away ? 'away' : ''].join(' ')} />;
+                })}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
       {extra.handedOver && (
         <section class="panel claim-link" role="status">
           <h2>{extra.handedOver.leaving ? 'Your seat is free' : `${table.seats[extra.handedOver.seat]?.spirit ?? 'The seat'} is free`}</h2>

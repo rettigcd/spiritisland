@@ -52,26 +52,35 @@ ul.saved button { width: 100%; }
 .menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; list-style: none; margin: 0; padding: 4px; min-width: 200px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); display: grid; gap: 2px; }
 .menu-list button { width: 100%; border-color: transparent; }
-/* The island has a fixed width (it shrinks only when the window is too narrow for it), so browser zoom makes it bigger or smaller. */
-.columns { display: grid; grid-template-columns: minmax(0, 760px) minmax(0, var(--side-width, 440px)) 10px; justify-content: start; gap: 16px; align-items: start; }
-/* The handle for resizing the right column. */
-.resizer { margin-left: -12px; width: 10px; align-self: stretch; cursor: col-resize; touch-action: none; border-radius: 4px; }
+/* The game fills the window. On a wide one: the island (all the width the right column leaves) with the choices under it, then the right column. The
+   island fits whatever room it has; the choices and the right column each scroll by themselves. Both boundaries can be dragged. */
+.game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.table-bar { flex: none; max-height: 35vh; overflow-y: auto; }
+.columns { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 10px minmax(0, var(--side-width, 440px)); grid-template-rows: minmax(0, 1fr); gap: 4px; }
+.main { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
+.side { min-height: 0; overflow-y: auto; padding-right: 4px; }
+.choices { flex: 0 0 var(--choices-height, 220px); max-height: 70%; overflow-y: auto; }
+.choices > .panel { margin: 0; }
+/* The handles for resizing. */
+.resizer { flex: none; touch-action: none; border-radius: 4px; }
+.resizer-x { width: 10px; cursor: col-resize; }
+.resizer-y { height: 8px; cursor: row-resize; }
 .resizer:hover, .resizer:focus-visible, .resizer.resizing { background: color-mix(in srgb, var(--accent) 45%, transparent); outline: none; }
-/* The right column stays in view and scrolls on its own, so the board and the spirit panel can be seen together. */
-.side { padding-right: 4px; }
-/* One screen: on a wide window the game fills the window exactly. The page does not scroll; the board column and the right column
-   each scroll inside themselves if their contents are taller than what is left under the status line. */
-@media (min-width: 901px) {
-  .game { height: 100vh; display: flex; flex-direction: column; }
-  .columns { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .main, .side { min-height: 0; overflow-y: auto; }
-}
-@media (max-width: 900px) { .columns { grid-template-columns: 1fr; } .resizer { display: none; } }
-.island-wrap { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-.move-hint-bar { min-height: 2.4em; display: flex; align-items: center; }
-.move-hint { margin: 0; font-size: .9em; color: var(--notice); }
+.island-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 120px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+/* a fixed height, with the hint kept to one line inside it, so that picking something up never moves the island */
+.move-hint-bar { flex: none; height: 34px; overflow: hidden; display: flex; align-items: center; }
+.move-hint { margin: 0; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: .9em; color: var(--notice); }
+.move-hint-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.move-hint button { flex: none; padding: 1px 8px; }
 
-.island { width: 100%; height: auto; display: block; }
+.island { width: 100%; flex: 1 1 0; min-height: 0; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 900px) {
+  .columns { display: flex; flex-direction: column; overflow-y: auto; gap: 8px; }
+  .main { display: contents; }
+  .resizer { display: none; }
+  .island-wrap { position: sticky; top: 0; z-index: 20; flex: none; height: 45vh; height: 45dvh; }
+  .choices, .side { flex: none; max-height: none; overflow: visible; }
+}
 /* The island is drawn in the server's own units (about 1.5 wide). Stroke widths are set on the shapes (Island.tsx works them out
    in screen pixels), not here: vector-effect: non-scaling-stroke would do it but draws black boxes on some GPUs. */
 .island .space { stroke: #555; }
@@ -98,7 +107,6 @@ ul.saved button { width: 100%; }
 /* The choices are as wide as their text and wrap, so more fit in the space under the board. */
 .decision ul.options { display: flex; flex-wrap: wrap; gap: 6px; }
 .decision .options button { width: auto; }
-.main > .decision { margin-top: 12px; }
 .decision .details { margin: -4px 0 8px; }
 
 /* The log is a dialog over the game: big, but not the whole screen. */
@@ -259,10 +267,7 @@ dialog.rules-dialog p { font-size: .95em; }
 .island .target-over { fill: rgba(31, 170, 74, .4); stroke: var(--active); stroke-linejoin: round; }
 
 /* A multiplayer table: who is done with the step, and the side channel of questions from other spirits' actions. */
-.table-bar { padding: 4px 12px; }
-.table-seats { margin: 4px 0; }
-.table-seats .seat { white-space: nowrap; }
-.table-seats .seat.you { font-weight: 700; }
+.table-bar { padding: 0; }
 .questions { border-color: var(--accent); }
 .questions .badge { display: inline-block; min-width: 1.4em; padding: 0 6px; border-radius: 1em; background: var(--accent); color: #000; text-align: center; font-size: .8em; }
 .questions .question { margin-bottom: 8px; }
@@ -313,3 +318,34 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .aspects input { width: auto; margin: 0; }
 .island-wrap .rotate-board { position: absolute; top: 8px; left: 8px; display: flex; padding: 4px; }
 .island-wrap .move-hint-bar { padding-left: 38px; } /* room for the rotate button */
+/* the round's phases: five equal sections; the current one has a line for each player */
+.phase-bar { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 4px 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.phase-bar .phase { display: flex; flex-direction: column; padding: 2px 0; }
+.phase-bar .phase + .phase { border-left: 1px solid var(--border); }
+.phase-bar .phase-lines { position: relative; flex: 1; display: flex; flex-direction: column; gap: 3px; min-height: 22px; justify-content: center; }
+/* the phase's picture, faint, behind the lines */
+.phase-bar .phase-lines::before { content: ''; position: absolute; inset: 0; background: var(--phase-picture, none) center / contain no-repeat; opacity: .4; }
+.phase-bar .phase-line { position: relative; }
+.phase-bar .phase-line { width: 50%; margin-left: 25%; height: 0; border-top: 4px solid #8a8a8a; }
+.phase-bar .phase-line.done { margin-left: 50%; }
+.phase-bar .phase-line.you { border-top-color: #2563eb; }
+.phase-bar .phase-line.away { border-top: 4px dashed #e8920c; }
+.island-wrap .fit-board { position: absolute; top: 8px; left: 44px; z-index: 1; padding: 3px 8px; }
+.island-wrap:has(.fit-board) .move-hint-bar { padding-left: 82px; }
+/* a power card in the pop-up, in the printed card's proportions (taller if its text needs it) */
+.power-card { display: flex; flex-direction: column; aspect-ratio: 5 / 7; border: 3px solid #3a5fb0; border-radius: 12px; overflow: hidden; }
+.power-card.fast { border-color: #c0432f; }
+.power-card-top { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.power-card-top .coin { flex: none; transform: scale(1.35); margin: 0 4px; }
+.power-card-top h4 { flex: 1; margin: 0; text-align: center; line-height: 1.2; }
+.power-card-art { flex: 1; min-height: 80px; display: flex; padding: 4px 8px; background: linear-gradient(160deg, color-mix(in srgb, #3a5fb0 28%, var(--panel)), var(--panel)); }
+.power-card.fast .power-card-art { background: linear-gradient(160deg, color-mix(in srgb, #c0432f 28%, var(--panel)), var(--panel)); }
+.power-card-elements .element-list, .power-card-elements .elements { display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 0; word-spacing: 0; font-size: 0; }
+.power-card-elements .icon { width: 24px; height: 24px; }
+.power-card-elements .times { font-size: 13px; }
+.power-card-band { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; margin: 0; border-block: 1px solid var(--border); text-align: center; }
+.power-card-band > div { padding: 3px 4px; }
+.power-card-band > div + div { border-left: 1px solid var(--border); }
+.power-card-band dt { font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.power-card-band dd { margin: 0; font-size: .9em; line-height: 1.25; }
+.peek p.power-card-text { margin: 0; padding: 8px 10px; min-height: 30%; white-space: pre-line; }

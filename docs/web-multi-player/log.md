@@ -246,3 +246,39 @@ At the author's request the name is at the very top of the square, and hovering 
 ## 2026-12-05 11:53 (player count right-aligned)
 
 At the author's request the number in the player count dropdown is right-aligned.
+
+## 2026-12-05 14:43 (phase bar)
+
+At the author's design, the "Step: ..." line on the table's game screen is now a bar of five sections (Growth, Fast, Invader, Slow, Time Passes), with the MAUI app's phase pictures behind Growth, Fast and Slow. Only the current phase has lines, one a player in seat order: middle while busy, right once done; yours blue, others gray; away or handed-over seats dashed amber. All lines are in the middle during the Invader phase. The "You are done: waiting for ..." text is gone.
+
+## 2026-12-05 14:48 (phase bar without words)
+
+At the author's request the phase names are gone from the bar, which they made too tall; each section's name is in its tooltip.
+
+## 2026-12-05 15:01 (picking something up no longer moves the island)
+
+The author saw the island move while dragging a growth option: the hint above it (with its Cancel button) could be taller than the space kept for it. The strip now has a fixed height and the hint one line, cut off with an ellipsis where there is no room.
+
+## 2026-12-05 15:45 (island and choices separate, full width, adjustable)
+
+The author's list, item 1. The island now takes all the width the right column leaves and fits itself into its box; the choices under it scroll by themselves. The boundary between the left and right columns and the one between the island and the choices can be dragged (sizes remembered by the browser). On a phone (900px and under) everything scrolls in one column with the island held at the top.
+
+Guesses to review: the choices stay under the island (not a column of their own); the island is 45% of the height on a phone and 220px of choices is the default on a desktop; with several boards focused, neighbouring boards now show in whatever spare room the box has.
+
+## 2026-12-05 15:47 (pan and zoom the island)
+
+Item 2. Drag the board's background to move it; the mouse wheel or two fingers zoom (0.5x to 6x). A "Fit" button appears once it has been moved and puts it back. A drag that pans does not choose what was under it, and dragging a movable token still moves the token.
+
+Guesses to review: no +/- buttons (so there is no keyboard way to zoom); the view is not remembered, and starts again when the board is rotated or another board is chosen from the menu; it is kept across decisions.
+
+## 2026-12-05 15:48 (fear in the status line)
+
+Item 3. The status line now shows the fear pool, "Earned N" (cards earned and waiting for the Invader phase) and "Terror 1 (3 cards to 2)": how many more cards must be earned before the terror level rises (at level 3, "to victory"). All of it is public information.
+
+Guess to review: "earned" means the cards waiting face down, not cards already revealed this game; the cards themselves are not listed (they are face down until the Invader phase).
+
+## 2026-12-05 15:50 (power card pop-up laid out like the card)
+
+Item 4. The pop-up for a power card (hover, long press or right-click) is now shaped like the printed card: cost and name on top, elements down the left, a Speed / Range / Target band, then the text; red frame for fast, blue for slow. As asked, no new place on the screen for cards.
+
+Guesses to review: there is no artwork (the web app has none), so that area is a plain tinted band; no Minor / Major / unique label (the server does not send the card's type); innate powers' pop-ups and the choice buttons' plain tooltips are unchanged.

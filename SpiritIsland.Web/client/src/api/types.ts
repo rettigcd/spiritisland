@@ -453,6 +453,8 @@ export interface components {
             facedownCardsRemaining: number;
             /** Format: int32 */
             earnedCardsPending: number;
+            /** Format: int32 */
+            cardsToNextTerrorLevel: number;
         };
         GameSummary: {
             gameId: string;

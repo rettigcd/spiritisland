@@ -26,7 +26,9 @@ public record GameView(
 	string ViewerSpiritId, SpiritView[] Spirits,
 	SpaceView[] Spaces );
 
-public record FearView( int TerrorLevel, int FearPool, int FearPoolMax, int FacedownCardsRemaining, int EarnedCardsPending );
+/// <param name="EarnedCardsPending">Fear cards earned and waiting face down for the next Invader Phase.</param>
+/// <param name="CardsToNextTerrorLevel">How many more cards must be earned for the terror level to go up (at level 3, for the fear victory).</param>
+public record FearView( int TerrorLevel, int FearPool, int FearPoolMax, int FacedownCardsRemaining, int EarnedCardsPending, int CardsToNextTerrorLevel );
 
 /// <param name="Card">Null until the card flips: it is set up healthy side up without looking at the back.</param>
 public record BlightView( bool CardFlipped, string? Card, string? BlightedIslandEffect, int BlightRemainingOnCard );

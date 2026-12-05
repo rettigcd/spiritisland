@@ -78,16 +78,16 @@ try {
   await waitFor(one, 'the Start button', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
   await clickButton(one, 'Start the game');
 
-  await waitFor(one, 'tab 1 playing Ann', () => document.body.innerText.includes('Ann (you)') && document.body.innerText.includes('Step:'));
-  await waitFor(two, 'tab 2 playing Bo', () => document.body.innerText.includes('Bo (you)') && document.body.innerText.includes('Step:'));
+  await waitFor(one, 'tab 1 playing Ann', () => document.querySelector('.phase-line.you')?.title.startsWith('Ann ') && document.querySelector('.phase-bar') !== null);
+  await waitFor(two, 'tab 2 playing Bo', () => document.querySelector('.phase-line.you')?.title.startsWith('Bo ') && document.querySelector('.phase-bar') !== null);
   if (!(await one.evaluate(() => document.querySelector('.side')?.innerText.includes('River Surges in Sunlight')))) throw new Error('tab 1 does not show River');
   if (!(await two.evaluate(() => document.querySelector('.side')?.innerText.includes('Vital Strength of the Earth')))) throw new Error('tab 2 does not show Vital Strength');
 
   // a refresh keeps each tab on its own seat
   await one.reload({ waitUntil: 'domcontentloaded' });
   await two.reload({ waitUntil: 'domcontentloaded' });
-  await waitFor(one, 'tab 1 still Ann after a refresh', () => document.body.innerText.includes('Ann (you)') && document.body.innerText.includes('Step:'));
-  await waitFor(two, 'tab 2 still Bo after a refresh', () => document.body.innerText.includes('Bo (you)') && document.body.innerText.includes('Step:'));
+  await waitFor(one, 'tab 1 still Ann after a refresh', () => document.querySelector('.phase-line.you')?.title.startsWith('Ann ') && document.querySelector('.phase-bar') !== null);
+  await waitFor(two, 'tab 2 still Bo after a refresh', () => document.querySelector('.phase-line.you')?.title.startsWith('Bo ') && document.querySelector('.phase-bar') !== null);
   await shot(one, 'tabs-ann');
   await shot(two, 'tabs-bo');
 
@@ -96,7 +96,7 @@ try {
   await two.evaluate(() => [...document.querySelectorAll('.menu-list button')].find(x => x.textContent.startsWith('Play another of my seats'))?.click());
   await waitFor(two, 'the seat chooser in tab 2', () => document.body.innerText.includes('Which of your seats does this tab play?'));
   await two.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent.startsWith('Ann'))?.click());
-  await waitFor(two, 'tab 2 playing Ann', () => document.body.innerText.includes('Ann (you)') && document.body.innerText.includes('Step:'));
+  await waitFor(two, 'tab 2 playing Ann', () => document.querySelector('.phase-line.you')?.title.startsWith('Ann ') && document.querySelector('.phase-bar') !== null);
 }
 catch (e) {
   failure = e.message;

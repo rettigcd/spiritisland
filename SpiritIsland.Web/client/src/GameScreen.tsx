@@ -6,7 +6,7 @@ import { describeSource, isAction, movesBySource, spiritDestinationsOf } from '.
 import type { SourceKey } from './moves';
 import { LogPanel } from './LogPanel';
 import { Menu } from './Menu';
-import { Resizer, useSideWidth } from './Resizer';
+import { CHOICES_HEIGHT, Resizer, SIDE_WIDTH, useStoredSize } from './Resizer';
 import { DecisionPanel } from './DecisionPanel';
 import { PEEK_HINT, SpiritPanel } from './SpiritPanel';
 import { Hint } from './hints';
@@ -21,7 +21,8 @@ import { playNoSeatInThisTab, seatsAt } from './tables';
 /** `extra` is set at a multiplayer table: who is done, the side channel for questions, and no "replay" (a table's game is made in its lobby). */
 export function GameScreen({ state, actions, extra }: { state: GameState; actions: GameActions; extra?: TableExtra }) {
   const [hovered, setHovered] = useState<OptionView | null>(null);
-  const [sideWidth, setSideWidth] = useSideWidth();
+  const [sideWidth, setSideWidth] = useStoredSize(SIDE_WIDTH);
+  const [choicesHeight, setChoicesHeight] = useStoredSize(CHOICES_HEIGHT);
   const [logOpen, setLogOpen] = useState(false);
   // Lands drawn with their terrain's picture or a flat colour: remembered between visits (pictures unless the player turned them off)
   const [landPictures, setLandPictures] = useState(() => { try { return localStorage.getItem('landPictures') !== 'off'; } catch { return true; } });
@@ -112,7 +113,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
       {state.notice && <p class="notice" role="status">{state.notice} <button type="button" onClick={actions.dismissMessages}>OK</button></p>}
       {state.error && <p class="error" role="alert">{state.error} <button type="button" onClick={actions.dismissMessages}>OK</button></p>}
 
-      <div class="columns" style={{ '--side-width': `${sideWidth}px` }}>
+      <div class="columns" style={{ '--side-width': `${sideWidth}px`, '--choices-height': `${choicesHeight}px` }}>
         <div class="main">
           <div class="island-wrap">
             {/* A strip above the board that is always there (empty when nothing is picked up), so showing the hint never moves the
@@ -120,9 +121,9 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
             <div class="move-hint-bar">
               {selected && (
                 <p class="move-hint" role="status">
-                  {isAction(selected)
+                  <span class="move-hint-text">{isAction(selected)
                     ? <>Using {describeSource(moves.get(selected) ?? [])}: click a highlighted land{spiritReach.size > 0 ? ' or the spirit' : ''}.{' '}</>
-                    : <>Moving {describeSource(moves.get(selected) ?? [])}: click or drop on a highlighted land.{' '}</>}
+                    : <>Moving {describeSource(moves.get(selected) ?? [])}: click or drop on a highlighted land.{' '}</>}</span>
                   <button type="button" onClick={() => setPicked(null)}>Cancel</button>
                 </p>
               )}
@@ -131,12 +132,16 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               ? <Island staticView={staticView} view={response.view} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} />
               : <p>Loading the board...</p>}
           </div>
-          <DecisionPanel
-            decision={response.decision} result={response.result} picks={state.picks} busy={busy}
-            moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
-            onChoose={actions.choose} onUndo={actions.undo} onHover={setHovered}
-          />
+          <Resizer axis="y" setting={CHOICES_HEIGHT} size={choicesHeight} label="Resize the choices" onResize={setChoicesHeight} />
+          <div class="choices">
+            <DecisionPanel
+              decision={response.decision} result={response.result} picks={state.picks} busy={busy}
+              moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
+              onChoose={actions.choose} onUndo={actions.undo} onHover={setHovered}
+            />
+          </div>
         </div>
+        <Resizer axis="x" setting={SIDE_WIDTH} size={sideWidth} label="Resize the right column" onResize={setSideWidth} />
         <div class="side">
           {/* At a table a player sees only their own spirit's panel (the others' presence is on the island, their hands are hidden anyway). */}
           {response.view.spirits.filter(s => !extra || s.id === response.view.viewerSpiritId).map(s => (
@@ -144,7 +149,6 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               reached={spiritReach.has(s.id)} targetOption={selected ? spiritReach.get(s.id) : undefined} busy={busy} onChoose={actions.choose} />
           ))}
         </div>
-        <Resizer width={sideWidth} onResize={setSideWidth} />
       </div>
     </div>
   );

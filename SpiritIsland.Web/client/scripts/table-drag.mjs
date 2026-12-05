@@ -44,7 +44,7 @@ async function setSelect(page, label, value) {
 }
 const takeFirst = page => page.evaluate(() => { const b = [...document.querySelectorAll('.decision ul.options button')].find(x => !x.disabled); b?.click(); return !!b; });
 const decisionTitle = page => page.evaluate(() => document.querySelector('.decision h2')?.textContent ?? '');
-const stepOf = async page => (await text(page)).match(/Step: (\w+)/)?.[1] ?? null;
+const stepOf = async page => page.evaluate(() => document.querySelector('.phase-bar')?.dataset.step ?? null);
 
 /** Presses on the middle of `from`, drags to the middle of `to` in a few moves, and lets go. */
 async function drag(page, from, to) {
@@ -85,7 +85,7 @@ try {
   await setSelect(bo, 'Board', 'B');
   await waitFor(ann, 'the Start button', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
   await clickButton(ann, 'Start the game');
-  await Promise.all([ann, bo].map(p => waitFor(p, 'the game', () => document.body.innerText.includes('Step:'))));
+  await Promise.all([ann, bo].map(p => waitFor(p, 'the game', () => document.querySelector('.phase-bar') !== null)));
   await waitFor(ann, 'the island', () => document.querySelectorAll('svg.island polygon.space').length > 0);
 
   // ---- 1. a growth action dropped on the spirit (Bo places his starting presence first, then both are in Growth) ----
@@ -103,6 +103,8 @@ try {
     const usedBefore = await ann.evaluate(() => document.querySelectorAll('.side .growth li.used').length);
     const from = centre(await growth.boundingBox());
     const to = centre(await badge.boundingBox());
+    const islandTop = () => ann.evaluate(() => document.querySelector('svg.island').getBoundingClientRect().top + window.scrollY);
+    const topBefore = await islandTop();
     await ann.mouse.move(from.x, from.y);
     await ann.mouse.down();
     await ann.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
@@ -110,6 +112,10 @@ try {
     await sleep(200);
     console.log('while dragging: badge classes =', await ann.evaluate(() => document.querySelector('.spirit-badge')?.className), '| dragging element =', await ann.evaluate(() => [...document.querySelectorAll('.dragging, .drag-ghost, .drag-copy')].map(e => e.className).join(',')));
     await shot(ann, 'drag-growth-during');
+    const topDuring = await islandTop();
+    const hint = await ann.evaluate(() => document.querySelector('.move-hint')?.textContent ?? null);
+    console.log(`island top ${topBefore} -> ${topDuring} while dragging; hint: ${hint}`);
+    if (topDuring !== topBefore) throw new Error('the island moved while dragging');
     await ann.mouse.up();
     await sleep(1200);
     const after = await decisionTitle(ann);
@@ -186,7 +192,7 @@ try {
 
   // ---- 2. a power card dropped on a land: play on until Bo (Vital Strength) is in the Fast step with Guard the Healing Land to use ----
   const fastOf = page => page.evaluate(() => ({
-    step: (document.body.innerText.match(/Step: (\w+)/) ?? [])[1] ?? null,
+    step: document.querySelector('.phase-bar')?.dataset.step ?? null,
     prompt: document.querySelector('.decision h2')?.textContent ?? '',
     options: [...document.querySelectorAll('.decision ul.options button')].map(b => b.textContent.trim()),
   }));

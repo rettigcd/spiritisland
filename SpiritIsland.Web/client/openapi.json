@@ -1331,7 +1331,8 @@
           "fearPool",
           "fearPoolMax",
           "facedownCardsRemaining",
-          "earnedCardsPending"
+          "earnedCardsPending",
+          "cardsToNextTerrorLevel"
         ],
         "type": "object",
         "properties": {
@@ -1352,6 +1353,10 @@
             "format": "int32"
           },
           "earnedCardsPending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cardsToNextTerrorLevel": {
             "type": "integer",
             "format": "int32"
           }

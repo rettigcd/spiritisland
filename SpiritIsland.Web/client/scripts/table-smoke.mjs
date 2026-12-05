@@ -58,7 +58,7 @@ async function waitFor(page, what, fn, timeout = 15000) {
   try { await page.waitForFunction(fn, { timeout }); }
   catch { throw new Error(`timed out waiting for ${what}; the page says: ${(await text(page)).slice(0, 250).split(String.fromCharCode(10)).join(" | ")}`); }
 }
-const stepOf = async page => (await text(page)).match(/Step: (\w+)/)?.[1] ?? null;
+const stepOf = async page => page.evaluate(() => document.querySelector('.phase-bar')?.dataset.step ?? null);
 
 /** Clicks the first enabled option of whatever the decision panel offers; false when there is nothing to pick. */
 async function takeFirst(page) {
@@ -148,13 +148,72 @@ try {
   if (seatButtons.join() !== 'true,false') throw new Error(`the seat link button is on the wrong seat lines: ${seatButtons.join()}`);
   await clickButton(ann, 'Start the game');
 
-  await Promise.all([ann, bo].map(p => p.waitForFunction(() => document.body.innerText.includes('Step:'), { timeout: 15000 })));
+  await Promise.all([ann, bo].map(p => p.waitForFunction(() => document.querySelector('.phase-bar') !== null, { timeout: 15000 })));
   await shot(ann, 'game-ann');
   await shot(bo, 'game-bo');
 
   // each player sees only their own spirit's panel: the other player's spirit has none
   const panelOf = (page, spirit) => page.evaluate(s => document.querySelector('.side')?.innerText.includes(s) ?? false, spirit);
   if (await panelOf(ann, 'Vital Strength of the Earth')) throw new Error("Ann can see Bo's spirit panel");
+  // the phase bar: only the current phase has lines, one a player, the viewer's own marked
+  const bar = await ann.evaluate(() => ({ phases: document.querySelectorAll('.phase-bar .phase').length, withLines: document.querySelectorAll('.phase-bar .phase:has(.phase-line)').length, lines: document.querySelectorAll('.phase-line').length, own: document.querySelectorAll('.phase-line.you').length }));
+  if (bar.phases !== 5 || bar.withLines !== 1 || bar.lines !== 2 || bar.own !== 1) throw new Error(`the phase bar is wrong: ${JSON.stringify(bar)}`);
+
+  // the island and the choices are separate: the page and the left column do not scroll, the choices do by themselves; both boundaries drag
+  const layout = () => ann.evaluate(() => ({ page: document.documentElement.scrollHeight - innerHeight, main: getComputedStyle(document.querySelector('.main')).overflowY, choices: getComputedStyle(document.querySelector('.choices')).overflowY,
+    island: Math.round(document.querySelector('.island-wrap').getBoundingClientRect().height), width: Math.round(document.querySelector('.side').getBoundingClientRect().width), right: Math.round(innerWidth - document.querySelector('.side').getBoundingClientRect().right) }));
+  const was = await layout();
+  if (was.page > 1 || was.choices !== 'auto' || was.right > 24) throw new Error(`the layout is wrong: ${JSON.stringify(was)}`);
+  for (const [handle, dx, dy] of [['.resizer-x', -60, 0], ['.resizer-y', 0, -60]]) {
+    const box = await (await ann.$(handle)).boundingBox();
+    await ann.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await ann.mouse.down();
+    await ann.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 5 });
+    await ann.mouse.up();
+  }
+  await sleep(300);
+  const now = await layout();
+  if (!(now.width > was.width + 30 && now.island < was.island - 30)) throw new Error(`dragging the boundaries did not resize: ${JSON.stringify(was)} -> ${JSON.stringify(now)}`);
+  await ann.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+  await sleep(500);
+  await shot(ann, 'game-phone');
+  const held = await ann.evaluate(async () => { const c = document.querySelector('.columns'); const top = () => Math.round(document.querySelector('.island-wrap').getBoundingClientRect().top); const a = top(); c.scrollTop = 400; await new Promise(r => setTimeout(r, 200)); const b = top(); const scrolled = c.scrollTop; c.scrollTop = 0; return { a, b, scrolled, wide: document.documentElement.scrollWidth - innerWidth }; });
+  if (held.a !== held.b || held.scrolled < 50 || held.wide > 0) throw new Error(`on a phone the island is not held at the top: ${JSON.stringify(held)}`);
+  await ann.setViewport({ width: 1400, height: 900 });
+  await sleep(500);
+
+  // the board pans and zooms: wheel, drag the background, and "Fit" puts it back; a drag that pans chooses nothing
+  const viewBox = () => ann.evaluate(() => document.querySelector('svg.island').getAttribute('viewBox').split(' ').map(Number));
+  const fit = await viewBox();
+  const area = await (await ann.$('svg.island')).boundingBox();
+  const mid = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  await ann.mouse.move(mid.x, mid.y);
+  await ann.mouse.wheel({ deltaY: -600 });
+  await sleep(300);
+  const zoomed = await viewBox();
+  if (!(zoomed[2] < fit[2] * 0.7)) throw new Error(`the wheel did not zoom: ${fit} -> ${zoomed}`);
+  const decision = await ann.evaluate(() => document.querySelector('.decision h2')?.textContent);
+  await ann.mouse.down();
+  await ann.mouse.move(mid.x + 120, mid.y + 60, { steps: 6 });
+  await ann.mouse.up();
+  await sleep(300);
+  const panned = await viewBox();
+  if (!(panned[0] < zoomed[0] && panned[1] < zoomed[1] && Math.abs(panned[2] - zoomed[2]) < 1e-9)) throw new Error(`dragging did not pan: ${zoomed} -> ${panned}`);
+  if ((await ann.evaluate(() => document.querySelector('.decision h2')?.textContent)) !== decision) throw new Error('panning chose something');
+  await shot(ann, 'game-zoomed');
+  await ann.click('.fit-board');
+  await sleep(300);
+  if ((await viewBox()).join() !== fit.join() || await ann.$('.fit-board')) throw new Error('Fit did not put the board back');
+
+  // resting the mouse on a card opens it laid out as a card, all on the screen
+  const cardBox = await (await ann.$('.side ul.cards li')).boundingBox();
+  await ann.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+  await ann.waitForSelector('.peek .power-card', { timeout: 5000 });
+  const popped = await ann.evaluate(() => { const r = document.querySelector('.peek').getBoundingClientRect(); return { top: r.top, left: r.left, bottom: r.bottom - innerHeight, right: r.right - innerWidth, band: document.querySelectorAll('.power-card-band > div').length }; });
+  if (popped.top < 0 || popped.left < 0 || popped.bottom > 0 || popped.right > 0 || popped.band !== 3) throw new Error(`the card pop-up is wrong: ${JSON.stringify(popped)}`);
+  await shot(ann, 'card-popup');
+  await ann.mouse.move(5, 5);
+
   // each player turns their own view of the board
   const lands = page => page.evaluate(() => [...document.querySelectorAll('.island polygon.space')].map(p => p.getAttribute('points')).join(';'));
   const [annBefore, boBefore] = [await lands(ann), await lands(bo)];
@@ -174,8 +233,8 @@ try {
   if (!boToken) throw new Error('Bo has no seat token saved');
   const bo2 = await player('Bo on another device');
   await bo2.goto(`${URL}#/table/${id}/seat/${boToken}`, { waitUntil: 'domcontentloaded' });
-  await bo2.waitForFunction(() => document.body.innerText.includes('Step:'), { timeout: 15000 });
-  if (!(await text(bo2)).includes('Bo (you)')) throw new Error("the seat link did not give Bo a seat");
+  await bo2.waitForFunction(() => document.querySelector('.phase-bar') !== null, { timeout: 15000 });
+  if (!(await bo2.evaluate(() => document.querySelector('.phase-line.you')?.title.startsWith('Bo ')))) throw new Error("the seat link did not give Bo a seat");
   if ((await bo2.evaluate(() => location.hash)).includes('seat/')) throw new Error('the seat token was left in the address');
   await shot(bo2, 'game-bo-other-device');
 
@@ -196,7 +255,7 @@ try {
   await waitFor(bo, "Bo's claim link", () => document.querySelector('.claim-link input') !== null);
   const claimLink = await bo.evaluate(() => document.querySelector('.claim-link input').value);
   if (!claimLink.includes('/claim/')) throw new Error(`not a claim link: ${claimLink}`);
-  await waitFor(ann, 'Ann to see the vacant seat (the event stream)', () => document.body.innerText.includes('waiting for a new player'));
+  await waitFor(ann, 'Ann to see the vacant seat (the event stream)', () => document.querySelector('.phase-line.away') !== null);
   await shot(ann, 'seat-vacant');
   await bo.evaluate(() => [...document.querySelectorAll('.claim-link button')].find(x => x.textContent.startsWith('Done'))?.click());
   await bo.waitForFunction(() => !location.hash.startsWith('#/table/'), { timeout: 10000 }); // Bo is back at the start
@@ -206,8 +265,8 @@ try {
   await waitFor(cy, 'the claim page', () => document.body.innerText.includes('Take over a seat'));
   await typeInto(cy, 'Your name', 'Cy');
   await clickButton(cy, 'Take the seat');
-  await waitFor(cy, "Cy's game screen", () => document.body.innerText.includes('Cy (you)'));
-  await waitFor(ann, 'Ann to see Cy', () => document.body.innerText.includes('Cy') && !document.body.innerText.includes('waiting for a new player'));
+  await waitFor(cy, "Cy's game screen", () => document.querySelector('.phase-line.you')?.title.startsWith('Cy '));
+  await waitFor(ann, 'Ann to see Cy', () => document.querySelector('.phase-line[title^="Cy "]') !== null && !document.querySelector('.phase-line[title*="waiting for a new player"]'));
   await shot(cy, 'game-cy');
   if (await cy.evaluate(() => location.hash.includes('claim/'))) throw new Error('the claim code was left in the address');
 

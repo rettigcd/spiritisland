@@ -24,7 +24,14 @@ public static class GameViewBuilder {
 		gs.Fear.TerrorLevel, gs.Fear.EarnedFear, gs.Fear.PoolMax,
 		gs.Fear.Deck.Count, // count only; identities are hidden
 		// Earned cards lie face down until the next Invader Phase flips them, so only how many are waiting is public.
-		gs.Fear.ActivatedCards.Count );
+		gs.Fear.ActivatedCards.Count,
+		CardsToNextTerrorLevel( gs.Fear ) );
+
+	/// <summary> The level goes up when the deck is down to the cards of the levels above (the numbers of cards per level are public). </summary>
+	static int CardsToNextTerrorLevel( Fear fear ) {
+		int above = fear.CardsPerLevel_Initial.Skip( fear.TerrorLevel ).Sum();
+		return Math.Max( 0, fear.Deck.Count - above );
+	}
 
 	static BlightView BlightOf( GameState gs ) {
 		BlightCard card = gs.BlightCard;

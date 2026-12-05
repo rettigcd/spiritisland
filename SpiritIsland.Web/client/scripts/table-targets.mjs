@@ -87,7 +87,7 @@ try {
   await setSelect(bo, 'Board', 'B');
   await waitFor(ann, 'the Start button', () => [...document.querySelectorAll('button')].some(x => x.textContent.trim().startsWith('Start the game') && !x.disabled));
   await clickButton(ann, 'Start the game');
-  await Promise.all([ann, bo].map(p => waitFor(p, 'the game', () => document.body.innerText.includes('Step:'))));
+  await Promise.all([ann, bo].map(p => waitFor(p, 'the game', () => document.querySelector('.phase-bar') !== null)));
 
   // ---- (1) Bo (Lightning: two card plays) plays his first card: it shows in play while the second play is still to choose ----
   for (let i = 0; i < 30 && !(await decisionTitle(bo)).startsWith('Play power card'); ++i) {
