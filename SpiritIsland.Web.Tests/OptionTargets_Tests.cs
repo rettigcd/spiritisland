@@ -21,6 +21,24 @@ public class OptionTargets_Tests( GamesFactory factory ) : IClassFixture<GamesFa
 	#region what each kind of option becomes
 
 	[Fact]
+	public void AnElement_IsAnElementOption_WithItsName() {
+		var (_, spirit) = NewGame();
+
+		OptionTargets.For( new An.ElementOption( Element.Fire, false ), spirit ).ShouldBe( new OptionTarget( "element", Element: "Fire" ) );
+		OptionTargets.For( new An.ElementOption( Element.Any, false ), spirit ).ShouldBe( new OptionTarget( "element", Element: "Any" ) );
+		OptionTargets.For( new An.ElementOption( Element.None, false ), spirit ).Kind.ShouldBe( "other" ); // (nothing to show)
+	}
+
+	[Fact]
+	public void TheMinorAndMajorDecks_AreDeckOptions() {
+		var (_, spirit) = NewGame();
+
+		OptionTargets.For( PowerType.Minor, spirit ).ShouldBe( new OptionTarget( "deck", Deck: "Minor" ) );
+		OptionTargets.For( PowerType.Major, spirit ).ShouldBe( new OptionTarget( "deck", Deck: "Major" ) );
+		OptionTargets.For( PowerType.Innate, spirit ).Kind.ShouldBe( "other" );
+	}
+
+	[Fact]
 	public void Space_PointsAtItsLabel() {
 		var (gs, spirit) = NewGame();
 		Space space = gs.Spaces_Existing.First();
@@ -243,6 +261,12 @@ public class OptionTargets_Tests( GamesFactory factory ) : IClassFixture<GamesFa
 				( t.ToSpace is not null || t.ToSpirit is not null ).ShouldBeTrue( $"{where}: '{option.Id}' is an act with no target" );
 				if( t.ToSpace is not null ) Space( t.ToSpace ).ShouldNotBeNull( $"{where}: '{option.Id}' targets {t.ToSpace}, which isn't in the view" );
 				if( t.ToSpirit is not null ) t.ToSpirit.ShouldBe( view.ViewerSpiritId, $"{where}: '{option.Id}' targets another spirit" );
+				break;
+			case "deck":
+				t.Deck.ShouldBeOneOf( "Minor", "Major" );
+				break;
+			case "element":
+				t.Element.ShouldNotBeNullOrEmpty( where );
 				break;
 			case "action" or "other" or "destroyedPresence":
 				break;

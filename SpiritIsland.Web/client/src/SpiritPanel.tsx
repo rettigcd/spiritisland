@@ -14,6 +14,8 @@ interface Props {
   spirit: SpiritView;
   /** The spirit's tracks, growth, innate powers and rules. Undefined until the static view has loaded. */
   info: SpiritStatic | undefined;
+  /** The game's phase: the growth part is open for Growth and folds away when the game moves on. */
+  phase?: string;
   isViewer: boolean;
   options: readonly OptionView[];
   /** The decision's moves by where they start, and the start the player has picked: a track slot or the destroyed pile can be one. */
@@ -48,7 +50,13 @@ type TrackName = 'energy' | 'cardPlays';
  * decision is asking about (a track slot, a card, an innate power) is highlighted and can be clicked here as well as in the
  * decision panel.
  */
-export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, onSelect, onPickSource, onHoverSource, reached, targetOption, busy, onChoose, otherSpirits = [] }: Props) {
+export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, onSelect, onPickSource, onHoverSource, reached, targetOption, busy, onChoose, otherSpirits = [], phase = 'Growth' }: Props) {
+  // The growth part (the growth actions and the two presence tracks) is open for the Growth phase and folds away when the game leaves it (at a table, when
+  // every spirit has); the player can open or fold it at any time (until the phase changes). It is open whenever the decision is about something in it, so nothing to choose is hidden.
+  const needsGrowthArea = options.some(o => o.target.spirit === spirit.id && (o.target.group != null || o.target.track != null || ['growth', 'track', 'trackPresence', 'destroyedPresence'].includes(o.target.kind)));
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  useEffect(() => setUserOpen(null), [phase]);
+  const growthOpen = needsGrowthArea || (userOpen ?? (phase === 'Growth' || phase === 'Init'));
   const optionWhere = (kinds: readonly string[], match: (o: OptionView) => boolean) =>
     options.find(o => kinds.includes(o.target.kind) && o.target.spirit === spirit.id && match(o));
 
@@ -264,8 +272,12 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
         style={otherSpirits.length > 0 ? { right: `${BADGE_RIGHT + OTHER_BADGE_STEP * otherSpirits.length + 7}px` } : undefined}>Use here</button>}
       {info && (
         <>
-          <h3 title={info.growthPicksNote ? `Pick: ${info.growthPicksNote}` : undefined}>Growth (pick {info.growthPicks})</h3>
-          <ul class="growth">
+          <h3 class="fold" title={info.growthPicksNote ? `Pick: ${info.growthPicksNote}` : undefined}>
+            <button type="button" class="fold-button" aria-expanded={growthOpen} disabled={needsGrowthArea} onClick={() => setUserOpen(!growthOpen)}>
+              Growth{growthOpen ? ` (pick ${info.growthPicks})` : ''}<span class={`chevron ${growthOpen ? 'open' : ''}`} aria-hidden="true">›</span>
+            </button>
+          </h3>
+          {growthOpen && <ul class="growth">
             {info.growthGroups.map((g, gi) => (
               <li key={g.id} class={spirit.growthGroupsUsed.includes(g.id) ? 'used' : ''}>
                 <span class="growth-label" title={`Growth ${gi + 1}`}>G{gi + 1}</span>
@@ -286,7 +298,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
                 {g.energyChange !== 0 ? <span class="muted"> ({g.energyChange > 0 ? '+' : ''}{g.energyChange} energy)</span> : null}
               </li>
             ))}
-          </ul>
+          </ul>}
         </>
       )}
       {/* Always there, even with no elements, so what is below it does not move as elements come and go. */}
@@ -295,6 +307,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       {info && (
         <>
           {/* Beside the tracks: the energy there is now, and the presence that has been destroyed (click it to place it). */}
+          {growthOpen && <>
           <div class="track-row">
             <Track title="Energy" track="energy" slots={info.energyTrack} revealed={spirit.presence.energy.revealed} optionFor={slotOption} spirit={spirit.id} moves={moves} selected={selected} pick={pick} drag={drag} busy={busy} choose={choose} />
             <div class="track-side big-coin"><Coin value={spirit.energy} /></div>
@@ -310,6 +323,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
               })()}
             </div>
           </div>
+          </>}
 
           <h3>Innate powers</h3>
           {info.innates.map(innate => (

@@ -186,6 +186,7 @@ try {
   await sleep(500);
 
   // the pieces are drawn from the top of the screen to the bottom (the lower ones over the higher)
+  await ann.waitForFunction(() => document.querySelectorAll('svg.island > g[data-space]:not(:has(polygon)) image').length >= 3 && document.querySelector('.counts text'), { timeout: 10000 });
   const order = await ann.evaluate(() => { const ys = [...document.querySelectorAll('svg.island > g[data-space]:not(:has(polygon)) image')].map(i => { const r = i.getBoundingClientRect(); return (r.top + r.bottom) / 2; }); return { count: ys.length, sorted: ys.every((y, i) => i === 0 || ys[i - 1] <= y + 1) }; });
   if (order.count < 3 || !order.sorted) throw new Error(`the pieces are not drawn top to bottom: ${JSON.stringify(order)}`);
 
@@ -239,6 +240,12 @@ try {
   if (saved !== 'fast') throw new Error(`the animation speed was not kept: ${saved}`);
   await shot(ann, 'options');
   await ann.select('dialog.options-dialog select[name=speed]', 'normal');
+  // how far the rotate buttons turn: 60 degrees to begin with, 90 when chosen (remembered)
+  if (await ann.evaluate(() => document.querySelector('dialog.options-dialog select[name=rotation]').value) !== '60') throw new Error('the rotate step does not begin at 60 degrees');
+  await ann.select('dialog.options-dialog select[name=rotation]', '90');
+  if (await ann.evaluate(() => localStorage.getItem('rotationStep')) !== '90') throw new Error('the rotate step was not kept');
+  await ann.select('dialog.options-dialog select[name=rotation]', '60');
+
   // piece counts as chips instead of numbers, and back
   await ann.select('dialog.options-dialog select[name=counts]', 'chips');
   await sleep(200);
@@ -253,12 +260,14 @@ try {
   // each player turns their own view of the board
   const lands = page => page.evaluate(() => [...document.querySelectorAll('.island polygon.space')].map(p => p.getAttribute('points')).join(';'));
   const [annBefore, boBefore] = [await lands(ann), await lands(bo)];
-  await ann.click('.rotate-board');
+  await ann.click('.rotate-cw');
   await sleep(500);
   if ((await lands(ann)) === annBefore) throw new Error('the rotate button did not turn the board');
   if ((await lands(bo)) !== boBefore) throw new Error("Ann's rotation turned Bo's board");
   await shot(ann, 'game-ann-turned');
-  for (let i = 0; i < 3; ++i) { await ann.click('.rotate-board'); await sleep(200); }
+  await ann.click('.rotate-ccw'); // the other way puts it back
+  await sleep(300);
+  if ((await lands(ann)) !== annBefore) throw new Error('turning the board back did not put it where it was');
 
   if (await panelOf(bo, 'River Surges in Sunlight')) throw new Error("Bo can see Ann's spirit panel");
   if (!(await panelOf(ann, 'River Surges in Sunlight'))) throw new Error('Ann cannot see her own spirit panel');

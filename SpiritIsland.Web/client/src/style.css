@@ -320,8 +320,10 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .aspects { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; }
 .aspects label { display: flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; }
 .aspects input { width: auto; margin: 0; }
-.island-wrap .rotate-board { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; padding: 4px; }
-.island-wrap .move-hint-bar { padding-left: 38px; } /* room for the rotate button */
+.island-wrap .rotate-board { position: absolute; top: 8px; z-index: 1; display: flex; padding: 4px; }
+.island-wrap .rotate-cw { left: 8px; }
+.island-wrap .rotate-ccw { left: 44px; }
+.island-wrap .move-hint-bar { padding-left: 76px; } /* room for the rotate buttons */
 /* the round's phases: five equal sections; the current one has a line for each player */
 .phase-bar { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 4px 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .phase-bar .phase { display: flex; flex-direction: column; padding: 2px 0; }
@@ -334,8 +336,8 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .phase-bar .phase-line.done { margin-left: 50%; }
 .phase-bar .phase-line.you { border-top-color: #2563eb; }
 .phase-bar .phase-line.away { border-top: 4px dashed #e8920c; }
-.island-wrap .fit-board { position: absolute; top: 8px; left: 44px; z-index: 1; padding: 3px 8px; }
-.island-wrap:has(.fit-board) .move-hint-bar { padding-left: 82px; }
+.island-wrap .fit-board { position: absolute; top: 8px; left: 80px; z-index: 1; padding: 3px 8px; }
+.island-wrap:has(.fit-board) .move-hint-bar { padding-left: 118px; }
 /* a power card in the pop-up, in the printed card's proportions (taller if its text needs it) */
 .power-card { display: flex; flex-direction: column; aspect-ratio: 5 / 7; border: 3px solid #3a5fb0; border-radius: 12px; overflow: hidden; }
 .power-card.fast { border-color: #c0432f; }
@@ -386,3 +388,36 @@ dialog.notice-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog.notice-dialog h2 { margin: 0 0 8px; }
 .notice-body { margin: 0 0 14px; white-space: pre-line; }
 .notice-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+/* a choice of an element: a small window over the game that does not block it, a little see-through */
+.element-popup { position: fixed; z-index: 1200; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
+.element-popup-title { padding: 6px 10px; font-size: .9em; font-weight: 700; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.element-popup-title:active { cursor: grabbing; }
+.element-popup-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; }
+button.element-chip { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; padding: 4px; border-radius: 10px; touch-action: none; cursor: grab;
+  background: color-mix(in srgb, var(--panel) 55%, transparent); }
+.element-any { font-weight: 700; font-size: .9em; }
+img.element-ghost { position: fixed; z-index: 1300; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+/* the Minor and Major decks: the backs of the cards in a small stack, ringed when one may be chosen */
+/* the decks float over the island's box (which is positioned): the box of the decks is all of it, and lets everything but the decks through */
+.decks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.deck { position: absolute; display: block; width: 80px; height: 108px; padding: 0; border: 0; background: none; border-radius: 8px; pointer-events: auto; }
+.deck.movable { cursor: grab; touch-action: none; }
+.deck.movable:active { cursor: grabbing; }
+.deck-stack { position: absolute; inset: 0; }
+.deck-stack img { position: absolute; left: 4px; width: 72px; height: 100px; border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.deck-stack img:nth-child(1) { top: 6px; filter: brightness(.8); }
+.deck-stack img:nth-child(2) { top: 3px; filter: brightness(.9); }
+.deck-stack img:nth-child(3) { top: 0; }
+button.deck.selectable { cursor: grab; touch-action: none; outline: 3px dashed var(--option); outline-offset: 2px; }
+button.deck.selectable:hover { outline-style: solid; outline-color: var(--active); }
+.zone.deck-over { border-style: solid; border-color: var(--active); background: color-mix(in srgb, var(--active) 14%, transparent); }
+img.deck-ghost { position: fixed; z-index: 1300; transform: translate(-50%, -50%) rotate(-4deg); pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+/* the growth part of the spirit panel folds away: its title is a button with a chevron that points right when it is folded and down when it is open */
+.spirit h3.fold { margin: 8px 0 4px; }
+button.fold-button { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: left; }
+button.fold-button:disabled { opacity: 1; cursor: default; }
+button.fold-button:hover:not(:disabled) { color: var(--accent); }
+.chevron { display: inline-block; width: 1em; font-size: 1.3em; line-height: 1; text-align: center; transition: transform .15s; }
+.chevron.open { transform: rotate(90deg); }

@@ -616,6 +616,8 @@ export interface components {
             action?: null | number;
             toSpirit?: null | string;
             use?: null | string;
+            element?: null | string;
+            deck?: null | string;
         };
         OptionView: {
             id: string;

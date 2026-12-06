@@ -396,3 +396,51 @@ Bug (reported by the author): a town destroyed in a ravage and a town built in t
 At the author's request the explore log line names where the Explorer came from: "E2: Explorer (from E0)" (the engine, on main: the Ocean next to the land, or a land with a Town or City, which can be the land itself; if several can, the first by label). The web log line carries that source, and the island now draws the Explorer coming from it instead of working it out (it still does its own guess for a game whose log has no source). Tested: on a coast with no towns every explorer is "from" the ocean, in the engine and as the web log line; the island's choice of source is in `npm run changes`.
 
 Guess to review: when several lands could be the source the first by label is named (so an ocean beats a town on a coast, as the label A0 sorts first); the engine picks no source "at random" as the rules do not care.
+
+## 2026-12-06 18:28 (element choices in a floating window)
+
+At the author's request a choice of an element (Lure's growth, and any other that is only elements) shows a small window over the island: a title with the prompt and a row of the elements offered, in the game's own order (sun, moon, fire, air, water, earth, plant, animal, then "any"), each its picture with its name on hover. The window does not block the game and is 30% see-through; it can be moved by its title (and stays where it was left for the next such choice). An element is chosen by a click or by dragging it onto the spirit's badge (the badge outlines when it will take it); dropped anywhere else it is not chosen. The server marks these options (`element` kind, with the element's name); an element that stands for a choice of several is not shown. The choice's own buttons below stay as another way to choose. The test is `npm run elements`.
+
+Guesses to review: the order is the game's (earth before plant), not the one I first suggested; the window has no close button (the choice must be made); on a phone it starts over the island and can be moved like anywhere else.
+
+## 2026-12-06 18:56 (minor and major decks on the spirit panel)
+
+At the author's request the Minor and Major power card decks are on the spirit's panel (the viewer's own), just above the card areas, drawn from the Maui app's card-back pictures as a small stack (three offset copies with a shadow, so it looks like a deck on the table). They are always there. While the game asks "Which type do you wish to draw" they get the orange dashed ring used for things that can be picked and can be clicked, or dragged onto the spirit's panel, anywhere on it (the panel outlines in green while a deck is over it); dropped elsewhere nothing is chosen. The server marks those options (`deck` kind, Minor or Major). The choice's own buttons below stay as another way. The test is `npm run decks`.
+
+Guesses to review: the pictures are only 72 by 100 pixels, so they are shown at that size and look soft on a high-density screen; no card counts on the decks; the stack's offsets and shadow are my eye's choice.
+
+## 2026-12-06 19:46 (rotate buttons turn by a chosen step, both ways)
+
+At the author's request the board's rotation is no longer in quarter turns: there is a clockwise and a counter-clockwise button, and each press turns the board by the step set in Options ("Rotate buttons turn the board": 30, 60 or 90 degrees, 60 to begin with, remembered by the browser). The turn is kept for the tab, in degrees (so a tab that was already open starts unturned). Only positions are turned, so pieces and names stay upright; the terrain pictures stay as they are.
+
+Guesses to review: the board is drawn a little smaller between right angles (the rotated island needs a larger box); the counter-clockwise button is on the left of the clockwise one.
+
+## 2026-12-06 20:28 (rotate buttons swapped)
+
+At the author's request the clockwise rotate button is now on the left and the counter-clockwise one to its right (they were the other way round).
+
+## 2026-12-06 20:36 (decks moved to the island area)
+
+The author did not like the decks taking vertical room in the spirit panel. They now float over the island's box, bottom left to begin with. Until the game asks which deck to draw from, a deck can be dragged anywhere in that box and stays where it was left (remembered by the browser, kept inside the box as it is resized). While it asks they cannot be moved: they are ringed and work as before (click, or drag onto the spirit's panel; dropped elsewhere nothing happens).
+
+Guess to review: the decks can hide pieces beneath them, which is why they can be moved; they stand over the board, above the pieces and borders.
+
+## 2026-12-06 20:50 (decks only drop on the card areas)
+
+At the author's request a deck dragged to be drawn is only taken by one of the spirit's card areas (In play, Hand, Discard, and the draw area when it shows), not by the whole spirit panel. The area outlines in green while the deck is over it.
+
+## 2026-12-06 20:59 (growth part of the spirit panel folds)
+
+At the author's request the growth part of the spirit panel (the growth actions and the two presence tracks; the elements row between them stays) folds away. Its title is a button with a chevron (right when folded, down when open); folded it reads just "Growth", open "Growth (pick N)". It is open for the Growth phase and folds by itself when the game moves on (at a table, when this spirit is done with the step); the player can click the title at any time to open or fold it, which lasts until the phase changes.
+
+It does not get in the way of dragging: the growth actions and track slots are drag sources, so while the decision is about anything in this part (a growth action to choose, presence to place from a track, destroyed presence) it opens by itself and its title cannot be folded. The rest of the panel moves up when it folds; the badge and the card areas as drop targets are unaffected. The test is `npm run growth`.
+
+Guess to review: it is judged by the game's phase, so at a table it folds when this spirit's Growth step is done rather than when every spirit is.
+
+## 2026-12-06 21:00 (chevron after the title)
+
+At the author's request the folding chevron comes after the Growth title instead of before it.
+
+## 2026-12-06 21:06 (growth part stays open until the game leaves Growth)
+
+Bug (reported by the author): at a table the growth part of the spirit panel folded while the player was still in the Growth phase. It had been told to fold as soon as that player's own spirit was done with its Growth step, which happens while the other players are still in Growth. It is now judged only by the game's phase, so it folds when everyone has moved on (this replaces the guess in the entry above). It also now counts presence being placed from a track (a "move" option with a track) as something that needs it open.

@@ -37,6 +37,8 @@ interface Props {
   focusBoard?: string | null;
   /** How stacked pieces are counted: written (x2) or as chips. */
   countStyle?: CountStyle;
+  /** How many degrees each rotate button turns the board. */
+  rotationStep?: number;
   /** Something is waiting to be read: the island keeps showing the board as it was, and what changed is shown (moving) once it is released. */
   held?: boolean;
 }
@@ -115,13 +117,15 @@ function boardCentres(staticView: StaticView): { board: string; x: number; y: nu
 }
 
 /** The island as seen after turning it: every position turned about the middle. Pictures and writing are placed at these, so they stay upright. */
-function turned(staticView: StaticView, view: GameView, quarterTurns: number): { staticView: StaticView; view: GameView } {
-  if (quarterTurns === 0) return { staticView, view };
+function turned(staticView: StaticView, view: GameView, degrees: number): { staticView: StaticView; view: GameView } {
+  if (degrees === 0) return { staticView, view };
   const w = staticView.worldBounds;
   const middle = { x: w.x + w.width / 2, y: w.y + w.height / 2 };
-  const turn = <T extends { x: number; y: number }>(p: T): T => ({ ...p, ...turnPoint(p, middle, quarterTurns) });
-  const sideways = quarterTurns % 2 === 1;
-  const width = sideways ? w.height : w.width, height = sideways ? w.width : w.height;
+  const turn = <T extends { x: number; y: number }>(p: T): T => ({ ...p, ...turnPoint(p, middle, degrees) });
+  // the rectangle that holds the turned world's corners
+  const corners = [{ x: w.x, y: w.y }, { x: w.x + w.width, y: w.y }, { x: w.x + w.width, y: w.y + w.height }, { x: w.x, y: w.y + w.height }].map(c => turnPoint(c, middle, degrees));
+  const xs = corners.map(c => c.x), ys = corners.map(c => c.y);
+  const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...ys) - Math.min(...ys);
   return {
     staticView: {
       ...staticView,
@@ -132,23 +136,23 @@ function turned(staticView: StaticView, view: GameView, quarterTurns: number): {
   };
 }
 
-// How far this tab has the board turned (kept for the tab, so players, and one person's several tabs, each have their own).
-const TURNS_KEY = 'si:board-turns';
-function savedTurns(): number {
-  try { return Number(sessionStorage.getItem(TURNS_KEY)) % 4 || 0; } catch { return 0; }
+// How far this tab has the board turned, in degrees clockwise (kept for the tab, so players, and one person's several tabs, each have their own).
+const ANGLE_KEY = 'si:board-degrees';
+function savedAngle(): number {
+  try { return ((Number(sessionStorage.getItem(ANGLE_KEY)) % 360) + 360) % 360 || 0; } catch { return 0; }
 }
 
-export function Island({ staticView: unturned, view: liveView, log: liveLog, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null, countStyle = 'numbers', held = false }: Props) {
+export function Island({ staticView: unturned, view: liveView, log: liveLog, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null, countStyle = 'numbers', held = false, rotationStep = 60 }: Props) {
   const seen = useRef({ view: liveView, log: liveLog }); // what the island shows: the latest, or while something is held, what it showed before
   if (!held) seen.current = { view: liveView, log: liveLog };
   const unturnedView = seen.current.view, log = seen.current.log;
-  const [turns, setTurns] = useState(savedTurns);
-  const rotate = () => {
-    const next = (turns + 1) % 4;
-    setTurns(next);
-    try { sessionStorage.setItem(TURNS_KEY, String(next)); } catch { /* a refresh shows the board unturned */ }
+  const [angle, setAngle] = useState(savedAngle);
+  const rotate = (by: number) => {
+    const next = (((angle + by) % 360) + 360) % 360;
+    setAngle(next);
+    try { sessionStorage.setItem(ANGLE_KEY, String(next)); } catch { /* a refresh shows the board unturned */ }
   };
-  const { staticView, view } = turned(unturned, unturnedView, turns);
+  const { staticView, view } = turned(unturned, unturnedView, angle);
   const effects = useEffects(unturnedView.spaces, log, unturned.spaces);
   const middle = { x: unturned.worldBounds.x + unturned.worldBounds.width / 2, y: unturned.worldBounds.y + unturned.worldBounds.height / 2 };
   const onTheWay = arriving(effects);
@@ -166,7 +170,7 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
       return 0 < count ? [{ ...all, count }] : [];
     }));
   const svg = useRef<SVGSVGElement>(null);
-  const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${turns}`);
+  const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${angle}`);
   const { x, y, width, height } = panZoom.box;
   const pixel = useUnitsPerPixel(svg, width, height);
   const boardLabels = staticView.setup.boards.length > 1 ? boardCentres(staticView) : [];
@@ -256,7 +260,13 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
 
   return (
     <>
-    <button type="button" class="rotate-board" onClick={rotate} title="Rotate the board clockwise" aria-label="Rotate the board clockwise">
+    <button type="button" class="rotate-board rotate-ccw" onClick={() => rotate(-rotationStep)} title={`Rotate the board ${rotationStep} degrees counter-clockwise`} aria-label="Rotate the board counter-clockwise">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
+        <path d="M4 3.5v5h5" />
+      </svg>
+    </button>
+    <button type="button" class="rotate-board rotate-cw" onClick={() => rotate(rotationStep)} title={`Rotate the board ${rotationStep} degrees clockwise`} aria-label="Rotate the board clockwise">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" />
         <path d="M20 3.5v5h-5" />
@@ -346,7 +356,7 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
       ))}
       {/* The land a drag would drop on right now, above the borders: a red wash and a thick red outline. */}
       {targetSpace && <polygon class="target-over" points={inside(targetSpace)} stroke-width={pixel * 3} pointer-events="none" />}
-      <EffectsLayer effects={effects} geometry={unturned.spaces} place={p => turnPoint(p, middle, turns)} />
+      <EffectsLayer effects={effects} geometry={unturned.spaces} place={p => turnPoint(p, middle, angle)} />
       {/* How many pieces are stacked (x2), when written: written last, over everything, so no other piece or border covers it or cuts it off. */}
       <g class="counts" pointer-events="none">
         {countStyle === 'numbers'

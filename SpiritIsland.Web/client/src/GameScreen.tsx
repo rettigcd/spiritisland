@@ -19,6 +19,10 @@ import { savedSpeed, saveSpeed } from './animationSpeed';
 import type { Speed } from './animationSpeed';
 import { OptionsDialog } from './OptionsDialog';
 import { NoticeDialog, useNotices } from './Notices';
+import { ElementPopup } from './ElementPopup';
+import { Decks } from './Decks';
+import { savedRotationStep, saveRotationStep } from './rotationStep';
+import type { RotationStep } from './rotationStep';
 import { savedCountStyle, saveCountStyle } from './countStyle';
 import type { CountStyle } from './countStyle';
 import { spreadPresenceHues } from './images';
@@ -43,6 +47,8 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   const [speed, setSpeed] = useState(savedSpeed);
   const changeSpeed = (next: Speed) => { saveSpeed(next); setSpeed(next); };
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [rotationStep, setRotationStep] = useState(savedRotationStep);
+  const chooseRotationStep = (next: RotationStep) => { saveRotationStep(next); setRotationStep(next); };
   const notices = useNotices(state.response ? `${state.response.gameId}:${state.response.view.viewerSpiritId}` : null, state.response?.log ?? []);
   const [countStyle, setCountStyle] = useState(savedCountStyle);
   const chooseCountStyle = (next: CountStyle) => { saveCountStyle(next); setCountStyle(next); };
@@ -104,7 +110,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
         <Menu items={[
           { label: 'Lobby', onSelect: actions.leave },
           ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
-          { label: 'Options', title: 'Animation speed, land backgrounds and how piece counts are shown', onSelect: () => setOptionsOpen(true) },
+          { label: 'Options', title: 'Animation speed, land backgrounds, how piece counts are shown and how far the rotate buttons turn the board', onSelect: () => setOptionsOpen(true) },
           ...(extra ? [{ label: `Sound for questions: ${sound ? 'on' : 'off'}`, title: "A short beep when another spirit's action needs your answer", onSelect: () => { setSound(s => { setSoundEnabled(!s); return !s; }); } }] : []),
           ...(extra && extra.table && !extra.table.result ? [{ label: 'Leave: hand my seat over', title: 'Give your seat to somebody else; the game carries on', disabled: state.busy, onSelect: () => { if (window.confirm('Hand your seat over? You will get a link for the player who takes it, and you will leave the table.')) void extra.handOver(extra.table!.yourSeat); } }] : []),
           ...(extra && response && 1 < seatsAt(response.gameId).length ? [{ label: 'Play another of my seats in this tab', title: 'This browser has more than one seat at this table', onSelect: () => playNoSeatInThisTab(response.gameId) }] : []),
@@ -118,7 +124,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
       </StatusBar>
       {extra && <TableBar extra={extra} busy={busy} onLeave={actions.leave} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
-      {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} onClose={() => setOptionsOpen(false)} />}
+      {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} onClose={() => setOptionsOpen(false)} />}
+      {options.length > 0 && options.every(o => o.target.kind === 'element') && (
+        <ElementPopup key={response.decision?.prompt} prompt={response.decision?.prompt ?? 'Choose an element'} options={options} busy={busy} onChoose={actions.choose} />
+      )}
       {notices.next && <NoticeDialog notice={notices.next} waiting={notices.waiting} onAcknowledge={notices.acknowledge} />}
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 
@@ -142,8 +151,9 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               )}
             </div>
             {staticView
-              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} held={notices.next !== null} />
+              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} held={notices.next !== null} rotationStep={rotationStep} />
               : <p>Loading the board...</p>}
+            <Decks options={options} busy={busy} onChoose={actions.choose} />
           </div>
           <Resizer axis="y" setting={CHOICES_HEIGHT} size={choicesHeight} label="Resize the choices" onResize={setChoicesHeight} />
           <div class="choices">
@@ -158,7 +168,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
         <div class="side">
           {/* At a table a player sees only their own spirit's panel (the others' presence is on the island, their hands are hidden anyway). */}
           {response.view.spirits.filter(s => !extra || s.id === response.view.viewerSpiritId).map(s => (
-            <SpiritPanel key={s.id} otherSpirits={extra ? otherTargets : undefined} spirit={s} info={staticView?.spirits.find(x => x.id === s.id)} isViewer={s.id === response.view.viewerSpiritId} options={options} moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
+            <SpiritPanel key={s.id} phase={response.view.phase} otherSpirits={extra ? otherTargets : undefined} spirit={s} info={staticView?.spirits.find(x => x.id === s.id)} isViewer={s.id === response.view.viewerSpiritId} options={options} moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
               reached={spiritReach.has(s.id)} targetOption={selected ? spiritReach.get(s.id) : undefined} busy={busy} onChoose={actions.choose} />
           ))}
         </div>

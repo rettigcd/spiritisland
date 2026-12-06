@@ -2007,6 +2007,18 @@
               "null",
               "string"
             ]
+          },
+          "element": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deck": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

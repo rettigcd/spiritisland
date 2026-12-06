@@ -29,9 +29,10 @@ export function insetPolygon(corners: readonly Point[], distance: number): Point
   });
 }
 
-/** A point turned clockwise (as seen on screen, where y goes down) about another, by a number of quarter turns. */
-export function turnPoint(p: Point, about: Point, quarterTurns: number): Point {
-  let dx = p.x - about.x, dy = p.y - about.y;
-  for (let i = 0; i < ((quarterTurns % 4) + 4) % 4; i++) [dx, dy] = [-dy, dx];
-  return { x: about.x + dx, y: about.y + dy };
+/** A point turned clockwise (as seen on screen, where y goes down) about another, by a number of degrees (a negative number turns it the other way). */
+export function turnPoint(p: Point, about: Point, degrees: number): Point {
+  if (degrees % 360 === 0) return { x: p.x, y: p.y };
+  const radians = degrees * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  const dx = p.x - about.x, dy = p.y - about.y;
+  return { x: about.x + dx * cos - dy * sin, y: about.y + dx * sin + dy * cos };
 }

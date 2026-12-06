@@ -27,6 +27,9 @@
     "targets": "node scripts/table-targets.mjs",
     "narrow": "node scripts/table-narrow.mjs",
     "notices": "node scripts/solo-notices.mjs",
-    "changes": "node scripts/changes-check.mjs"
+    "changes": "node scripts/changes-check.mjs",
+    "elements": "node scripts/solo-elements.mjs",
+    "decks": "node scripts/solo-decks.mjs",
+    "growth": "node scripts/solo-growth.mjs"
   }
 }

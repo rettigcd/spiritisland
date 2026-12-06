@@ -113,6 +113,8 @@ public record OptionView( string Id, string Label, OptionTarget Target, CardView
 /// "act" (an action together with what it targets: the action's own fields - Spirit and Card for a card or an innate power, or
 /// Spirit, Group and Action for a growth action - plus ToSpace, a land it targets, or ToSpirit, a spirit it targets),
 /// "action" (an action to resolve with nothing to point at: use the label),
+/// "element" (Element: an element to gain, among those on offer),
+/// "deck" (Deck: the Minor or the Major power card deck, to draw from),
 /// "other" (Done, a choice with no picture).
 /// </summary>
 /// <param name="Space">A space id (its label). For a move, the space the token is leaving.</param>
@@ -125,8 +127,10 @@ public record OptionView( string Id, string Label, OptionTarget Target, CardView
 /// <param name="Group">For growth, the index of the growth group (in the static view's GrowthGroups).</param>
 /// <param name="Action">For growth, the index of the action within that group's Actions.</param>
 /// <param name="ToSpirit">For an act, the id of the spirit it targets.</param>
+/// <param name="Element">For an "element" option (a choice of an element to gain), its name: "Sun", "Moon", "Fire", "Air", "Water", "Earth", "Plant", "Animal" or "Any".</param>
+/// <param name="Deck">For a "deck" option (which deck to draw a power card from), "Minor" or "Major".</param>
 /// <param name="Use">For a card, what choosing it does with it (the engine's CardUse): "Play", "AddToHand", "Reclaim", "Forget", "Discard", "Repeat", "Gift", "Impend" or "Accept".</param>
-public record OptionTarget( string Kind, string? Space = null, string? Token = null, string? Spirit = null, string? Card = null, string? Track = null, int? Slot = null, string? ToSpace = null, int? Group = null, int? Action = null, string? ToSpirit = null, string? Use = null );
+public record OptionTarget( string Kind, string? Space = null, string? Token = null, string? Spirit = null, string? Card = null, string? Track = null, int? Slot = null, string? ToSpace = null, int? Group = null, int? Action = null, string? ToSpirit = null, string? Use = null, string? Element = null, string? Deck = null );
 
 public record ResultView( string Outcome, string Cause );
 

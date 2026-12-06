@@ -20,8 +20,14 @@ public static class OptionTargets {
 		PowerCard card => new( "card", Spirit: viewer.SpiritName, Card: card.Title ),
 		InnatePower innate => new( "innate", Spirit: viewer.SpiritName, Card: innate.Title ),
 		IActionFactory action => GrowthTarget( action, viewer ) ?? new( "action" ),
+		// (an element that stands for a choice of several is not a picture to pick: it stays "other")
+		PowerType { Name: "minor" } => new( "deck", Deck: "Minor" ),
+		PowerType { Name: "major" } => new( "deck", Deck: "Major" ),
+		ItemOption<Element> { Item: var element } when IsPlainElement( element ) => new( "element", Element: element.ToString() ),
 		_ => new( "other" ),
 	};
+
+	static bool IsPlainElement( Element element ) => element == Element.Any || element is Element.Sun or Element.Moon or Element.Fire or Element.Air or Element.Water or Element.Earth or Element.Plant or Element.Animal;
 
 	/// <summary> A growth action is the very object its group holds, so which group and which action it is can be found by identity. </summary>
 	static OptionTarget? GrowthTarget( IActionFactory action, Spirit spirit ) {
