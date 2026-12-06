@@ -43,8 +43,9 @@ public class BuildEngine {
 			.SelectLabels()
 			.ToArray();
 
-		if(0 < noBuildsSpaceNames.Length)
-			ActionScope.Current.Log( new Log.InvaderActionEntry( "No build due to no invaders on: " + string.Join( ", ", noBuildsSpaceNames ) ) );
+		// one line for each land, led by the land like the other Invader log lines ("A3: Town")
+		foreach( string label in noBuildsSpaceNames )
+			ActionScope.Current.Log( new Log.InvaderActionEntry( $"{label}: No build due to no invaders" ) );
 	}
 
 	// step 2 - Build where there are build tokens.

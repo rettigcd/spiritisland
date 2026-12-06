@@ -1,3 +1,4 @@
+using SpiritIsland.Web.Oracle;
 using SpiritIsland.Web.View;
 
 namespace SpiritIsland.Web.Tests;
@@ -9,6 +10,23 @@ public class LogAndDetails_Tests {
 	public void RoundsAndPhases_AreShown_AsPhaseLines() {
 		LogFilter.From( new Log.Round( 2 ) ).ShouldBe( new LogLineView( "phase", "=== Round 2 ===" ) );
 		LogFilter.From( new Log.Phase( Phase.Slow ) )!.Kind.ShouldBe( "phase" );
+	}
+
+	[Fact]
+	public async Task BuildingWhereThereAreNoInvaders_LogsEachLandOnItsOwnLine_LedByTheLand() {
+		GameState gs = GameSetup.Builder.BuildGame( GameSetup.Configure( new NewGameRequest( Basegame.RiverSurges.Name, "A", Seed: 1 ) ) );
+		ActionScope.Initialize( gs.RootScope );
+		foreach( Space space in ActionScope.Current.Spaces )
+			foreach( HumanToken invader in space.HumanOfTag( TokenCategory.Invader ).ToArray() )
+				space.Init( invader, 0 ); // nothing on the board to build with
+		List<string> said = [];
+		gs.NewLogEntry += e => { if( e is Log.InvaderActionEntry entry ) said.Add( entry.Msg( Log.LogLevel.Info ) ); };
+
+		await new BuildEngine().ActivateCard( InvaderCard.Stage1( Terrain.Mountain ) );
+
+		string[] noBuilds = [.. said.Where( s => s.Contains( "no invaders" ) )];
+		noBuilds.ShouldNotBeEmpty();
+		noBuilds.ShouldAllBe( s => System.Text.RegularExpressions.Regex.IsMatch( s, "^[A-Z][0-9]+: No build due to no invaders$" ) );
 	}
 
 	[Fact]
