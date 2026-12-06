@@ -20,7 +20,7 @@ public class AllThingsWeaken : BlightCard {
 	static BaseCmd<GameState> ReduceTokenHealthBy1 => 
 
 		// Invaders and Dahan have -1 Health (min, 1).
-		new BaseCmd<GameState>("Invaders have -1 Health.", async gs => {
+		new BaseCmd<GameState>("Invaders and Dahan have -1 Health.", async gs => {
 			// change the defaults
 			var defaults = gs.Tokens.TokenDefaults;
 			foreach(var invaderClass in defaults.Keys.OfType<HumanTokenClass>().ToArray()){
