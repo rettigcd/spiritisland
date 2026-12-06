@@ -4,6 +4,21 @@ namespace SpiritIsland.Tests.Blight;
 
 public class Blight_Tests {
 
+	[Trait("Blight","AllThingsWeaken")]
+	[Fact]
+	public async Task AllThingsWeaken_DoesNothingToBlightGoingBackOnTheCard() {
+		var spirit = new LightningsSwiftStrike();
+		var gs = new SoloGameState( spirit, Boards.A );
+		gs.BlightCard = new InvadersFindTheLandToTheirLiking();
+		gs.Initialize();
+		gs.BlightCard.InitBlight( 2 );
+		gs.AddIslandMod( new SpiritIsland.JaggedEarth.DestroyerOfBeastsAndPresence() );
+		await using ActionScope action = await ActionScope.Start( ActionCategory.Invader );
+
+		// the card is not a land: this must not try to destroy presence next to it
+		await gs.BlightCard.ReturnBlight( 1 ).ShouldComplete( "Returning blight to the card" );
+	}
+
 	[Trait("Blight","FlipCard")]
 	[Fact]
 	public async Task Taking3Blight_FlipsCard() {

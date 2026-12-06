@@ -74,6 +74,7 @@ public class AllThingsWeaken : BlightCard {
 public class DestroyerOfBeastsAndPresence : BaseModEntity, IHandleTokenAdded, ISerializableSpaceEntity {
 	public async Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
 		if(args.Added != Token.Blight) return;
+		if(args.Reason == AddReason.AddedToCard) return; // blight going back on the card is not blight added to a land
 
 		// Destroy all presence in this land.
 		var toDestroy = to.OfAnyTag(Token.Beast)
