@@ -381,3 +381,8 @@ dialog.options-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 /* a close mark that is part of the dialog's heading, not a button on it */
 button.dialog-close { display: flex; padding: 4px; border: 0; background: none; color: var(--muted); border-radius: 4px; }
 button.dialog-close:hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
+dialog.notice-dialog { width: min(480px, 92vw); padding: 16px 20px; border: 2px solid var(--accent); border-radius: 10px; background: var(--panel); color: var(--text); }
+dialog.notice-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog.notice-dialog h2 { margin: 0 0 8px; }
+.notice-body { margin: 0 0 14px; white-space: pre-line; }
+.notice-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }

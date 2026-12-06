@@ -8,7 +8,7 @@ import type { Times } from './animationSpeed';
 export type Change =
   | { kind: 'move'; image: string; from: string; to: string; count: number }
   | { kind: 'appear' | 'vanish'; image: string; space: string; count: number }
-  | { kind: 'invader'; action: string; space: string };
+  | { kind: 'invader'; action: string; space: string; source?: string };
 
 /**
  * The lines of `log` that were not in `previous`. The server sends the most recent lines only, so the old ones may have dropped off the front:
@@ -55,10 +55,12 @@ export function changesBetween(
     result.push({ kind: 'move', image, from, to, count });
   };
 
-  // first the moves the log names, then (a pick of an action still being built logs nothing yet) a loss and a gain in neighbouring lands
+  // First the moves the log names. Then, only when there is nothing new in the log at all (a pick of an action still being built logs nothing
+  // yet), a loss and a gain of the same piece in neighbouring lands are taken to be a move. With log lines they are not: a town destroyed in a
+  // ravage and a town built next door are two separate things, however alike.
   for (const line of lines)
     if (line.move?.from && line.move.to) move(line.move.image, line.move.from, line.move.to, Number(line.move.count));
-  for (const [source, n] of [...delta]) {
+  for (const [source, n] of lines.length === 0 ? [...delta] : []) {
     if (n >= 0) continue;
     const [from, image] = source.split('|') as [string, string];
     for (const target of [...delta.keys()]) {
@@ -72,7 +74,7 @@ export function changesBetween(
     result.push({ kind: n > 0 ? 'appear' : 'vanish', image, space, count: Math.abs(n) });
   }
   for (const line of lines)
-    if (line.invader) result.push({ kind: 'invader', action: line.invader.action, space: line.invader.space });
+    if (line.invader) result.push({ kind: 'invader', action: line.invader.action, space: line.invader.space, source: line.invader.source ?? undefined });
   return result;
 }
 
@@ -115,8 +117,13 @@ function standing(spaces: readonly SpaceView[], space: string, images: readonly 
   return null;
 }
 
-/** Where an explorer comes from: a town or city in the land itself or a neighbouring one, otherwise the neighbouring ocean. */
-function exploredFrom(before: readonly SpaceView[], land: Land, lands: ReadonlyMap<string, Land>): Point | null {
+/**
+ * Where an explorer comes from, as the log named it: the ocean (its middle), or the land with the town or city. When the log does not say (a game
+ * saved before it did) it is worked out: a town or city in the land itself or a neighbouring one, otherwise the neighbouring ocean.
+ */
+function exploredFrom(before: readonly SpaceView[], land: Land, lands: ReadonlyMap<string, Land>, source?: string): Point | null {
+  const named = source ? lands.get(source) : undefined;
+  if (named) return /ocean/i.test(named.terrain) ? centre(named) : standing(before, named.id, SETTLEMENTS) ?? centre(named);
   for (const id of [land.id, ...land.adjacent]) {
     const found = standing(before, id, SETTLEMENTS);
     if (found) return found;
@@ -159,7 +166,7 @@ export function schedule(before: readonly SpaceView[], after: readonly SpaceView
     const explored = change.kind === 'appear' && image === 'Explorer' ? actionAt(space, 'explore') : -1;
     const cause = 0 <= built ? built : 0 <= explored ? explored : actionAt(space, 'ravage');
     const delay = 0 <= cause ? cause * times.invader : 0;
-    const source = 0 <= built ? standing(before, space, INVADERS) : 0 <= explored ? exploredFrom(before, land, lands) : null;
+    const source = 0 <= built ? standing(before, space, INVADERS) : 0 <= explored ? exploredFrom(before, land, lands, actions[explored]?.source) : null;
     steps.push(source ? { ...step, kind: 'emerge', from: source, delay } : { ...step, kind: change.kind, delay });
   }
   return steps;

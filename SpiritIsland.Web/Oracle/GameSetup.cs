@@ -2,7 +2,7 @@ namespace SpiritIsland.Web.Oracle;
 
 /// <summary> What may be chosen when starting a game. </summary>
 /// <param name="Seed">Null picks a random one.</param>
-public record NewGameRequest( string Spirit, string Board, int? Seed = null, string? Adversary = null, int AdversaryLevel = 0 );
+public record NewGameRequest( string Spirit, string Board, int? Seed = null, string? Adversary = null, int AdversaryLevel = 0, bool CommandTheBeasts = false );
 
 /// <summary> The expansions available, and the setup choices they expose. </summary>
 public static class GameSetup {
@@ -51,7 +51,8 @@ public static class GameSetup {
 
 		var cfg = new GameConfiguration { ShuffleNumber = req.Seed ?? Random.Shared.Next() }
 			.ConfigSpirits( req.Spirit )
-			.ConfigBoards( req.Board );
+			.ConfigBoards( req.Board )
+			.ConfigCommandBeasts( req.CommandTheBeasts );
 
 		if( !string.IsNullOrEmpty( req.Adversary ) ) {
 			if( !Adversaries.TryGetValue( req.Adversary, out int[]? levels ) )

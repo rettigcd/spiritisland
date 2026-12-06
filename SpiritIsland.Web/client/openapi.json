@@ -1727,6 +1727,12 @@
           },
           "space": {
             "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1762,6 +1768,16 @@
                 "$ref": "#/components/schemas/LogInvaderView"
               }
             ]
+          },
+          "notice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogNoticeView"
+              }
+            ]
           }
         }
       },
@@ -1792,6 +1808,21 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "LogNoticeView": {
+        "required": [
+          "title",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
           }
         }
       },
@@ -1892,6 +1923,10 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "commandTheBeasts": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2283,6 +2318,10 @@
           "seed": {
             "type": "integer",
             "format": "int32"
+          },
+          "commandTheBeasts": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2758,6 +2797,16 @@
               },
               {
                 "$ref": "#/components/schemas/LogInvaderView"
+              }
+            ]
+          },
+          "notice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogNoticeView"
               }
             ]
           }

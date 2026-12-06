@@ -36,7 +36,7 @@ public sealed class OracleSession : IDisposable {
 
 	/// <summary> Starts a new game and reaches its first decision. </summary>
 	public static SessionState Start( GameConfiguration config ) {
-		using var session = new OracleSession( new SoloGame( GameSetup.Builder.BuildGame( config ) ), startedAt: null );
+		using var session = new OracleSession( new SoloGame( GameSetup.Builder.BuildGame( config ) ), startedAt: null, config.CommandTheBeasts );
 		return session.Replay( [] );
 	}
 
@@ -44,12 +44,13 @@ public sealed class OracleSession : IDisposable {
 	/// <exception cref="InvalidPickException"/>
 	public static SessionState Resume( GameRecord record, IReadOnlyList<string> picks ) {
 		(SoloGame game, _) = SoloGameFile.FromJson( record.ToJson(), GameSetup.Builder );
-		using var session = new OracleSession( game, startedAt: record.Checkpoint );
+		using var session = new OracleSession( game, startedAt: record.Checkpoint, record.Config.CommandTheBeasts );
 		return session.Replay( picks );
 	}
 
-	OracleSession( SoloGame game, JsonObject? startedAt ) {
+	OracleSession( SoloGame game, JsonObject? startedAt, bool commandTheBeasts ) {
 		_game = game;
+		_commandTheBeasts = commandTheBeasts;
 		_game.LogExceptions = true;
 		// Actions are offered together with what they target, so the client can show everything a power could hit and let the
 		// player pick the power and its target in one go. Set on every replay, because picks are matched by option text.
@@ -103,7 +104,7 @@ public sealed class OracleSession : IDisposable {
 			completed = [.. _log.Where( l => l.Version < _baselineVersion ).Select( l => l.Line )];
 			pending = [.. _log.Where( l => _baselineVersion <= l.Version ).Select( l => l.Line )];
 		}
-		return new SessionState( _baseline!, moved, [.. _picksSinceBaseline], StaticViewBuilder.Build( _game.GameState ), GameViewBuilder.Build( _game.GameState, _game.Spirit ),
+		return new SessionState( _baseline!, moved, [.. _picksSinceBaseline], StaticViewBuilder.Build( _game.GameState, _commandTheBeasts ), GameViewBuilder.Build( _game.GameState, _game.Spirit ),
 			decision, Result(), completed, pending );
 	}
 
@@ -197,6 +198,7 @@ public sealed class OracleSession : IDisposable {
 	readonly SoloGame _game;
 	readonly bool _resumed;
 	readonly List<(int Version, LogLineView Line)> _log = [];
+	readonly bool _commandTheBeasts;
 	IDecision? _pending;
 	Exception? _failure;
 	JsonObject? _baseline;

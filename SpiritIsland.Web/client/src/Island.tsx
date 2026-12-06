@@ -37,6 +37,8 @@ interface Props {
   focusBoard?: string | null;
   /** How stacked pieces are counted: written (x2) or as chips. */
   countStyle?: CountStyle;
+  /** Something is waiting to be read: the island keeps showing the board as it was, and what changed is shown (moving) once it is released. */
+  held?: boolean;
 }
 
 /** A token being dragged: where it started, whether it has really moved yet (a click is not a drag), and where the pointer is. */
@@ -136,7 +138,10 @@ function savedTurns(): number {
   try { return Number(sessionStorage.getItem(TURNS_KEY)) % 4 || 0; } catch { return 0; }
 }
 
-export function Island({ staticView: unturned, view: unturnedView, log, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null, countStyle = 'numbers' }: Props) {
+export function Island({ staticView: unturned, view: liveView, log: liveLog, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null, countStyle = 'numbers', held = false }: Props) {
+  const seen = useRef({ view: liveView, log: liveLog }); // what the island shows: the latest, or while something is held, what it showed before
+  if (!held) seen.current = { view: liveView, log: liveLog };
+  const unturnedView = seen.current.view, log = seen.current.log;
   const [turns, setTurns] = useState(savedTurns);
   const rotate = () => {
     const next = (turns + 1) % 4;

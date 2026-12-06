@@ -14,6 +14,7 @@ export type OptionView = S['OptionView'];
 export type OptionTarget = S['OptionTarget'];
 export type ResultView = S['ResultView'];
 export type LogLineView = S['LogLineView'];
+export type LogNoticeView = S['LogNoticeView'];
 export type SpiritStatic = S['SpiritStatic'];
 export type SlotView = S['SlotView'];
 export type GrowthGroupView = S['GrowthGroupView'];

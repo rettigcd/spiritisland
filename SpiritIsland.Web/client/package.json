@@ -25,6 +25,8 @@
     "drag": "node scripts/table-drag.mjs",
     "tabs": "node scripts/table-tabs.mjs",
     "targets": "node scripts/table-targets.mjs",
-    "narrow": "node scripts/table-narrow.mjs"
+    "narrow": "node scripts/table-narrow.mjs",
+    "notices": "node scripts/solo-notices.mjs",
+    "changes": "node scripts/changes-check.mjs"
   }
 }

@@ -33,6 +33,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
   const [adversary, setAdversary] = useState('');
   const [level, setLevel] = useState(0);
   const [seed, setSeed] = useState('');
+  const [beasts, setBeasts] = useState(true); // Command the Beasts
   const [hostName, setHostName] = useState('');
   const [hostError, setHostError] = useState<string | null>(null);
   const tables = tablesHeld();
@@ -82,6 +83,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
       seed: parsed !== undefined && Number.isInteger(parsed) ? parsed : undefined,
       adversary: adversary || undefined,
       adversaryLevel: adversary ? level : 0,
+      commandTheBeasts: beasts,
     });
   };
 
@@ -126,6 +128,9 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
         )}
         <label>Seed (blank for a random game)
           <input type="number" value={seed} onInput={e => setSeed(e.currentTarget.value)} />
+        </label>
+        <label class="check">Command the Beasts
+          <input type="checkbox" checked={beasts} onChange={e => setBeasts(e.currentTarget.checked)} />
         </label>
         <button type="submit" disabled={busy || !options}>{busy ? 'Starting...' : 'Start'}</button>
       </form>}

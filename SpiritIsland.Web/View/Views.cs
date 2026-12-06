@@ -15,7 +15,11 @@ public record OracleResponse( string GameId, int CheckpointVersion, string[] Pic
 /// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move" or "other".</param>
 /// <param name="Move">Set when the line is a piece moving, so a client can show it.</param>
 /// <param name="Invader">Set when the line is something the invaders did in one land.</param>
-public record LogLineView( string Kind, string Text, LogMoveView? Move = null, LogInvaderView? Invader = null );
+/// <param name="Notice">Set when the line is something the players must be shown and acknowledge.</param>
+public record LogLineView( string Kind, string Text, LogMoveView? Move = null, LogInvaderView? Invader = null, LogNoticeView? Notice = null );
+
+/// <summary> Something every player is shown in a dialog and must acknowledge: a fear card, the island being blighted, Command the Beasts. </summary>
+public record LogNoticeView( string Title, string Body );
 
 /// <param name="Image">The piece's picture, as in <see cref="TokenView.Image"/>.</param>
 /// <param name="From">The land it left; null when it did not come from the island (a presence track, say).</param>
@@ -23,7 +27,8 @@ public record LogLineView( string Kind, string Text, LogMoveView? Move = null, L
 public record LogMoveView( string Image, string? From, string? To, int Count );
 
 /// <param name="Action">"explore", "build" or "ravage".</param>
-public record LogInvaderView( string Action, string Space );
+/// <param name="Source">For an explore, the land the Explorer came from (the Ocean, or a land with a Town or City); null when not known.</param>
+public record LogInvaderView( string Action, string Space, string? Source = null );
 
 /// <summary>
 /// Everything a player may see of the game right now. Built by <see cref="GameViewBuilder"/>, which never reads what is
@@ -143,7 +148,8 @@ public record ErrorView( string Error );
 public record StaticView( string StaticVersion, SetupView Setup, BoundsView WorldBounds, SpaceGeometry[] Spaces, SpiritStatic[] Spirits );
 
 /// <param name="Seed">The game's number (its shuffle number): starting a game with the same spirit, board, adversary and seed plays the same game again.</param>
-public record SetupView( string[] Boards, AdversaryView? Adversary, int Seed );
+/// <param name="CommandTheBeasts">Whether the game was set up with Command the Beasts (so a replay can be set up the same).</param>
+public record SetupView( string[] Boards, AdversaryView? Adversary, int Seed, bool CommandTheBeasts = false );
 
 /// <param name="Rules"> The adversary's rules at this level, as text. </param>
 public record AdversaryView( string Name, int Level, string Rules );

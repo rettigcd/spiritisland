@@ -554,12 +554,14 @@ export interface components {
         LogInvaderView: {
             action: string;
             space: string;
+            source?: null | string;
         };
         LogLineView: {
             kind: string;
             text: string;
             move?: null | components["schemas"]["LogMoveView"];
             invader?: null | components["schemas"]["LogInvaderView"];
+            notice?: null | components["schemas"]["LogNoticeView"];
         };
         LogMoveView: {
             image: string;
@@ -567,6 +569,10 @@ export interface components {
             to: null | string;
             /** Format: int32 */
             count: number;
+        };
+        LogNoticeView: {
+            title: string;
+            body: string;
         };
         MenuAct: {
             id: string;
@@ -591,6 +597,8 @@ export interface components {
              * @default 0
              */
             adversaryLevel: number;
+            /** @default false */
+            commandTheBeasts: boolean;
         };
         OptionTarget: {
             kind: string;
@@ -687,6 +695,8 @@ export interface components {
             adversary: null | components["schemas"]["AdversaryView"];
             /** Format: int32 */
             seed: number;
+            /** @default false */
+            commandTheBeasts: boolean;
         };
         SlotView: {
             id: string;
@@ -791,6 +801,7 @@ export interface components {
             step: string;
             move?: null | components["schemas"]["LogMoveView"];
             invader?: null | components["schemas"]["LogInvaderView"];
+            notice?: null | components["schemas"]["LogNoticeView"];
         };
         TableSeatView: {
             name: string;

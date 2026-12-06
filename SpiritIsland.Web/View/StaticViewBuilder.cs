@@ -7,12 +7,13 @@ namespace SpiritIsland.Web.View;
 /// <summary> Projects the parts of the game that rarely change. See <see cref="StaticView"/>. Plain engine reads, no web types. </summary>
 public static class StaticViewBuilder {
 
-	public static StaticView Build( GameState gs ) {
+	/// <param name="commandTheBeasts">What the game was configured with (the game itself does not say).</param>
+	public static StaticView Build( GameState gs, bool commandTheBeasts = false ) {
 		ActionScope.Initialize( gs.RootScope ); // engine state is read through the AsyncLocal scope
 		var screen = ScreenCoordinates.For( gs ); // the engine's y points up, a screen's down
 		var content = new StaticView(
 			StaticVersion: "",
-			new SetupView( [.. gs.Island.Boards.Select( b => b.Name )], AdversaryOf( gs ), gs.ShuffleNumber ),
+			new SetupView( [.. gs.Island.Boards.Select( b => b.Name )], AdversaryOf( gs ), gs.ShuffleNumber, commandTheBeasts ),
 			Bounds( screen.World ),
 			[.. gs.Spaces_Unfiltered.Select( s => GeometryOf( s, screen ) )],
 			[.. gs.Spirits.Select( SpiritOf )] );

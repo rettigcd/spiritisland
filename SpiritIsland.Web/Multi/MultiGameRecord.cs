@@ -29,12 +29,12 @@ public sealed record SeatRecord( string Token, string Name, string? ClaimCode = 
 /// <summary> One line of the table's log: what a committed action logged, with the version it made and the seat that did it. </summary>
 /// <param name="Kind">For colouring: "phase", "invaders", "fear-blight", "bad" or "other" (see <see cref="View.LogFilter"/>).</param>
 /// <param name="Step">The step the game was in (an Invader-phase line is not the spirit's own, though seat 0 committed it).</param>
-public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "", View.LogMoveView? Move = null, View.LogInvaderView? Invader = null ) {
-	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step, JsonSerializer.SerializeToNode( Move ), JsonSerializer.SerializeToNode( Invader ) );
+public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "", View.LogMoveView? Move = null, View.LogInvaderView? Invader = null, View.LogNoticeView? Notice = null ) {
+	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step, JsonSerializer.SerializeToNode( Move ), JsonSerializer.SerializeToNode( Invader ), JsonSerializer.SerializeToNode( Notice ) );
 	public static TableLogLine FromJson( JsonNode json ) {
 		JsonArray a = json.AsArray(); // (lines saved by earlier versions are shorter)
 		return new( a[0]!.GetValue<int>(), a[1]!.GetValue<int>(), a[2]!.GetValue<string>(), a[3]!.GetValue<string>(), a.Count > 4 ? a[4]!.GetValue<string>() : "",
-			a.Count > 5 ? a[5]?.Deserialize<View.LogMoveView>() : null, a.Count > 6 ? a[6]?.Deserialize<View.LogInvaderView>() : null );
+			a.Count > 5 ? a[5]?.Deserialize<View.LogMoveView>() : null, a.Count > 6 ? a[6]?.Deserialize<View.LogInvaderView>() : null, a.Count > 7 ? a[7]?.Deserialize<View.LogNoticeView>() : null );
 	}
 }
 

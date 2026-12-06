@@ -38,7 +38,8 @@ export function useEffects(spaces: readonly SpaceView[], log: readonly LogLineVi
     const invading = steps.some(s => s.kind === 'land');
     const wait = invading ? Math.max(0, invadersUntil.current - now) : 0;
     const added = steps.map(s => ({ ...s, id: nextId.current++, size: land.get(s.space)!.tokenSize, delay: wait + s.delay }));
-    if (invading) invadersUntil.current = now + Math.max(...added.map(e => e.delay + e.duration));
+    const finishes = now + Math.max(...added.map(e => e.delay + e.duration));
+    if (invading) invadersUntil.current = finishes;
     setEffects(list => [...list, ...added]);
     for (const effect of added) {
       const timer = window.setTimeout(() => {

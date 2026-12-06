@@ -362,3 +362,37 @@ At the author's request the borders are drawn straight after the lands and befor
 ## 2026-12-06 12:58 (blight picture smaller)
 
 At the author's request the blight token's picture is drawn at 75% of its size (`PICTURE_SCALE` in Island.tsx, which can hold other pieces). The ring round a piece, which is also its click and drag area, and the badges keep their full size.
+
+## 2026-12-06 13:02 (Command the Beasts in solo)
+
+At the author's request the solo form has a Command the Beasts checkbox, checked to begin with, and the game is set up with it (a fear deck with one more level-2 card, and the beast powers). The setting is kept with the game and is part of the setup the server reports, so "Replay game" starts the same game. The API's request has it too (`CommandTheBeasts`, off if not given, so existing callers keep what they had).
+
+Guess to review: the choice is not remembered between visits; it is checked every time.
+
+## 2026-12-06 15:25 (notices that must be acknowledged)
+
+At the author's request a fear card coming up, the island being blighted and a Command the Beasts card are each shown in a dialog that stays until the player presses OK (Escape or a click outside do not close it). The server marks those log lines with a `notice` (title and text); the client shows them one at a time, in order, with "N more" when others wait. They wait until the animations on the island are over.
+
+Which notices were acknowledged is kept by the browser per player and game, so one that arrives while a player is away is shown when they come back. A game seen for the first time in a browser shows nothing for what already happened; that is only marked as read. At a table every player has to acknowledge their own; nothing stops the game for those who have not.
+
+Not seen in a real game: the dialog was tested with notices added to a server reply, and the server's marking is tested for Command the Beasts only (the fear and blight cards need a game that gets there). Guesses to review: the titles ("Fear card: <name>", "The island is blighted: <name>", "Command the Beasts") and that a fear card shows the text of every terror level when it is not yet known which applies.
+
+## 2026-12-06 15:35 (fear card notice names its terror level)
+
+At the author's request the fear card notice's title carries the terror level that applies ("Fear card: <name> (Terror Level 2)") and its text is that level's alone, not "2 : ..." and not the other levels. Only a card flipped without a known level (not expected in play) still lists all three. This also corrects the entry above: it said the dialog might show every level, which is not the normal case.
+
+## 2026-12-06 15:37 (notices before the moves)
+
+At the author's request a notice is read before the pieces move. While one is waiting the island keeps showing the board (and the log) as it was before; when the last one is acknowledged it shows the new board and plays the moves. (Before, the notice waited for the animations.) The rest of the screen, such as the status line, is already up to date behind the dialog.
+
+Guess to review: the board is held for every kind of notice, including Command the Beasts, so a notice and its moves are always in that order.
+
+## 2026-12-06 17:15 (a destroyed piece and a built one are not a move)
+
+Bug (reported by the author): a town destroyed in a ravage and a town built in the next land were animated as the town sliding. The island pairs a loss in one land with a gain of the same piece in a neighbouring one as a move, a guess meant for the player's own moves (which log nothing until committed). It now does that only when there are no new log lines; with log lines, only the moves the log names are moves, and a ravage plus a build next door is a piece vanishing and a piece being built. The checks for this (and for the rest of src/changes.ts) are in `npm run changes`.
+
+## 2026-12-06 18:01 (explorers come from where the log says)
+
+At the author's request the explore log line names where the Explorer came from: "E2: Explorer (from E0)" (the engine, on main: the Ocean next to the land, or a land with a Town or City, which can be the land itself; if several can, the first by label). The web log line carries that source, and the island now draws the Explorer coming from it instead of working it out (it still does its own guess for a game whose log has no source). Tested: on a coast with no towns every explorer is "from" the ocean, in the engine and as the web log line; the island's choice of source is in `npm run changes`.
+
+Guess to review: when several lands could be the source the first by label is named (so an ocean beats a town on a coast, as the label A0 sorts first); the engine picks no source "at random" as the rules do not care.

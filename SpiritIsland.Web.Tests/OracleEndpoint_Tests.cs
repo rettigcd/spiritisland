@@ -43,6 +43,20 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 	}
 
 	[Fact]
+	public async Task NewGame_KeepsWhetherItIsSetUpWithCommandTheBeasts() {
+		foreach( bool beasts in new[] { true, false } ) {
+			var player = new Player( factory );
+			OracleResponse first = await player.NewAsync( River with { CommandTheBeasts = beasts } );
+
+			StaticView fresh = ( await factory.CreateClient().GetFromJsonAsync<StaticView>( $"/api/games/{first.GameId}/static" ) )!;
+			fresh.Setup.CommandTheBeasts.ShouldBe( beasts );
+			// (it is kept with the game: later requests load it from the file)
+			OracleResponse later = await player.ReadAsync();
+			later.StaticVersion.ShouldBe( first.StaticVersion );
+		}
+	}
+
+	[Fact]
 	public async Task NewGame_ReturnsTheFirstDecision() {
 		var player = new Player( factory );
 		OracleResponse first = await player.NewAsync( River );

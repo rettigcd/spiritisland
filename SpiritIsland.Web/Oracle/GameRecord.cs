@@ -29,7 +29,7 @@ public sealed record GameRecord(
 		json["CheckpointVersion"] = CheckpointVersion;
 		json["Over"] = Over;
 		json["FinishingPicks"] = new JsonArray( [.. (FinishingPicks ?? []).Select( p => (JsonNode)p )] );
-		json["Log"] = new JsonArray( [.. (Log ?? []).Select( l => (JsonNode)new JsonArray( l.Kind, l.Text, JsonSerializer.SerializeToNode( l.Move ), JsonSerializer.SerializeToNode( l.Invader ) ) )] );
+		json["Log"] = new JsonArray( [.. (Log ?? []).Select( l => (JsonNode)new JsonArray( l.Kind, l.Text, JsonSerializer.SerializeToNode( l.Move ), JsonSerializer.SerializeToNode( l.Invader ), JsonSerializer.SerializeToNode( l.Notice ) ) )] );
 		return json;
 	}
 
@@ -42,6 +42,6 @@ public sealed record GameRecord(
 		[.. json["FinishingPicks"]!.AsArray().Select( n => n!.GetValue<string>() )],
 		// games saved before the log was kept have none
 		json["Log"] is JsonArray log ? [.. log.Select( n => n!.AsArray() ).Select( a => new LogLineView( a[0]!.GetValue<string>(), a[1]!.GetValue<string>(),
-			a.Count > 2 ? a[2]?.Deserialize<LogMoveView>() : null, a.Count > 3 ? a[3]?.Deserialize<LogInvaderView>() : null ) )] : []
+			a.Count > 2 ? a[2]?.Deserialize<LogMoveView>() : null, a.Count > 3 ? a[3]?.Deserialize<LogInvaderView>() : null, a.Count > 4 ? a[4]?.Deserialize<LogNoticeView>() : null ) )] : []
 	);
 }

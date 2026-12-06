@@ -18,6 +18,7 @@ import { setSoundEnabled, soundEnabled } from './alerts';
 import { savedSpeed, saveSpeed } from './animationSpeed';
 import type { Speed } from './animationSpeed';
 import { OptionsDialog } from './OptionsDialog';
+import { NoticeDialog, useNotices } from './Notices';
 import { savedCountStyle, saveCountStyle } from './countStyle';
 import type { CountStyle } from './countStyle';
 import { spreadPresenceHues } from './images';
@@ -42,6 +43,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   const [speed, setSpeed] = useState(savedSpeed);
   const changeSpeed = (next: Speed) => { saveSpeed(next); setSpeed(next); };
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const notices = useNotices(state.response ? `${state.response.gameId}:${state.response.view.viewerSpiritId}` : null, state.response?.log ?? []);
   const [countStyle, setCountStyle] = useState(savedCountStyle);
   const chooseCountStyle = (next: CountStyle) => { saveCountStyle(next); setCountStyle(next); };
   const [picked, setPicked] = useState<SourceKey | null>(null); // where the move or action being made starts, once the player has picked it
@@ -89,7 +91,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
     if (!setup || !window.confirm('Start this game again from the beginning? This game stays saved.')) return;
     void actions.start({
       spirit: response.view.viewerSpiritId, board: setup.boards[0] ?? 'A', seed: setup.seed,
-      adversary: setup.adversary?.name, adversaryLevel: setup.adversary?.level ?? 0,
+      adversary: setup.adversary?.name, adversaryLevel: setup.adversary?.level ?? 0, commandTheBeasts: setup.commandTheBeasts,
     });
   };
 
@@ -117,6 +119,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
       {extra && <TableBar extra={extra} busy={busy} onLeave={actions.leave} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} onClose={() => setOptionsOpen(false)} />}
+      {notices.next && <NoticeDialog notice={notices.next} waiting={notices.waiting} onAcknowledge={notices.acknowledge} />}
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 
 
@@ -139,7 +142,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               )}
             </div>
             {staticView
-              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} />
+              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} held={notices.next !== null} />
               : <p>Loading the board...</p>}
           </div>
           <Resizer axis="y" setting={CHOICES_HEIGHT} size={choicesHeight} label="Resize the choices" onResize={setChoicesHeight} />

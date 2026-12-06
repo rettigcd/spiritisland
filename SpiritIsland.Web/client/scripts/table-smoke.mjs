@@ -80,6 +80,9 @@ try {
   const ann = await player('Ann');
   await ann.goto(URL, { waitUntil: 'domcontentloaded' });
   await ann.waitForSelector('form');
+  // the solo form has Command the Beasts, checked to begin with
+  const beasts = await ann.evaluate(() => { const l = [...document.querySelectorAll('form label')].find(x => x.textContent.trim().startsWith('Command the Beasts')); return l ? l.querySelector('input').checked : null; });
+  if (beasts !== true) throw new Error(`the solo form's Command the Beasts is ${beasts}, not checked`);
   await clickButton(ann, 'Multi-player');
   await ann.waitForFunction(() => document.body.innerText.includes('Play with others'), { polling: 250 });
   // no table without a name: the button stays disabled for an empty name and for one of only spaces
