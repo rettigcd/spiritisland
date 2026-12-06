@@ -182,6 +182,14 @@ try {
   await ann.setViewport({ width: 1400, height: 900 });
   await sleep(500);
 
+  // the pieces are drawn from the top of the screen to the bottom (the lower ones over the higher)
+  const order = await ann.evaluate(() => { const ys = [...document.querySelectorAll('svg.island > g[data-space]:not(:has(polygon)) image')].map(i => { const r = i.getBoundingClientRect(); return (r.top + r.bottom) / 2; }); return { count: ys.length, sorted: ys.every((y, i) => i === 0 || ys[i - 1] <= y + 1) }; });
+  if (order.count < 3 || !order.sorted) throw new Error(`the pieces are not drawn top to bottom: ${JSON.stringify(order)}`);
+
+  // the piece counts (x2) are written in a layer above every piece and border
+  const counts = await ann.evaluate(() => { const kids = [...document.querySelector('svg.island').children]; return { above: kids.indexOf(document.querySelector('.counts')) > kids.indexOf(document.querySelector('.borders')), written: document.querySelectorAll('.counts text').length, inTokens: [...document.querySelectorAll('.token text')].filter(t => /^x\d/.test(t.textContent)).length }; });
+  if (!counts.above || counts.written < 1 || counts.inTokens > 0) throw new Error(`the piece counts are not on top: ${JSON.stringify(counts)}`);
+
   // the board pans and zooms: wheel, drag the background, and "Fit" puts it back; a drag that pans chooses nothing
   const viewBox = () => ann.evaluate(() => document.querySelector('svg.island').getAttribute('viewBox').split(' ').map(Number));
   const fit = await viewBox();
@@ -216,6 +224,28 @@ try {
 
   // note every animation that gets drawn on Ann's board from here on
   await ann.evaluate(() => { window.seenEffects = new Set(); new MutationObserver(() => document.querySelectorAll('.effects .fx').forEach(e => { window.seenEffects.add(e.getAttribute('class')); if (e.classList.contains('fx-land')) (window.landDelays ??= new Set()).add(Math.round(parseFloat(e.style.animationDelay))); })).observe(document.body, { childList: true, subtree: true }); });
+
+  // the options are in a dialog opened from the menu, not in the menu
+  await ann.click('.menu-button');
+  const labels = await ann.evaluate(() => [...document.querySelectorAll('.menu-list button')].map(b => b.textContent));
+  if (!labels.includes('Options') || labels.some(l => /Animation speed|Land backgrounds/.test(l))) throw new Error(`the menu is wrong: ${labels.join(' | ')}`);
+  await ann.evaluate(() => [...document.querySelectorAll('.menu-list button')].find(b => b.textContent === 'Options').click());
+  await ann.waitForSelector('dialog.options-dialog[open]');
+  await ann.select('dialog.options-dialog select[name=speed]', 'fast');
+  const saved = await ann.evaluate(() => localStorage.getItem('animationSpeed'));
+  if (saved !== 'fast') throw new Error(`the animation speed was not kept: ${saved}`);
+  await shot(ann, 'options');
+  await ann.select('dialog.options-dialog select[name=speed]', 'normal');
+  // piece counts as chips instead of numbers, and back
+  await ann.select('dialog.options-dialog select[name=counts]', 'chips');
+  await sleep(200);
+  const chips = await ann.evaluate(() => ({ chips: document.querySelectorAll('.chips-layer .chips').length, numbers: document.querySelectorAll('.counts text').length }));
+  if (chips.chips < 1 || chips.numbers > 0) throw new Error(`the chips are not drawn: ${JSON.stringify(chips)}`);
+  await ann.select('dialog.options-dialog select[name=counts]', 'numbers');
+  await sleep(200);
+  if (await ann.evaluate(() => document.querySelectorAll('.chips-layer .chips').length) > 0) throw new Error('the chips stayed when numbers were chosen');
+  await ann.click('dialog.options-dialog button.dialog-close');
+  await ann.waitForFunction(() => !document.querySelector('dialog.options-dialog'));
 
   // each player turns their own view of the board
   const lands = page => page.evaluate(() => [...document.querySelectorAll('.island polygon.space')].map(p => p.getAttribute('points')).join(';'));

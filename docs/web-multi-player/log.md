@@ -316,3 +316,49 @@ At the author's request the game menu's "Games" item is now "Lobby". The solo ga
 At the author's request: a built town or city grows out of an invader already in its land; an explorer comes from a town or city (in its land or a neighbouring one), otherwise from the neighbouring ocean; what the invaders do is shown one land's action after another, a piece staying off its land until it gets there. The game menu has "Animation speed: slow / normal / fast / off" (each click goes to the next; remembered by the browser). Normal is 0.9s an invader action and 0.7s a piece; slow doubles and fast halves them.
 
 Guesses to review: of several possible sources the first found is used, preferring a city to a town; the explorer's source is worked out by the client from the board, not told by the engine, so with special rules it may not be the real one; pieces still on their way cannot be clicked; the speed also governs players' moves.
+
+## 2026-12-06 10:12 (options dialog)
+
+At the author's request "Animation speed" and "Land backgrounds" are out of the hamburger menu and in an Options dialog (menu item "Options"): each is a drop-down, saved by the browser as before. The menu keeps the rest, including the sound for questions.
+
+Guess to review: the sound setting stayed in the menu (only the two named were moved).
+
+## 2026-12-06 10:22 (options dialog close mark)
+
+At the author's request the Options dialog's Close button is an X with no border or background (it dims until hovered), so it reads as part of the dialog. The log dialog still has its Close button.
+
+## 2026-12-06 10:34 (animation times)
+
+At the author's request the speeds were shifted. Fast is what Normal was, Normal is what Slow was, and Slow is twice that: a piece 0.7 / 1.4 / 2.8 s, one land's invader action 0.9 / 1.8 / 3.6 s, and the gap between simultaneous moves 0.09 / 0.18 / 0.36 s (fast / normal / slow). They are in `TIMES` in `animationSpeed.ts`, replacing the single multiplier.
+
+## 2026-12-06 10:46 (piece counts drawn on top)
+
+At the author's request the stack counts (x2) are written in a layer above every piece, border and highlight, so nothing covers them or cuts them off at a land's edge. Health badges (the letters on invaders and dahan) stayed where they were: only the counts were asked for.
+
+## 2026-12-06 10:55 (piece counts as chips)
+
+A new option, "Piece counts" in the Options dialog: Numbers (x2, as before) or Chips. A stack of pieces is drawn as one piece standing on poker chips seen from a little above: red chips at the bottom, then white, as wide as the piece's picture and 7% of that thick, with marks round the rim. Each red chip is 5 more pieces and each white 1 more, on top of the piece itself.
+
+Guesses to review: the piece counts as the first one, so 1 piece has no chips, 2 have one white, 6 have one red, 7 one red and one white (if you meant the chips to add up to the whole count, it is a one-line change in `chipsFor`); the chips are written under the piece's picture, in the same top layer as the numbers, so they are not covered by borders, but a piece's chips can be over a neighbouring piece below it; there are at most 4 whites, so a big stack shows its size by its height.
+
+## 2026-12-06 11:06 (chips under their pieces)
+
+The author's correction to the chips: they are drawn below the piece they count, so it looks to stand on them (the top face of the top chip is 0.34 of the piece's size below its middle, the same for every piece), and explorers' chips are half the width of their picture to fit the narrow base. To get the order right the pieces now have a layer of their own above a layer of all the chips, above all the lands. So chips and pieces are covered by a land's border, as the pieces always were, and no longer by a neighbouring land's fill.
+
+Guess to review: 0.34 and 0.5 were worked out from the author's picture; other pieces (towns, cities, dahan, beasts) use the full width.
+
+## 2026-12-06 11:08 (chips a pixel thicker)
+
+At the author's request each chip is 1 screen pixel thicker than before (7% of the piece's size, plus 1 pixel at whatever zoom the island is shown).
+
+## 2026-12-06 11:12 (pieces drawn top to bottom)
+
+At the author's request all pieces are now drawn in order of how high they are on the screen (every land together, not land by land), so where two overlap the lower one is on top and looks nearer. This follows the board's rotation (it is the position on the screen that counts).
+
+## 2026-12-06 12:52 (borders moved down)
+
+At the author's request the borders are drawn straight after the lands and before the chips and pieces (they were above the pieces). Pieces, chips and everything else are therefore never crossed by a border line; the highlights, animations and counts were already above them. Order now: lands, borders, chips, pieces, highlights, drop target, animations, counts, arrow, dragged piece.
+
+## 2026-12-06 12:58 (blight picture smaller)
+
+At the author's request the blight token's picture is drawn at 75% of its size (`PICTURE_SCALE` in Island.tsx, which can hold other pieces). The ring round a piece, which is also its click and drag area, and the badges keep their full size.

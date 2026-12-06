@@ -2,8 +2,21 @@
 export const SPEEDS = ['slow', 'normal', 'fast', 'off'] as const;
 export type Speed = typeof SPEEDS[number];
 
-/** What a duration at normal speed is multiplied by. */
-export const FACTOR: Record<Speed, number> = { slow: 2, normal: 1, fast: 0.5, off: 0 };
+/** How long things take at each speed, in milliseconds. */
+export interface Times {
+  /** A piece moving, appearing or vanishing. */
+  piece: number;
+  /** What the invaders do in one land: explore, build or ravage. They are shown one after another. */
+  invader: number;
+  /** Between one move and the next, when several happen at once. */
+  moveGap: number;
+}
+
+export const TIMES: Record<Exclude<Speed, 'off'>, Times> = {
+  fast: { piece: 700, invader: 900, moveGap: 90 },
+  normal: { piece: 1400, invader: 1800, moveGap: 180 },
+  slow: { piece: 2800, invader: 3600, moveGap: 360 },
+};
 
 const KEY = 'animationSpeed';
 

@@ -1,4 +1,5 @@
 import type { LogLineView, SpaceView } from './api/model';
+import type { Times } from './animationSpeed';
 
 /**
  * What to show happening between two views of the board: pieces that went from one land to another, pieces that came or went, and lands the
@@ -96,9 +97,6 @@ export interface Step {
   duration: number;
 }
 
-// at normal speed
-const PIECE_MS = 700, INVADER_MS = 900, MOVE_STEP_MS = 90;
-
 const SETTLEMENTS = ['City', 'Town']; // what explorers set out from
 const INVADERS = [...SETTLEMENTS, 'Explorer'];
 
@@ -131,7 +129,7 @@ function exploredFrom(before: readonly SpaceView[], land: Land, lands: ReadonlyM
  * When and where to show the changes. What the invaders did is shown one land's action after another, in the order it happened, each with the
  * pieces it brought or removed; everything else starts at once (moves just after one another).
  */
-export function schedule(before: readonly SpaceView[], after: readonly SpaceView[], changes: readonly Change[], geometry: readonly Land[]): Step[] {
+export function schedule(before: readonly SpaceView[], after: readonly SpaceView[], changes: readonly Change[], geometry: readonly Land[], times: Times): Step[] {
   const lands = new Map(geometry.map(g => [g.id, g]));
   const actions = changes.filter((c): c is Extract<Change, { kind: 'invader' }> => c.kind === 'invader' && lands.has(c.space));
   const steps: Step[] = [];
@@ -139,7 +137,7 @@ export function schedule(before: readonly SpaceView[], after: readonly SpaceView
 
   actions.forEach((a, i) => {
     const at = centre(lands.get(a.space)!);
-    steps.push({ kind: 'land', space: a.space, image: '', action: a.action, count: 0, from: at, to: at, delay: i * INVADER_MS, duration: INVADER_MS });
+    steps.push({ kind: 'land', space: a.space, image: '', action: a.action, count: 0, from: at, to: at, delay: i * times.invader, duration: times.invader });
   });
 
   let moves = 0;
@@ -150,17 +148,17 @@ export function schedule(before: readonly SpaceView[], after: readonly SpaceView
     if (!land || (change.kind === 'move' && !lands.has(change.from))) continue;
     const { image, count } = change;
     const there = standing(change.kind === 'vanish' ? before : after, space, [image]) ?? centre(land);
-    const step = { space, image, count, action: '', from: there, to: there, duration: PIECE_MS };
+    const step = { space, image, count, action: '', from: there, to: there, duration: times.piece };
 
     if (change.kind === 'move') {
-      steps.push({ ...step, kind: 'move', from: standing(before, change.from, [image]) ?? centre(lands.get(change.from)!), delay: moves++ * MOVE_STEP_MS });
+      steps.push({ ...step, kind: 'move', from: standing(before, change.from, [image]) ?? centre(lands.get(change.from)!), delay: moves++ * times.moveGap });
       continue;
     }
     // which of the invaders' actions in this land brought or removed it
     const built = change.kind === 'appear' && SETTLEMENTS.includes(image) ? actionAt(space, 'build') : -1;
     const explored = change.kind === 'appear' && image === 'Explorer' ? actionAt(space, 'explore') : -1;
     const cause = 0 <= built ? built : 0 <= explored ? explored : actionAt(space, 'ravage');
-    const delay = 0 <= cause ? cause * INVADER_MS : 0;
+    const delay = 0 <= cause ? cause * times.invader : 0;
     const source = 0 <= built ? standing(before, space, INVADERS) : 0 <= explored ? exploredFrom(before, land, lands) : null;
     steps.push(source ? { ...step, kind: 'emerge', from: source, delay } : { ...step, kind: change.kind, delay });
   }

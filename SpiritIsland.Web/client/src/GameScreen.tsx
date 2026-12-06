@@ -15,7 +15,11 @@ import { StatusBar } from './StatusBar';
 import { TableBar } from './TableBar';
 import type { TableExtra } from './table';
 import { setSoundEnabled, soundEnabled } from './alerts';
-import { nextSpeed, savedSpeed, saveSpeed } from './animationSpeed';
+import { savedSpeed, saveSpeed } from './animationSpeed';
+import type { Speed } from './animationSpeed';
+import { OptionsDialog } from './OptionsDialog';
+import { savedCountStyle, saveCountStyle } from './countStyle';
+import type { CountStyle } from './countStyle';
 import { spreadPresenceHues } from './images';
 import { playNoSeatInThisTab, seatsAt } from './tables';
 
@@ -27,8 +31,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   const [logOpen, setLogOpen] = useState(false);
   // Lands drawn with their terrain's picture or a flat colour: remembered between visits (pictures unless the player turned them off)
   const [landPictures, setLandPictures] = useState(() => { try { return localStorage.getItem('landPictures') !== 'off'; } catch { return true; } });
-  const toggleLandPictures = () => {
-    const next = !landPictures;
+  const chooseLandPictures = (next: boolean) => {
     setLandPictures(next);
     try { localStorage.setItem('landPictures', next ? 'on' : 'off'); } catch { /* it just is not remembered */ }
   };
@@ -37,7 +40,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   const [shown, setShown] = useState<'mine' | 'whole' | string>('mine');
   const [sound, setSound] = useState(soundEnabled);
   const [speed, setSpeed] = useState(savedSpeed);
-  const changeSpeed = () => { const next = nextSpeed(speed); saveSpeed(next); setSpeed(next); };
+  const changeSpeed = (next: Speed) => { saveSpeed(next); setSpeed(next); };
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [countStyle, setCountStyle] = useState(savedCountStyle);
+  const chooseCountStyle = (next: CountStyle) => { saveCountStyle(next); setCountStyle(next); };
   const [picked, setPicked] = useState<SourceKey | null>(null); // where the move or action being made starts, once the player has picked it
   const [pointedAt, setPointedAt] = useState<SourceKey | null>(null); // the action the pointer is on: what it could target is shown
   const { response, staticView, busy } = state;
@@ -96,8 +102,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
         <Menu items={[
           { label: 'Lobby', onSelect: actions.leave },
           ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
-          { label: `Animation speed: ${speed}`, title: 'How fast moves and invader actions are shown: slow, normal, fast or off', onSelect: changeSpeed },
-          { label: `Land backgrounds: ${landPictures ? 'pictures' : 'flat colours'}`, title: 'Switch between terrain pictures and flat colours', onSelect: toggleLandPictures },
+          { label: 'Options', title: 'Animation speed, land backgrounds and how piece counts are shown', onSelect: () => setOptionsOpen(true) },
           ...(extra ? [{ label: `Sound for questions: ${sound ? 'on' : 'off'}`, title: "A short beep when another spirit's action needs your answer", onSelect: () => { setSound(s => { setSoundEnabled(!s); return !s; }); } }] : []),
           ...(extra && extra.table && !extra.table.result ? [{ label: 'Leave: hand my seat over', title: 'Give your seat to somebody else; the game carries on', disabled: state.busy, onSelect: () => { if (window.confirm('Hand your seat over? You will get a link for the player who takes it, and you will leave the table.')) void extra.handOver(extra.table!.yourSeat); } }] : []),
           ...(extra && response && 1 < seatsAt(response.gameId).length ? [{ label: 'Play another of my seats in this tab', title: 'This browser has more than one seat at this table', onSelect: () => playNoSeatInThisTab(response.gameId) }] : []),
@@ -111,6 +116,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
       </StatusBar>
       {extra && <TableBar extra={extra} busy={busy} onLeave={actions.leave} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
+      {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} onClose={() => setOptionsOpen(false)} />}
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 
 
@@ -133,7 +139,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               )}
             </div>
             {staticView
-              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} />
+              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} />
               : <p>Loading the board...</p>}
           </div>
           <Resizer axis="y" setting={CHOICES_HEIGHT} size={choicesHeight} label="Resize the choices" onResize={setChoicesHeight} />

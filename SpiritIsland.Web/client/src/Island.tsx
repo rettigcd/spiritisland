@@ -7,6 +7,13 @@ import { boardOptions, spacesOf, tokenKey } from './options';
 import { insetPolygon, turnPoint } from './geometry';
 import { usePanZoom } from './usePanZoom';
 import { arriving, EffectsLayer, useEffects } from './Effects';
+import { Chips } from './Chips';
+import type { CountStyle } from './countStyle';
+
+/** How far below a piece's middle the top face of its top chip is, as a share of the piece's size: so the piece looks to stand on it. */
+const CHIP_RISE = 0.34;
+/** A chip is as wide as its piece's picture, except for pieces whose picture has a base much narrower than itself. */
+const CHIP_WIDTH: Record<string, number> = { Explorer: 0.5 };
 
 interface Props {
   staticView: StaticView;
@@ -28,6 +35,8 @@ interface Props {
   onChoose(optionId: string): void;
   /** With several boards: the board to fill the screen with (null shows the whole island). */
   focusBoard?: string | null;
+  /** How stacked pieces are counted: written (x2) or as chips. */
+  countStyle?: CountStyle;
 }
 
 /** A token being dragged: where it started, whether it has really moved yet (a click is not a drag), and where the pointer is. */
@@ -127,7 +136,7 @@ function savedTurns(): number {
   try { return Number(sessionStorage.getItem(TURNS_KEY)) % 4 || 0; } catch { return 0; }
 }
 
-export function Island({ staticView: unturned, view: unturnedView, log, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null }: Props) {
+export function Island({ staticView: unturned, view: unturnedView, log, options, hovered, hoveredSource, moves, selected, onSelect, disabled, pictures, onChoose, focusBoard = null, countStyle = 'numbers' }: Props) {
   const [turns, setTurns] = useState(savedTurns);
   const rotate = () => {
     const next = (turns + 1) % 4;
@@ -143,6 +152,14 @@ export function Island({ staticView: unturned, view: unturnedView, log, options,
   const fitted = focusBoard ? boardBounds(staticView, focusBoard) ?? world : world;
   const { bySpace, byToken } = boardOptions(options);
   const tokensBySpace = new Map(view.spaces.map(s => [s.id, s.tokens]));
+  // what is drawn: a piece still on its way to a land is left off it until it arrives
+  const drawn = new Map<string, TokenView[]>();
+  for (const space of staticView.spaces)
+    drawn.set(space.id, (tokensBySpace.get(space.id) ?? []).flatMap(all => {
+      const count = all.count - (onTheWay.get(`${space.id}|${all.image}`) ?? 0);
+      onTheWay.set(`${space.id}|${all.image}`, Math.max(0, -count)); // (what is left over belongs to another piece with this picture)
+      return 0 < count ? [{ ...all, count }] : [];
+    }));
   const svg = useRef<SVGSVGElement>(null);
   const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${turns}`);
   const { x, y, width, height } = panZoom.box;
@@ -168,6 +185,7 @@ export function Island({ staticView: unturned, view: unturnedView, log, options,
   const arrow = moveArrow(shown, staticView, view);
   // A land's highlight is drawn a few pixels inside its corners (as the desktop app does), so only the land changes and its borders stay as they were.
   const inside = (sp: SpaceGeometry) => insetPolygon(sp.corners, pixel * 5).map(c => `${c.x},${c.y}`).join(' ');
+  const stacks = staticView.spaces.flatMap(space => (drawn.get(space.id) ?? []).filter(t => 1 < t.count).map(t => ({ space, t })));
   const targetSpace = over && destinations.has(over) ? staticView.spaces.find(sp => sp.id === over) : undefined;
 
   const choose = (o: OptionView) => { if (!disabled) onChoose(o.id); };
@@ -282,29 +300,37 @@ export function Island({ staticView: unturned, view: unturnedView, log, options,
               {!selected && <title>{option ? `${space.id} (${space.terrain}) - choose` : `${space.id} (${space.terrain})`}</title>}
             </polygon>
             <text class="space-name" x={space.nameLocation.x} y={space.nameLocation.y} font-size={space.tokenSize * 0.45}>{space.id}</text>
-            {(tokensBySpace.get(space.id) ?? []).map(all => {
-              const t = { ...all, count: all.count - (onTheWay.get(`${space.id}|${all.image}`) ?? 0) };
-              onTheWay.set(`${space.id}|${all.image}`, Math.max(0, -t.count)); // (what is left over belongs to another piece with this picture)
-              if (t.count <= 0) return null;
-              const source = tokenSource(space.id, t.id);
-              const chooses = byToken.get(tokenKey(space.id, t.id));
-              const movable = !chooses && moves.has(source);
-              return (
-                <Token
-                  key={t.id} token={t} space={space} option={chooses} choose={choose}
-                  movable={movable} selected={selected === source} quiet={selected !== null}
-                  onPointerDown={movable ? e => beginDrag(e, source, t, space) : undefined}
-                />
-              );
-            })}
           </g>
         );
       })}
-      {/* The borders again on top: a light band with a dark line in it, so the divide shows between lands whose pictures are alike (jungle next to jungle). */}
+      {/* The borders, just above the lands (and below everything else, so no piece or chip is cut by one): a light band with a dark line in it, so the divide shows between lands whose pictures are alike (jungle next to jungle). */}
       <g class="borders" pointer-events="none">
         {staticView.spaces.map(space => <polygon key={`h${space.id}`} class="border-halo" points={space.corners.map(c => `${c.x},${c.y}`).join(' ')} stroke-width={pixel * 4} />)}
         {staticView.spaces.map(space => <polygon key={`l${space.id}`} class="border-line" points={space.corners.map(c => `${c.x},${c.y}`).join(' ')} stroke-width={pixel * 1.5} />)}
       </g>
+      {/* The chips under stacked pieces, above every land and below every piece, so each piece stands on its chips and no neighbouring land covers them. */}
+      {countStyle === 'chips' && (
+        <g class="chips-layer" pointer-events="none">
+          {[...stacks].sort((a, b) => a.t.y - b.t.y).map(({ space, t }) => ( // (the ones lower on the screen last, over those above them)
+            <Chips key={`${space.id}|${t.id}`} count={t.count} x={t.x} y={t.y + space.tokenSize * CHIP_RISE} width={space.tokenSize * (CHIP_WIDTH[t.image] ?? 1)} thick={space.tokenSize * 0.07 + pixel} />
+          ))}
+        </g>
+      )}
+      {/* Every piece on the island, from the top of the screen to the bottom, so where they overlap the lower one is drawn last, over the higher: it looks nearer. */}
+      {staticView.spaces.flatMap(space => (drawn.get(space.id) ?? []).map(t => ({ space, t }))).sort((a, b) => a.t.y - b.t.y).map(({ space, t }) => {
+        const source = tokenSource(space.id, t.id);
+        const chooses = byToken.get(tokenKey(space.id, t.id));
+        const movable = !chooses && moves.has(source);
+        return (
+          <g key={`${space.id}|${t.id}`} data-space={space.id}>
+            <Token
+              token={t} space={space} option={chooses} choose={choose}
+              movable={movable} selected={selected === source} quiet={selected !== null}
+              onPointerDown={movable ? e => beginDrag(e, source, t, space) : undefined}
+            />
+          </g>
+        );
+      })}
       {/* The lands that can be chosen or dropped on, outlined above the borders (a green wash for where a token, presence or power can go). */}
       {staticView.spaces.filter(sp => reach.has(sp.id) || bySpace.has(sp.id) || hoveredSpaces.has(sp.id)).map(sp => (
         <polygon
@@ -316,6 +342,14 @@ export function Island({ staticView: unturned, view: unturnedView, log, options,
       {/* The land a drag would drop on right now, above the borders: a red wash and a thick red outline. */}
       {targetSpace && <polygon class="target-over" points={inside(targetSpace)} stroke-width={pixel * 3} pointer-events="none" />}
       <EffectsLayer effects={effects} geometry={unturned.spaces} place={p => turnPoint(p, middle, turns)} />
+      {/* How many pieces are stacked (x2), when written: written last, over everything, so no other piece or border covers it or cuts it off. */}
+      <g class="counts" pointer-events="none">
+        {countStyle === 'numbers'
+          ? stacks.map(({ space, t }) => (
+            <Badge key={`${space.id}|${t.id}`} x={t.x + space.tokenSize * 0.375} y={t.y - space.tokenSize * 0.375} text={`x${t.count}`} size={space.tokenSize * 0.3} />
+          ))
+          : null /* (chips are drawn under the pieces, above) */}
+      </g>
       {arrow && <Arrow from={arrow.from} to={arrow.to} size={arrow.size} width={pixel * 4} />}
       {drag?.moved && (
         <g class="ghost">
@@ -401,14 +435,17 @@ function Token({ token, space, option, choose, movable, selected, quiet, flat, o
         <image href={STRIFE_IMAGE} x={token.x - r} y={token.y - r} width={r * 0.9} height={r * 0.9} />
       )}
       {token.badge && url && <Badge x={token.x + r * 0.55} y={token.y + r * 0.7} text={token.badge} size={small} health />}
-      {token.count > 1 && <Badge x={token.x + r * 0.75} y={token.y - r * 0.75} text={`x${token.count}`} size={small} />}
     </g>
   );
 }
 
+/** How big a piece's picture is drawn, as a share of its normal size, for pictures that fill more of their square than the others. (The ring round it, which is also what is clicked, stays the same.) */
+const PICTURE_SCALE: Record<string, number> = { Blight: 0.75 };
+
 /** A token's picture, with a glow behind it for a sacred site and (when it is an option) a ring to click. */
 function Picture({ token, url, r, small }: { token: TokenView; url: string; r: number; small: number }) {
   const presence = isPresence(token.image);
+  const half = r * (PICTURE_SCALE[token.image] ?? 1); // half the picture's width
   return (
     <>
       {token.sacredSite && <Glow x={token.x} y={token.y} r={r} />}
@@ -417,7 +454,7 @@ function Picture({ token, url, r, small }: { token: TokenView; url: string; r: n
       <circle class="ring-choose" cx={token.x} cy={token.y} r={r * 1.1} fill="none" stroke-width={r * 0.08} stroke-dasharray={`${r * 0.5} ${r * 0.35}`} />
       <circle class="ring-move" cx={token.x} cy={token.y} r={r * 1.1} fill="none" stroke-width={r * 0.08} stroke-dasharray={`${r * 0.5} ${r * 0.35}`} />
       <image
-        href={url} x={token.x - r} y={token.y - r} width={r * 2} height={r * 2}
+        href={url} x={token.x - half} y={token.y - half} width={half * 2} height={half * 2}
         style={presence && !presenceImageUrl(token.image) ? { filter: `hue-rotate(${presenceHue(token.image)}deg)` } : undefined}
       />
       {presence && (

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { LogLineView, SpaceGeometry, SpaceView } from './api/model';
-import { FACTOR, savedSpeed } from './animationSpeed';
+import { savedSpeed, TIMES } from './animationSpeed';
 import { changesBetween, newLines, schedule } from './changes';
 import type { Point, Step } from './changes';
 import { isPresence, PRESENCE_IMAGE, presenceHue, presenceImageUrl, tokenImageUrl } from './images';
@@ -26,18 +26,18 @@ export function useEffects(spaces: readonly SpaceView[], log: readonly LogLineVi
   useLayoutEffect(() => {
     const before = last.current;
     last.current = { spaces, log };
-    const factor = FACTOR[savedSpeed()];
-    if (!before || factor === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const speed = savedSpeed();
+    if (!before || speed === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const land = new Map(geometry.map(g => [g.id, g]));
     let changes = changesBetween(before.spaces, spaces, newLines(before.log, log), (a, b) => land.get(a)?.adjacent.includes(b) ?? false);
     if (changes.length > MOST) changes = changes.filter(c => c.kind === 'invader');
 
-    const steps = schedule(before.spaces, spaces, changes, geometry);
+    const steps = schedule(before.spaces, spaces, changes, geometry, TIMES[speed]);
     if (steps.length === 0) return;
     const now = performance.now();
     const invading = steps.some(s => s.kind === 'land');
     const wait = invading ? Math.max(0, invadersUntil.current - now) : 0;
-    const added = steps.map(s => ({ ...s, id: nextId.current++, size: land.get(s.space)!.tokenSize, delay: wait + s.delay * factor, duration: s.duration * factor }));
+    const added = steps.map(s => ({ ...s, id: nextId.current++, size: land.get(s.space)!.tokenSize, delay: wait + s.delay }));
     if (invading) invadersUntil.current = now + Math.max(...added.map(e => e.delay + e.duration));
     setEffects(list => [...list, ...added]);
     for (const effect of added) {
