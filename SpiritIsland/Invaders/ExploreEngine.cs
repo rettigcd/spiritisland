@@ -36,11 +36,25 @@ public class ExploreEngine {
 			await ExploreForCardComplete(gameState);
 	}
 
+	/// <summary> What explores: the Ocean, and any land with a Town or City. </summary>
+	static bool IsExplorerSource( Space space ) => space.SpaceSpec.IsOcean || space.HasAny( Human.Town_City );
+
+	/// <summary>
+	/// Where an Explorer that is added to this land comes from: the first of the places that can explore into it, by label (the Ocean next to it, or
+	/// a land with a Town or City, which may be this land itself). Null if there is none (something else is adding the Explorer).
+	/// </summary>
+	static Space? SourceOf( Space destination )
+		=> ActionScope.Current.Spaces_Existing
+			.Where( IsExplorerSource )
+			.Where( source => !source.ModsOfType<ISkipExploreFrom>().Any() )
+			.Where( source => new ExploreRoute { Source = source, Destination = destination }.IsValid
+				&& (source == destination || source.Adjacent_ForInvaders.Contains( destination )) )
+			.OrderBy( source => source.SpaceSpec.Label )
+			.FirstOrDefault();
+
 	static protected Space[] PreExplore( InvaderCard card ) {
 
 		// Modify
-		static bool IsExplorerSource( Space space ) => space.SpaceSpec.IsOcean || space.HasAny( Human.Town_City );
-
 		var sources = ActionScope.Current.Spaces_Existing
 			.Where( IsExplorerSource )
 			.Where( ss => !ss.ModsOfType<ISkipExploreFrom>().Any() )
@@ -91,7 +105,7 @@ public class ExploreEngine {
 			if(await stopper.Skip( space ))
 				return;
 
-		ActionScope.Current.Log( new Log.SpaceExplored( space.SpaceSpec ) );
+		ActionScope.Current.Log( new Log.SpaceExplored( space.SpaceSpec, SourceOf( space )?.SpaceSpec ) );
 		await AddToken( space );
 		if(ExploredSpace is not null) 
 			await ExploredSpace( space );
