@@ -1,5 +1,4 @@
-﻿using SpiritIsland.Tests.Core;
-using System.Drawing.Drawing2D;
+﻿using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -243,22 +242,16 @@ public partial class ResourceImages
 
 	}
 
-	public Bitmap GetPowerCard( PowerCard card ) => GetPowerCardAsync(card).Result; // !!!
+	public Bitmap GetPowerCard( PowerCard card ) {
+		string key = $"PowerCard\\{card.Title}.png";
+		// Rebuild if the card's artwork was replaced after the card was cached.
+		DateTime? cardBuilt = _cache.LastWriteTime( key );
+		if(cardBuilt is not null && !(File.GetLastWriteTimeUtc( PowerCardArtPath( card ) ) > cardBuilt))
+			return _cache.Get( key );
 
-	async Task<Bitmap> GetPowerCardAsync( PowerCard card ) {
-		try {
-			ImageDiskCache _cache = new ImageDiskCache();
-			string key = $"PowerCard\\{card.Title}.png";
-			if(_cache.Contains( key )) return _cache.Get( key );
-
-			Bitmap image = (Bitmap)await PowerCardImageBuilder.Build( card, this ); // don't dispose, we are returning it
-			_cache.Add( key, image );
-			return image;
-		}
-		catch(Exception ex) {
-			_ = ex.ToString();
-			throw;
-		}
+		Bitmap image = PowerCardImageBuilder.Build( card, this ); // don't dispose, we are returning it
+		_cache.Add( key, image );
+		return image;
 	}
 
 
@@ -275,21 +268,18 @@ public partial class ResourceImages
 
 	#region interface PowerCardResources
 
-	async Task<Image> PowerCardResources.GetPowerCardImage( PowerCard card ) {
-		string key = $"power_card_pic\\{card.Title}.png";
-		if(_cache.Contains( key )) return _cache.Get( key );
-		Bitmap bitmap = await GetPowerCardImage_Internal( card );
-		_cache.Add( key, bitmap );
-		return bitmap;
-	}
-	static async Task<Bitmap> GetPowerCardImage_Internal( PowerCard card ) {
-		try {
-			return await CardDownloader.GetImage( card.Title );
-		}
-		catch {
+	/// <summary> Loads the card's illustration from artwork\powers\{Title}.png (copied to the output folder at build). </summary>
+	Image PowerCardResources.GetPowerCardArt( PowerCard card ) {
+		string path = PowerCardArtPath( card );
+		if(!File.Exists( path ))
 			return new Bitmap( 24, 24, System.Drawing.Imaging.PixelFormat.Format32bppPArgb );
-		}
+		// Load from memory so the file isn't locked and can be replaced while the app runs.
+		using var stream = new MemoryStream( File.ReadAllBytes( path ) );
+		using Image loaded = Image.FromStream( stream );
+		return new Bitmap( loaded );
 	}
+
+	static string PowerCardArtPath( PowerCard card ) => Path.Combine( AppContext.BaseDirectory, "artwork", "powers", card.Title + ".png" );
 
 	Bitmap PowerCardResources.GetPhaseCost( Phase phase ) => GetResourceImage( $"tokens.Cost{phase}.png" );
 

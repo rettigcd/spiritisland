@@ -17,6 +17,12 @@ public class ImageDiskCache {
 
 	public bool Contains( string key ) => File.Exists( GetPath( key ) );
 
+	/// <summary> UTC time the cached image was written, or null if not cached. </summary>
+	public DateTime? LastWriteTime( string key ) {
+		string path = GetPath( key );
+		return File.Exists( path ) ? File.GetLastWriteTimeUtc( path ) : null;
+	}
+
 	public Bitmap Get(string key) {
 		string path = GetPath( key );
 		return File.Exists( path ) 

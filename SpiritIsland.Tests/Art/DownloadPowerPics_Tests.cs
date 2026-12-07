@@ -1,40 +1,9 @@
 ﻿using System.Drawing;
 using System.Drawing.Imaging;
-using System.Net.Http;
 
 namespace SpiritIsland.Tests.Art;
 
 public class DownloadPowerPics_Tests {
-
-	[Theory(Skip ="Slow")]
-	[InlineData( AssemblyType.BaseGame )]
-	[InlineData( AssemblyType.BranchAndClaw )]
-	[InlineData( AssemblyType.JaggedEarth )]
-	[InlineData( AssemblyType.FeatherAndFlame )]
-	public async Task CanDownloadCardImages( string edition ) {
-		ImageDiskCache cache = new ImageDiskCache();
-
-		Type refObject = AssemblyType.GetEditionType( edition );
-		List<PowerCard> cards = [.. refObject.ScanForMajors()];
-		cards.AddRange( refObject.ScanForMinors() );
-		var spirits = refObject.ScanForSpirits();
-		cards.AddRange( spirits.SelectMany( s => s.Hand ) );
-
-		var failed = new List<string>();
-
-		PowerCardResources x = ResourceImages.Singleton;
-		foreach(var card in cards) {
-			try {
-				using System.Drawing.Image image = await x.GetPowerCardImage( card );
-			}
-			catch(HttpRequestException) {
-				failed.Add( card.Title );
-			}
-		}
-
-		failed.Join( "\r\n" ).ShouldBe( "" );
-
-	}
 
 //	[Theory()]
 	[Theory(Skip ="takes too long to run")]

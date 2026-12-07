@@ -87,14 +87,14 @@ public class ArtGen_Tests {
 	[InlineData( AssemblyType.JaggedEarth )]
 	[InlineData( AssemblyType.FeatherAndFlame )]
 	[InlineData( AssemblyType.NatureIncarnate )]
-	public async Task PowerCards_All( string edition ) {
+	public void PowerCards_All( string edition ) {
 		Type refObject = AssemblyType.GetEditionType( edition );
 		List<PowerCard> cards = [.. refObject.ScanForMajors()];
 		cards.AddRange( refObject.ScanForMinors() );
 		var spirits = refObject.ScanForSpirits();
 		cards.AddRange( spirits.SelectMany( s => s.Hand ) );
 
-		await GenerateCards( cards );
+		GenerateCards( cards );
 	}
 
 
@@ -131,7 +131,7 @@ public class ArtGen_Tests {
 	[InlineData( "bw icon + presence" )]
 	[InlineData( "misc" )]
 	[InlineData( "coastal" )]
-	public async Task PowerCards_Specified(string test) {
+	public void PowerCards_Specified(string test) {
 
 		Type[] cardTypes = test switch {
 			"2 icons" => [
@@ -198,14 +198,14 @@ public class ArtGen_Tests {
 			//PowerCard.For<CastDownIntoTheBrinyDeep>(),
 			//PowerCard.For<DreamOfTheUntouchedLand>(),
 		//];
-		await GenerateCards( cardTypes.Select(type=>PowerCard.For(type)) );
+		GenerateCards( cardTypes.Select(type=>PowerCard.For(type)) );
 	}
 
 #pragma warning disable CA1416 // Validate platform compatibility
 
-	static async Task GenerateCards( IEnumerable<PowerCard> cards ) {
+	static void GenerateCards( IEnumerable<PowerCard> cards ) {
 		foreach(var card in cards) {
-			using Bitmap image = (Bitmap)await PowerCardImageBuilder.Build( card, ResourceImages.Singleton );
+			using Bitmap image = PowerCardImageBuilder.Build( card, ResourceImages.Singleton );
 			ImageDiskCache.SaveBmp( image, $"C:\\users\\rettigcd\\desktop\\cards\\{card.Title}.png", System.Drawing.Imaging.ImageFormat.Png );
 		}
 	}

@@ -9,7 +9,7 @@ namespace SpiritIsland;
 /// </summary>
 public interface PowerCardResources {
 	Bitmap GetImg( Img img );
-	Task<Image> GetPowerCardImage( PowerCard card );
+	Image GetPowerCardArt( PowerCard card );
 	Bitmap CardTexture( string texture );
 	Font UseGameFont( float fontHeight );
 	Bitmap GetPhaseCost( Phase phase );
@@ -17,7 +17,7 @@ public interface PowerCardResources {
 
 public partial class PowerCardImageBuilder {
 
-	static public async Task<Image> Build( PowerCard card, PowerCardResources resources ) {
+	static public Bitmap Build( PowerCard card, PowerCardResources resources ) {
 
 		var bounds = new Rectangle( 0, 0, 300, 420 );
 		var innerRect = bounds.InflateBy( -10 ); // 280x400
@@ -56,7 +56,7 @@ public partial class PowerCardImageBuilder {
 
 		// Image
 
-		using(Image artwork = await resources.GetPowerCardImage( card ))
+		using(Image artwork = resources.GetPowerCardArt( card ))
 			graphics.DrawImage( artwork, imgRect );
 
 		// Header
