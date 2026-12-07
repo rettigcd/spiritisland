@@ -109,6 +109,7 @@ public static class PowerHeaderDrawer {
 
 	static IPaintableRect Col3_Target_Inner( string text ) {
 		const string CoastOrWetlands = "Coast_Wetlands";
+		const string InvadersAndIncarna = Filter.Invaders + "+" + Filter.Incarna;
 		text = text switch { "coastal/Wetland" => CoastOrWetlands, _ => text };
 
 		string[] parts = Col3_SplitTargetIntoParts(text);
@@ -142,6 +143,8 @@ public static class PowerHeaderDrawer {
 		return text switch {
 			Filter.BlightAndInvaders                => new ImgRect(Img.Blight).FloatSelf(2,0,25,100)
 														.Float( new TextRect("+INVADERS"){ Font=narrow6 }, x:15,w:100, y:0,h:100 ), // "Threating Flames"
+			InvadersAndIncarna                      => new ImgRect(Img.Icon_Incarna).FloatSelf(2,0,25,100)
+														.Float( new TextRect("+INVADERS"){ Font=narrow6 }, x:15,w:100, y:0,h:100 ), // "Revoke Sanctuary and Cast Out"
 
 			// spirits
 			AnySpiritAttribute.TargetFilterText     => new TextRect("ANY"){ Font=arial8, Horizontal = StringAlignment.Near }.FloatSelf(x:15,w:50,y:15,h:100)
