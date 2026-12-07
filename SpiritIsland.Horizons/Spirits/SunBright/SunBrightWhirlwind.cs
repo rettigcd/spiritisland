@@ -7,7 +7,9 @@ public class SunBrightWhirlwind : Spirit {
 
 	#region custom Track
 	static Track FourEnergyAir => Track.MkEnergy(4, Element.Air);
-	static Track FiveCardSun => new Track("5 cardplay sun", Element.Sun) { CardPlay = 5 };
+	static Track FiveCardSun => new Track("5 cardplay sun", Element.Sun) { CardPlay = 5,
+		Icon = new IconDescriptor { BackgroundImg = Img.CardPlay, Text = "5", Sub = new IconDescriptor { BackgroundImg = Element.Sun.GetTokenImg() } }
+	};
 	#endregion custom Track
 
 	#region Stiff Wind Growth

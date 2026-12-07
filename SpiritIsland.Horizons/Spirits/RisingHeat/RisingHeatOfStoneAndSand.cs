@@ -7,7 +7,9 @@ public class RisingHeatOfStoneAndSand : Spirit {
 
 	#region custom Tracks
 
-	static Track FiveCardPlaysFire => new Track("5 cardplay,fire", Element.Fire) { CardPlay=5};
+	static Track FiveCardPlaysFire => new Track("5 cardplay,fire", Element.Fire) { CardPlay=5,
+		Icon = new IconDescriptor { BackgroundImg = Img.CardPlay, Text = "5", Sub = new IconDescriptor { BackgroundImg = Element.Fire.GetTokenImg() } }
+	};
 
 	#endregion cusome Tracks
 
