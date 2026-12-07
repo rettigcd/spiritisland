@@ -36,7 +36,7 @@ public partial class PowerCardImageBuilder {
 		using SolidBrush borderBrush = new SolidBrush( Color.FromArgb( 69, 42, 21 ) );
 		graphics.FillPath( borderBrush, bounds.RoundCorners( 20 ) );
 		// Texture background
-		using Image background = resources.CardTexture( "power_weave.png" );
+		using Image background = resources.CardTexture( "texture_power_weave.png" );
 		using TextureBrush backgroundBrush = new TextureBrush( background );
 		graphics.FillPath( backgroundBrush, innerRect.RoundCorners( 20 ) );
 

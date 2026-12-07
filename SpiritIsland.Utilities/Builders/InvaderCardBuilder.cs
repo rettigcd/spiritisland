@@ -75,7 +75,7 @@ public class InvaderCardBuilder {
 
 		// texture
 		float tension = .15f;
-		using( Bitmap cracks = ResourceImages.Singleton.CardTexture( "cracks.jpg" ) )
+		using( Bitmap cracks = ResourceImages.Singleton.CardTexture( "texture_cracks.jpg" ) )
 			using( Brush terrainBrush = new TextureBrush( cracks ) )
 				graphics.FillClosedCurve( terrainBrush, perimeter, FillMode.Alternate, tension );
 
@@ -131,7 +131,7 @@ public class InvaderCardBuilder {
 		if(card.TriggersEscalation) {
 			var ellipseRect = botRect.InflateBy( -45, -20 );
 			graphics.FillEllipse( backgroundBrush, ellipseRect );
-			using Bitmap escalation = resources.InvaderCardImage( "escalation.png" );
+			using Bitmap escalation = resources.InvaderCardImage( "icon_escalation.png" );
 			graphics.DrawImageFitHeight( escalation, ellipseRect.InflateBy( -5 ) );
 		}
 	}
@@ -171,7 +171,7 @@ public class InvaderCardBuilder {
 		var smallerRect = cardRect.InflateBy( -15 );
 
 		// Image
-		using Bitmap img = resources.InvaderCardImage( "back.jpg" );
+		using Bitmap img = resources.InvaderCardImage( "card_invader_back.jpg" );
 		using TextureBrush textureBrush = new TextureBrush( img );
 		graphics.FillRoundedRectangle(textureBrush, smallerRect, 20 );
 

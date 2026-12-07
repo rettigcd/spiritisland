@@ -32,18 +32,18 @@ sealed public class FearCardImageBuilder {
 		const int cornerRadius = 18;
 
 		// Perimeter
-		using(Bitmap cracks = resources.CardTexture( "cracks.jpg" ))
+		using(Bitmap cracks = resources.CardTexture( "texture_cracks.jpg" ))
 			using(TextureBrush outerBrush = new( cracks ))
 				graphics.FillPath( outerBrush, bounds.RoundCorners( 20 ) );
 
 		// Bottom / Parchment
 		var innerPath = innerBounds.RoundCorners( cornerRadius );
-		using(Bitmap parchment = resources.CardTexture( "parchment.jpg" ))
+		using(Bitmap parchment = resources.CardTexture( "texture_parchment.jpg" ))
 			using(TextureBrush parchmentBrush = new TextureBrush( parchment ))
 				graphics.FillPath( parchmentBrush, innerPath );
 
 		// Brown top - flowing
-		using(Bitmap parchment = resources.CardTexture( "flowing.jpg" ))
+		using(Bitmap parchment = resources.CardTexture( "texture_flowing.jpg" ))
 			using(TextureBrush parchmentBrush = new TextureBrush( parchment ))
 				graphics.FillPath( parchmentBrush, titleArea.RoundCorners( cornerRadius, true, true, false, false ) );
 
@@ -62,7 +62,7 @@ sealed public class FearCardImageBuilder {
 			Rectangle rect = secTitleRects[i];
 			var adjuster = new PixelAdjustment( new HslColorAdjuster( colors[i] ).GetNewColor );
 			// Smoke
-			using Bitmap smoke = resources.CardTexture( "smoke.png" );
+			using Bitmap smoke = resources.CardTexture( "texture_smoke.png" );
 			adjuster.Adjust( smoke );
 			graphics.DrawImage( smoke, rect );
 			// Terror Level icon

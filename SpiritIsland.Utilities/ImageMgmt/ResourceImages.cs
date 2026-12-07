@@ -71,15 +71,21 @@ public partial class ResourceImages
 	#endregion
 
 #pragma warning disable CA1822 // Mark members as static
-	public Bitmap LoadSpiritImage( string spiritText ) {
-		string filename = spiritText.Replace( ' ', '_' );
-		return (Bitmap)Image.FromFile( $".\\images\\spirits\\{filename}.jpg" );
-	}
+	/// <summary> Spirit illustration, loaded from artwork\spirits\spirit_{name}.jpg next to the app. </summary>
+	public Bitmap LoadSpiritImage( string spiritText ) => (Bitmap)Image.FromFile( ArtworkPath( "spirits", $"spirit_{spiritText.ToResourceName()}.jpg" ) );
 #pragma warning restore CA1822 // Mark members as static
 
-	public Bitmap AdversaryFlag( string advName ) => GetResourceImage( $"adversaries.{advName}.png" );
-	public Bitmap FearCardBack()                    => GetResourceImage( "tokens.fearcard.png" );
-	public Bitmap TerrorLevel( int terrorLevel )    => GetResourceImage( $"icons.TerrorLevel{terrorLevel}.png" );
+	/// <summary> Card back for the Major or Minor power deck. </summary>
+	public Bitmap DeckBack( bool major ) => GetResourceImage( major ? "card_major_back.png" : "card_minor_back.png" );
+
+	public Bitmap AdversaryFlag( string advName ) => GetResourceImage( $"flag_{advName.ToResourceName()}.png" );
+	public Bitmap FearCardBack()                    => GetResourceImage( "card_fear_back.png" );
+	public Bitmap TerrorLevel( int terrorLevel )    => GetResourceImage( terrorLevel switch {
+		1 => "icon_terror_level_one.png",
+		2 => "icon_terror_level_two.png",
+		3 => "icon_terror_level_three.png",
+		_ => throw new ArgumentOutOfRangeException( nameof( terrorLevel ), terrorLevel, null )
+	} );
 
 	public Bitmap GetImg( Img img ) => img switch {
 		Img.Gray_Fear => ModCache.Grays(this).GetImage(Img.Fear), 
@@ -87,7 +93,7 @@ public partial class ResourceImages
 	};
 
 	/// <summary> Backgrounds for Fear Cards </summary>
-	public Bitmap CardTexture( string texture )		=> GetResourceImage( $"textures.{texture}" );
+	public Bitmap CardTexture( string texture )		=> GetResourceImage( texture );
 
 	#region Caching
 
@@ -279,16 +285,19 @@ public partial class ResourceImages
 		return new Bitmap( loaded );
 	}
 
-	static string PowerCardArtPath( PowerCard card ) => Path.Combine( AppContext.BaseDirectory, "artwork", "powers", card.Title + ".png" );
+	static string PowerCardArtPath( PowerCard card ) => ArtworkPath( "powers", card.Title + ".png" );
 
-	Bitmap PowerCardResources.GetPhaseCost( Phase phase ) => GetResourceImage( $"tokens.Cost{phase}.png" );
+	/// <summary> Path of an art file copied next to the app as artwork\{folder}\{file}. </summary>
+	static string ArtworkPath( string folder, string file ) => Path.Combine( AppContext.BaseDirectory, "artwork", folder, file );
+
+	Bitmap PowerCardResources.GetPhaseCost( Phase phase ) => GetResourceImage( $"card_cost_{phase.ToString().ToLower()}.png" );
 
 	#endregion interface PowerCardResources
 
 	#region interface InvaderCardResources
 
 	/// <summary> Images for drawing Invader cards. </summary>
-	public Bitmap InvaderCardImage( string backOrEscalation ) => GetResourceImage( $"invaders.{backOrEscalation}" );
+	public Bitmap InvaderCardImage( string backOrEscalation ) => GetResourceImage( backOrEscalation );
 
 	public Font UseInvaderFont( float fontHeight ) => new Font( Fonts.Families[1], fontHeight, GraphicsUnit.Pixel );
 
@@ -315,7 +324,7 @@ public partial class ResourceImages
 			Terrain.None     => "none",
 			_ => throw new ArgumentException( $"{terrain} not mapped" ),
 		};
-		using Image image = (Bitmap)Image.FromFile( $".\\images\\terrain\\{terrainName}.jpg" );
+		using Image image = (Bitmap)Image.FromFile( ArtworkPath( "terrain", $"terrain_{terrainName}.jpg" ) );
 		return new TextureBrush( image );
 	}
 
@@ -413,163 +422,163 @@ public partial class ResourceImages
 
 	Bitmap GetResourceImage( string? filename ) {
 		if(filename is null) return new Bitmap( 1, 1 );
-		Stream imgStream = _assembly.GetManifestResourceStream( "SpiritIsland.Utilities.images." + filename )
+		Stream imgStream = _assembly.GetManifestResourceStream( filename )
 			?? throw new ArgumentException( $"No resource image found for {filename}" );
 		return new Bitmap( imgStream );
 	}
 
 	static string? ToResource( Img image ) => image switch {
 
-		Img.Starlight_AssignElement => "icons.AssignElement.png",
+		Img.Starlight_AssignElement => "icon_assign_element.png",
 
-		Img.CardPlay      => "icons.Card_Play.png",
-		Img.CardPlayPlusN => "icons.Card_BonusPlay.png",
-		Img.GainCard      => "icons.Card_Gain1.png",
-		Img.ImpendingCard => "icons.Card_Impending.png",
-		Img.Discard1      => "icons.Card_Discard1.png",
-		Img.Discard2      => "icons.Card_Discard2.png",
-
-
-		Img.Reclaim1 => "icons.reclaim 1.png",
-		Img.ReclaimAll => "icons.ReclaimAll.png",
-		Img.ReclaimHalf => "icons.Reclaim_Half.png",
-		Img.PlusOneRange => "icons.PlusOneRange.png",
-		Img.Deck_Major => "icons.major.png",
-		Img.MovePresence => "icons.MovePresence.png",
-
-		Img.Pushfromocean => "icons.Pushfromocean.png",
-		Img.GatherToOcean => "icons.Gathertoocean.png",
-		Img.Damage_2 => "icons.Damage_2.png",
-		Img.Oneenergyfire => "icons.Oneenergyfire.png",
-
-		Img.Land_Gather_Beasts  => "icons.Land_Gather_Beasts.png",
-		Img.Land_Gather_Blight  => "icons.Land_Gather_Blight.png",
-		Img.Land_Gather_Dahan   => "icons.Land_Gather_Dahan.png",
-		Img.Land_Push_Town_City => "icons.Land_Push_Town-City.png",
-		Img.Land_Push_Incarna   => "icons.Land_Push_Incarna.png",
-		Img.Land_Push_Dahan     => "icons.Land_Push_Dahan.png",
-
-		Img.GainEnergyEqualToCardPlays => "icons.GainEnergyEqualToCardPlays.png",
-		Img.RangeArrow => "icons.Range.png",
-		Img.MoveArrow => "icons.Moveicon.png",
-
-		Img.Stone_Minor => "icons.minor.png",
-		Img.ShiftingMemory_PrepareEl => "icons.PrepareElement.png",
-		Img.ShiftingMemory_Discard2Prep => "icons.DiscardElementsForCardPlay.png",
-		Img.Starlight_GrowthOption1 => "icons.so1.png",
-		Img.Starlight_GrowthOption2 => "icons.so2.png",
-		Img.Starlight_GrowthOption3 => "icons.so3.png",
-		Img.Starlight_GrowthOption4 => "icons.so4.png",
-		Img.FracturedDays_Gain2Time => "icons.Gain2time.png",
-		Img.FracturedDays_Gain1Timex2 => "icons.Gain1timex2.png",
-		Img.FracturedDays_Gain1Timex3 => "icons.Gain1timex3.png",
-		Img.FracturedDays_DrawDtnw => "icons.Daysthatneverweregrowthicon.png",
+		Img.CardPlay      => "icon_card_play.png",
+		Img.CardPlayPlusN => "icon_card_bonus_play.png",
+		Img.GainCard      => "icon_card_gain_one.png",
+		Img.ImpendingCard => "icon_card_impending.png",
+		Img.Discard1      => "icon_card_discard_one.png",
+		Img.Discard2      => "icon_card_discard_two.png",
 
 
-		Img.Coin         => "tokens.coin.png",
-		Img.Token_Sun    => "tokens.Simple_sun.png",
-		Img.Token_Moon   => "tokens.Simple_moon.png",
-		Img.Token_Fire   => "tokens.Simple_fire.png",
-		Img.Token_Air    => "tokens.Simple_air.png",
-		Img.Token_Water  => "tokens.Simple_water.png",
-		Img.Token_Plant  => "tokens.Simple_plant.png",
-		Img.Token_Earth  => "tokens.Simple_earth.png",
-		Img.Token_Animal => "tokens.Simple_animal.png",
-		Img.Token_Any    => "tokens.Simple_any.png",
+		Img.Reclaim1 => "icon_reclaim_one.png",
+		Img.ReclaimAll => "icon_reclaim_all.png",
+		Img.ReclaimHalf => "icon_reclaim_half.png",
+		Img.PlusOneRange => "icon_plus_one_range.png",
+		Img.Deck_Major => "icon_major.png",
+		Img.MovePresence => "icon_move_presence.png",
 
-		Img.City     => "tokens.city.png",
-		Img.Town     => "tokens.town.png",
-		Img.Explorer => "tokens.explorer.png",
-		Img.Dahan    => "tokens.dahan.png",
-		Img.Blight   => "tokens.blight.png",
-		Img.Beast    => "tokens.beast.png",
-		Img.Wilds    => "tokens.wilds.png",
-		Img.Disease  => "tokens.disease.png",
-		Img.Strife   => "tokens.strife.png",
-		Img.Badlands => "tokens.badlands.png",
-		Img.Vitality => "tokens.vitality.png",
-		Img.Quake    => "tokens.quake.png",
-		Img.Defend   => "tokens.defend1orange.png",
-		Img.Isolate  => "tokens.isolateorange.png",
+		Img.Pushfromocean => "icon_push_from_ocean.png",
+		Img.GatherToOcean => "icon_gather_to_ocean.png",
+		Img.Damage_2 => "icon_damage_two.png",
+		Img.Oneenergyfire => "icon_one_energy_fire.png",
 
-		Img.Token_Presence => "presence.red.png",
+		Img.Land_Gather_Beasts  => "icon_land_gather_beasts.png",
+		Img.Land_Gather_Blight  => "icon_land_gather_blight.png",
+		Img.Land_Gather_Dahan   => "icon_land_gather_dahan.png",
+		Img.Land_Push_Town_City => "icon_land_push_town_city.png",
+		Img.Land_Push_Incarna   => "icon_land_push_incarna.png",
+		Img.Land_Push_Dahan     => "icon_land_push_dahan.png",
 
-		Img.Icon_Sun    => "icons.Elements.sun.png",
-		Img.Icon_Moon   => "icons.Elements.moon.png",
-		Img.Icon_Fire   => "icons.Elements.fire.png",
-		Img.Icon_Air    => "icons.Elements.air.png",
-		Img.Icon_Water  => "icons.Elements.water.png",
-		Img.Icon_Plant  => "icons.Elements.plant.png",
-		Img.Icon_Earth  => "icons.Elements.earth.png",
-		Img.Icon_Animal => "icons.Elements.animal.png",
+		Img.GainEnergyEqualToCardPlays => "icon_gain_energy_equal_to_card_plays.png",
+		Img.RangeArrow => "icon_range.png",
+		Img.MoveArrow => "icon_move.png",
 
-		Img.TerrorLevel1 => "icons.TerrorLevel1.png",
-		Img.TerrorLevel2 => "icons.TerrorLevel2.png",
-		Img.TerrorLevel3 => "icons.TerrorLevel3.png",
-
-		Img.Icon_Dahan              => "icons.Dahanicon.png",
-		Img.Icon_Invaders           => "icons.Invaders.png",
-		Img.Icon_Coastal            => "icons.Coastal.png",
-		Img.Icon_PresenceOrWilds    => "icons.wildsorpresence.png",
-		Img.Icon_NoBlight           => "icons.No_Blight.png",
-		Img.Icon_TownCityOrBlight   => "icons.TownCityOrBlight.png",
-		Img.Icon_Blight             => "icons.Blighticon.png",
-		Img.Icon_Beast              => "icons.Beasticon.png",
-		Img.Icon_Vitality           => "icons.Vitality.png",
-		Img.Icon_Quake              => "icons.Quake.png",
-		Img.Icon_Fear               => "icons.Fearicon.png",
-		Img.OpenTheWays             => "icons.open-the-ways.png",
-		Img.Icon_Wilds              => "icons.Wildsicon.png",
-		Img.Icon_Fast               => "icons.Fasticon.png",
-		Img.Icon_Presence           => "icons.Presenceicon.png",
-		Img.Icon_Sacredsite         => "icons.Sacredsite.png",
-		Img.Icon_Slow               => "icons.Slowicon.png",
-		Img.Icon_Disease            => "icons.Diseaseicon.png",
-		Img.Icon_Strife             => "icons.Strifeicon.png",
-		Img.Icon_Badlands           => "icons.Badlands.png",
-		Img.Icon_DestroyedPresence  => "icons.Destroyedpresence.png",
-		Img.Icon_City               => "icons.Cityicon.png",
-		Img.Icon_Town               => "icons.Townicon.png",
-		Img.Icon_Explorer           => "icons.Explorericon.png",
-		Img.Icon_Checkmark          => "icons.Checkmark.png",
-		Img.Icon_Play               => "icons.Play.png",
-
-		Img.Icon_Sands				=> "icons.Terrain.Sands.png",
-		Img.Icon_Mountain			=> "icons.Terrain.Mountain.png",
-		Img.Icon_Jungle				=> "icons.Terrain.Jungle.png",
-		Img.Icon_Wetland			=> "icons.Terrain.Wetlandland.png",
-		Img.Icon_Ocean              => "icons.Terrain.Ocean.png",
-
-		Img.DestroyedX              => "icons.DestroyedX.png",
-
-		Img.Icon_Spirit             => "icons.Spiriticon.png",
-
-		Img.OrCurlyBefore => "icons.OR_Curly.png",
-		Img.OrCurlyAfter => "icons.OR_Curly_180.png",
-
-		Img.Icon_Incarna             => "icons.Incarna.png",
-		Img.BoDDYS_Incarna           => "incarna.BoDDYS.png",
-		Img.BoDDYS_Incarna_Empowered => "incarna.BoDDYS+.png",
-		Img.EEB_Incarna              => "incarna.EEB.png",
-		Img.EEB_Incarna_Empowered    => "incarna.EEB+.png",
-		Img.L_Incarna                => "incarna.L.png",
-		Img.S_Incarna                => "incarna.S.png",
-		Img.S_Incarna_Empowered      => "incarna.S+.png",
-		Img.Ts_Incarna               => "incarna.T.png",
-		Img.TRotJ_Incarna            => "incarna.TRotJ.png",
-		Img.TRotJ_Incarna_Empowered  => "incarna.TRotJ+.png",
-		Img.WVKD_Incarna             => "incarna.WVKD.png",
-		Img.WVKD_Incarna_Empowered   => "incarna.WVKD+.png",
-
-		Img.Fear                     => "tokens.fear.png",
-
-		Img.Hourglass				=> "icons.hourglass.png",
-		Img.ArtistPalette			=> "icons.artist-palette.png",
-		Img.NoRange					=> "icons.No_Range.png",
-		Img.NoX						=> "icons.No_X.png",
+		Img.Stone_Minor => "icon_minor.png",
+		Img.ShiftingMemory_PrepareEl => "icon_prepare_element.png",
+		Img.ShiftingMemory_Discard2Prep => "icon_discard_elements_for_card_play.png",
+		Img.Starlight_GrowthOption1 => "icon_starlight_option_one.png",
+		Img.Starlight_GrowthOption2 => "icon_starlight_option_two.png",
+		Img.Starlight_GrowthOption3 => "icon_starlight_option_three.png",
+		Img.Starlight_GrowthOption4 => "icon_starlight_option_four.png",
+		Img.FracturedDays_Gain2Time => "icon_gain_two_time.png",
+		Img.FracturedDays_Gain1Timex2 => "icon_gain_one_time_twice.png",
+		Img.FracturedDays_Gain1Timex3 => "icon_gain_one_time_thrice.png",
+		Img.FracturedDays_DrawDtnw => "icon_days_that_never_were.png",
 
 
-	Img.Icon_EndlessDark => "icons.EndlessDark.png",
+		Img.Coin         => "piece_coin.png",
+		Img.Token_Sun    => "element_token_sun.png",
+		Img.Token_Moon   => "element_token_moon.png",
+		Img.Token_Fire   => "element_token_fire.png",
+		Img.Token_Air    => "element_token_air.png",
+		Img.Token_Water  => "element_token_water.png",
+		Img.Token_Plant  => "element_token_plant.png",
+		Img.Token_Earth  => "element_token_earth.png",
+		Img.Token_Animal => "element_token_animal.png",
+		Img.Token_Any    => "element_token_any.png",
+
+		Img.City     => "piece_city.png",
+		Img.Town     => "piece_town.png",
+		Img.Explorer => "piece_explorer.png",
+		Img.Dahan    => "piece_dahan.png",
+		Img.Blight   => "piece_blight.png",
+		Img.Beast    => "piece_beast.png",
+		Img.Wilds    => "piece_wilds.png",
+		Img.Disease  => "piece_disease.png",
+		Img.Strife   => "piece_strife.png",
+		Img.Badlands => "piece_badlands.png",
+		Img.Vitality => "piece_vitality.png",
+		Img.Quake    => "piece_quake.png",
+		Img.Defend   => "piece_defend.png",
+		Img.Isolate  => "piece_isolate.png",
+
+		Img.Token_Presence => "piece_presence.png",
+
+		Img.Icon_Sun    => "element_sun.png",
+		Img.Icon_Moon   => "element_moon.png",
+		Img.Icon_Fire   => "element_fire.png",
+		Img.Icon_Air    => "element_air.png",
+		Img.Icon_Water  => "element_water.png",
+		Img.Icon_Plant  => "element_plant.png",
+		Img.Icon_Earth  => "element_earth.png",
+		Img.Icon_Animal => "element_animal.png",
+
+		Img.TerrorLevel1 => "icon_terror_level_one.png",
+		Img.TerrorLevel2 => "icon_terror_level_two.png",
+		Img.TerrorLevel3 => "icon_terror_level_three.png",
+
+		Img.Icon_Dahan              => "icon_dahan.png",
+		Img.Icon_Invaders           => "icon_invaders.png",
+		Img.Icon_Coastal            => "icon_coastal.png",
+		Img.Icon_PresenceOrWilds    => "icon_wilds_or_presence.png",
+		Img.Icon_NoBlight           => "icon_no_blight.png",
+		Img.Icon_TownCityOrBlight   => "icon_town_city_or_blight.png",
+		Img.Icon_Blight             => "icon_blight.png",
+		Img.Icon_Beast              => "icon_beast.png",
+		Img.Icon_Vitality           => "icon_vitality.png",
+		Img.Icon_Quake              => "icon_quake.png",
+		Img.Icon_Fear               => "icon_fear.png",
+		Img.OpenTheWays             => "icon_open_the_ways.png",
+		Img.Icon_Wilds              => "icon_wilds.png",
+		Img.Icon_Fast               => "icon_fast.png",
+		Img.Icon_Presence           => "icon_presence.png",
+		Img.Icon_Sacredsite         => "icon_sacred_site.png",
+		Img.Icon_Slow               => "icon_slow.png",
+		Img.Icon_Disease            => "icon_disease.png",
+		Img.Icon_Strife             => "icon_strife.png",
+		Img.Icon_Badlands           => "icon_badlands.png",
+		Img.Icon_DestroyedPresence  => "icon_destroyed_presence.png",
+		Img.Icon_City               => "icon_city.png",
+		Img.Icon_Town               => "icon_town.png",
+		Img.Icon_Explorer           => "icon_explorer.png",
+		Img.Icon_Checkmark          => "icon_checkmark.png",
+		Img.Icon_Play               => "icon_play.png",
+
+		Img.Icon_Sands				=> "icon_terrain_sands.png",
+		Img.Icon_Mountain			=> "icon_terrain_mountain.png",
+		Img.Icon_Jungle				=> "icon_terrain_jungle.png",
+		Img.Icon_Wetland			=> "icon_terrain_wetland.png",
+		Img.Icon_Ocean              => "icon_terrain_ocean.png",
+
+		Img.DestroyedX              => "icon_destroyed_x.png",
+
+		Img.Icon_Spirit             => "icon_spirit.png",
+
+		Img.OrCurlyBefore => "icon_or_curly.png",
+		Img.OrCurlyAfter => "icon_or_curly_flipped.png",
+
+		Img.Icon_Incarna             => "icon_incarna.png",
+		Img.BoDDYS_Incarna           => "incarna_boddys.png",
+		Img.BoDDYS_Incarna_Empowered => "incarna_boddys_empowered.png",
+		Img.EEB_Incarna              => "incarna_eeb.png",
+		Img.EEB_Incarna_Empowered    => "incarna_eeb_empowered.png",
+		Img.L_Incarna                => "incarna_l.png",
+		Img.S_Incarna                => "incarna_s.png",
+		Img.S_Incarna_Empowered      => "incarna_s_empowered.png",
+		Img.Ts_Incarna               => "incarna_t.png",
+		Img.TRotJ_Incarna            => "incarna_trotj.png",
+		Img.TRotJ_Incarna_Empowered  => "incarna_trotj_empowered.png",
+		Img.WVKD_Incarna             => "incarna_wvkd.png",
+		Img.WVKD_Incarna_Empowered   => "incarna_wvkd_empowered.png",
+
+		Img.Fear                     => "piece_fear.png",
+
+		Img.Hourglass				=> "icon_hourglass.png",
+		Img.ArtistPalette			=> "icon_artist_palette.png",
+		Img.NoRange					=> "icon_no_range.png",
+		Img.NoX						=> "icon_no_x.png",
+
+
+	Img.Icon_EndlessDark => "icon_endless_dark.png",
 
 		Img.None => null,
 		_ => throw new System.ArgumentOutOfRangeException( nameof( image ), image.ToString() ),

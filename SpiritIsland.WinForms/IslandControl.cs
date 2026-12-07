@@ -186,8 +186,8 @@ public partial class IslandControl : Control {
 		_optionRects.Add( decision_DeckToDrawFrom.Options[1], majorRect );
 
 		graphics.FillRectangle( PopupBackgroundBrush, bounds );
-		using var minorImage = Image.FromFile( ".\\images\\minor.png" );
-		using var majorImage = Image.FromFile( ".\\images\\major.png" );
+		using var minorImage = ResourceImages.Singleton.DeckBack( major: false );
+		using var majorImage = ResourceImages.Singleton.DeckBack( major: true );
 		graphics.DrawImage( minorImage, minorRect );
 		graphics.DrawImage( majorImage, majorRect );
 	}

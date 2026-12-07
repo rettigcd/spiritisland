@@ -6,21 +6,22 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- Images and fonts built into the DLL. Loaded by name, e.g. "SpiritIsland.Utilities.images.icons.MovePresence.png". -->
+  <!-- Fonts built into the DLL as "SpiritIsland.Utilities.{file}". -->
   <ItemGroup>
-    <None Remove="images\**;*.ttf;*.otf" />
-    <EmbeddedResource Include="images\**\*.png;images\**\*.jpg" Exclude="images\spirits\**;images\terrain\**;images\major.png;images\minor.png" />
+    <None Remove="*.ttf;*.otf" />
     <EmbeddedResource Include="*.ttf;*.otf" />
   </ItemGroup>
 
-  <!-- Loose images copied next to the app and read from .\images\... at runtime. -->
+  <!-- Shared art in <repo>\artwork. File names are unique across all folders, so images are embedded and looked up by file name alone, e.g. "icon_move_presence.png". -->
   <ItemGroup>
-    <None Include="images\spirits\*.jpg;images\terrain\*.jpg;images\major.png;images\minor.png" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\artwork\cards\*;..\artwork\element_tokens\*;..\artwork\elements\*;..\artwork\flags\*;..\artwork\icons\*;..\artwork\incarna\*;..\artwork\pieces\*;..\artwork\textures\*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <!-- Power card illustrations: replaceable artwork in <repo>\artwork\powers, named {Card Title}.png -->
+  <!-- Larger art copied next to the app as artwork\{folder}\{file} and read from disk. -->
   <ItemGroup>
     <Content Include="..\artwork\powers\*.png" Link="artwork\powers\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\artwork\spirits\*.jpg" Link="artwork\spirits\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\artwork\terrain\*.jpg" Link="artwork\terrain\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

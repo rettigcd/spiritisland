@@ -12,7 +12,7 @@ static class BlightCardBuilder {
 		using StringFormat alignCenter = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
 		var bounds = new Rectangle( 0, 0, bitmap.Width, bitmap.Height );
-		using(var cracks = ResourceImages.Singleton.CardTexture("cracks.jpg"))
+		using(var cracks = ResourceImages.Singleton.CardTexture("texture_cracks.jpg"))
 			using(var brush = new TextureBrush(cracks))
 				graphics.FillRoundedRectangle( brush, bounds, 25 );
 
@@ -20,7 +20,7 @@ static class BlightCardBuilder {
 		var (titleRect, (bottomRect, _)) = inner.SplitVerticallyByWeight( 0, .18f, .82f );
 
 		// BG blight-photo
-		using(var blightedBg = ResourceImages.Singleton.CardTexture("blighted_bg.jpg"))
+		using(var blightedBg = ResourceImages.Singleton.CardTexture("texture_blighted.jpg"))
 			using(var brush = new TextureBrush(blightedBg))
 				graphics.FillPath( brush, bottomRect.RoundCorners(15,false,false,true,true) );
 
@@ -77,7 +77,7 @@ static class BlightCardBuilder {
 
 	static void BlightedHeader( Graphics graphics, Rectangle titleRect ) {
 		using StringFormat alignCenter = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-		using(var parchment = ResourceImages.Singleton.CardTexture( "parchment.jpg" ))
+		using(var parchment = ResourceImages.Singleton.CardTexture( "texture_parchment.jpg" ))
 		using(var brush = new TextureBrush( parchment ))
 			graphics.FillPath( brush, titleRect.RoundCorners( 15, true, true, false, false ) );
 		using Font headerFont = ResourceImages.Singleton.UseGameFont( titleRect.Height * .65f );
@@ -95,7 +95,7 @@ static class BlightCardBuilder {
 		using StringFormat alignCenter = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
 		var bounds = new Rectangle( 0, 0, bitmap.Width, bitmap.Height );
-		using(var cracks = ResourceImages.Singleton.CardTexture( "cracks.jpg" ))
+		using(var cracks = ResourceImages.Singleton.CardTexture( "texture_cracks.jpg" ))
 		using(var brush = new TextureBrush( cracks ))
 			graphics.FillRoundedRectangle( brush, bounds, 25 );
 
@@ -107,7 +107,7 @@ static class BlightCardBuilder {
 
 		// Draw Instructions
 		// -- Background --
-		using(var img = ResourceImages.Singleton.CardTexture( "healthy_bg.jpg" ))
+		using(var img = ResourceImages.Singleton.CardTexture( "texture_healthy.jpg" ))
 		using(var hbgBrush = new TextureBrush( img ))
 			graphics.FillPath( hbgBrush, descRect.RoundCorners( 15, false, false, false, false ) );
 
