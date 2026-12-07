@@ -38,6 +38,14 @@ try {
   let s = await state(page);
   if (!(s.open && s.growth === 1 && s.tracks === 2 && s.chevron === true && /^Growth \(pick \d\)$/.test(s.title.replace('›', '').trim()))) throw new Error(`the growth part is not open in the Growth phase: ${JSON.stringify(s)}`);
 
+  // the phase bar is there in a solo game too, with the player's line in the current phase; the menu has no board choices and no sound
+  const bar = await page.evaluate(() => ({ phases: document.querySelectorAll('.phase-bar .phase').length, current: document.querySelector('.phase-bar .phase.current')?.getAttribute('aria-label'), you: document.querySelectorAll('.phase-line.you').length }));
+  if (bar.phases !== 5 || bar.current !== 'Growth' || bar.you !== 1) throw new Error(`the solo phase bar is wrong: ${JSON.stringify(bar)}`);
+  await page.click('.menu-button');
+  const menu = await page.evaluate(() => [...document.querySelectorAll('.menu-list li')].map(li => li.getAttribute('role') === 'separator' ? '-' : li.textContent.trim()));
+  if (menu.some(t => /^Show |Sound/.test(t))) throw new Error(`the menu still has: ${menu.join(' | ')}`);
+  await page.click('.menu-button');
+
   // the title folds and opens it (here, with no choice that needs it open)
   const needsIt = await page.evaluate(() => document.querySelector('.fold-button').disabled);
   if (!needsIt) {

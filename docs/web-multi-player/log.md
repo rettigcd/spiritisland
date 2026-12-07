@@ -444,3 +444,15 @@ At the author's request the folding chevron comes after the Growth title instead
 ## 2026-12-06 21:06 (growth part stays open until the game leaves Growth)
 
 Bug (reported by the author): at a table the growth part of the spirit panel folded while the player was still in the Growth phase. It had been told to fold as soon as that player's own spirit was done with its Growth step, which happens while the other players are still in Growth. It is now judged only by the game's phase, so it folds when everyone has moved on (this replaces the guess in the entry above). It also now counts presence being placed from a track (a "move" option with a track) as something that needs it open.
+
+## 2026-12-06 22:20 (solo phase bar, menu tidy-up)
+
+At the author's request: (1) a solo game shows the phase bar too (one blue line, the player's, in the current phase; Init counts as Growth, FastOrSlow as Fast). (2) The three "Show the whole island / Show board" menu items are gone; at a table with several boards the screen is always filled with the player's own board, in a solo game with the whole island (to review: there is now no way to look at another board's close-up). (3) "Sound for questions" moved from the menu to the Options dialog (table games only), as an On/Off drop-down like the other options. (4) The seat items of the menu (hand my seat over, play another seat, copy my seat link) sit between two separator lines; a solo game has none, so no lines.
+
+## 2026-12-07 (card tooltips over the decks)
+
+Bug: a power card's tooltip opened under the major / minor deck pictures when it reached over the island. The decks sat above the spirit panel (which holds the tooltip); they now sit at the same level and the panel, later in the page, is on top.
+
+## 2026-12-07 (no stale page after a build)
+
+The server sent no cache instructions for the static files, so a browser could keep using an old index.html (pointing at the old script) until a hard refresh. Now everything except /assets is sent with `Cache-Control: no-cache` (the browser asks each time and gets a quick "not modified" when nothing changed), and /assets (named from their content) are kept for a year as immutable.

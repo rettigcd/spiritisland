@@ -8,7 +8,8 @@ import type { RotationStep } from './rotationStep';
 const SPEED_LABEL: Record<Speed, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast', off: 'Off (no animation)' };
 
 /** The game's options, in a dialog laid over the game (opened from the menu; closed with the button, Escape or a click outside it). */
-export function OptionsDialog({ speed, onSpeed, landPictures, onLandPictures, countStyle, onCountStyle, rotationStep, onRotationStep, onClose }: {
+export function OptionsDialog({ speed, onSpeed, landPictures, onLandPictures, countStyle, onCountStyle, rotationStep, onRotationStep, sound, onSound, onClose }: {
+  sound?: boolean; onSound(on: boolean): void; // (the sound is for tables only: no sound given, no row)
   speed: Speed; onSpeed(speed: Speed): void; landPictures: boolean; onLandPictures(pictures: boolean): void;
   countStyle: CountStyle; onCountStyle(style: CountStyle): void; rotationStep: RotationStep; onRotationStep(step: RotationStep): void; onClose(): void;
 }) {
@@ -47,6 +48,14 @@ export function OptionsDialog({ speed, onSpeed, landPictures, onLandPictures, co
           <option value="flat">Flat colours</option>
         </select>
       </label>
+      {sound !== undefined && (
+        <label class="option-row">Sound for questions
+          <select name="sound" value={sound ? 'on' : 'off'} onChange={e => onSound(e.currentTarget.value === 'on')} title="A short beep when another spirit's action needs your answer">
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      )}
     </dialog>
   );
 }

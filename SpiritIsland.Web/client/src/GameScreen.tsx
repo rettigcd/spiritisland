@@ -12,7 +12,7 @@ import { PEEK_HINT, SpiritPanel } from './SpiritPanel';
 import { Hint } from './hints';
 import { useFavicon } from './favicon';
 import { StatusBar } from './StatusBar';
-import { TableBar } from './TableBar';
+import { SoloPhaseBar, TableBar } from './TableBar';
 import type { TableExtra } from './table';
 import { setSoundEnabled, soundEnabled } from './alerts';
 import { savedSpeed, saveSpeed } from './animationSpeed';
@@ -42,8 +42,8 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   };
   // With several boards the island can fill the screen with the player's own board or show the whole island.
   // Which part of the island fills the screen: the player's own board, every board, or one board by name.
-  const [shown, setShown] = useState<'mine' | 'whole' | string>('mine');
   const [sound, setSound] = useState(soundEnabled);
+  const chooseSound = (on: boolean) => { setSoundEnabled(on); setSound(on); };
   const [speed, setSpeed] = useState(savedSpeed);
   const changeSpeed = (next: Speed) => { saveSpeed(next); setSpeed(next); };
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -67,7 +67,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
 
   const boards = staticView?.setup.boards ?? [];
   const myBoard = extra?.table ? boards[extra.table.yourSeat] ?? null : null; // seat n sits at the nth board
-  const focusBoard = boards.length < 2 ? null : shown === 'whole' ? null : shown === 'mine' ? myBoard : shown;
+  const focusBoard = boards.length < 2 ? null : myBoard;
   if (response && extra) spreadPresenceHues(response.view.spirits.map(s => s.id)); // (colours of the spirits at a table: see images.ts)
   const options = response?.decision?.options ?? [];
   const moves = useMemo(() => movesBySource(options), [response]);
@@ -111,20 +111,18 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           { label: 'Lobby', onSelect: actions.leave },
           ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
           { label: 'Options', title: 'Animation speed, land backgrounds, how piece counts are shown and how far the rotate buttons turn the board', onSelect: () => setOptionsOpen(true) },
-          ...(extra ? [{ label: `Sound for questions: ${sound ? 'on' : 'off'}`, title: "A short beep when another spirit's action needs your answer", onSelect: () => { setSound(s => { setSoundEnabled(!s); return !s; }); } }] : []),
-          ...(extra && extra.table && !extra.table.result ? [{ label: 'Leave: hand my seat over', title: 'Give your seat to somebody else; the game carries on', disabled: state.busy, onSelect: () => { if (window.confirm('Hand your seat over? You will get a link for the player who takes it, and you will leave the table.')) void extra.handOver(extra.table!.yourSeat); } }] : []),
-          ...(extra && response && 1 < seatsAt(response.gameId).length ? [{ label: 'Play another of my seats in this tab', title: 'This browser has more than one seat at this table', onSelect: () => playNoSeatInThisTab(response.gameId) }] : []),
-          ...(extra ? [{ label: 'Copy my seat link', title: 'A link that lets you play this seat on another device', onSelect: () => { void navigator.clipboard.writeText(extra.seatLink).catch(() => window.prompt('Copy this link:', extra.seatLink)); } }] : []),
-          ...(boards.length > 1 ? [
-            { label: `Show the whole island${shown === 'whole' ? ' ✓' : ''}`, title: 'Every board at once', onSelect: () => setShown('whole') },
-            ...boards.map(board => ({ label: `Show board ${board}${board === myBoard ? ' (yours)' : ''}${focusBoard === board ? ' ✓' : ''}`, title: `Fill the screen with board ${board}`, onSelect: () => setShown(board === myBoard ? 'mine' : board) })),
+          ...(extra ? ['separator' as const,
+            ...(extra.table && !extra.table.result ? [{ label: 'Leave: hand my seat over', title: 'Give your seat to somebody else; the game carries on', disabled: state.busy, onSelect: () => { if (window.confirm('Hand your seat over? You will get a link for the player who takes it, and you will leave the table.')) void extra.handOver(extra.table!.yourSeat); } }] : []),
+            ...(response && 1 < seatsAt(response.gameId).length ? [{ label: 'Play another of my seats in this tab', title: 'This browser has more than one seat at this table', onSelect: () => playNoSeatInThisTab(response.gameId) }] : []),
+            { label: 'Copy my seat link', title: 'A link that lets you play this seat on another device', onSelect: () => { void navigator.clipboard.writeText(extra.seatLink).catch(() => window.prompt('Copy this link:', extra.seatLink)); } },
+            'separator' as const,
           ] : []),
           { label: 'Log', title: 'What has happened in this game', onSelect: () => setLogOpen(true) },
         ]} />
       </StatusBar>
-      {extra && <TableBar extra={extra} busy={busy} onLeave={actions.leave} />}
+      {extra ? <TableBar extra={extra} busy={busy} onLeave={actions.leave} /> : <SoloPhaseBar phase={response.view.phase} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
-      {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} onClose={() => setOptionsOpen(false)} />}
+      {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} sound={extra ? sound : undefined} onSound={chooseSound} onClose={() => setOptionsOpen(false)} />}
       {options.length > 0 && options.every(o => o.target.kind === 'element') && (
         <ElementPopup key={response.decision?.prompt} prompt={response.decision?.prompt ?? 'Choose an element'} options={options} busy={busy} onChoose={actions.choose} />
       )}

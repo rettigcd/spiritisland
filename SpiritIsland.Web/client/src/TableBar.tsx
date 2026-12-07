@@ -9,6 +9,26 @@ const PHASES: { step: string; name: string; icon?: string }[] = [
   { step: 'TimePasses', name: 'Time Passes' },
 ];
 
+/** The round's phases for a solo game: the same bar as at a table, with a single line (the player's) in the current phase. */
+export function SoloPhaseBar({ phase }: { phase: string }) {
+  const step = phase === 'Init' ? 'Growth' : phase === 'FastOrSlow' ? 'Fast' : phase;
+  return (
+    <div class="table-bar">
+      <ol class="phase-bar" data-step={step} aria-label="The round's phases">
+        {PHASES.map(p => {
+          const current = step === p.step;
+          return (
+            <li key={p.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={p.name} title={p.name}
+              style={p.icon ? { '--phase-picture': `url(/img/phases/${p.icon}.png)` } : undefined}>
+              <span class="phase-lines">{current && <span class="phase-line you" role="img" aria-label="You" />}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 /**
  * What a table adds to the game screen: the round's phases, with who is still busy in the current one, a note when this seat's action is waiting for another
  * spirit, and the side channel: the questions other spirits' actions left for this seat (or, once a spirit has taken too long, for the spirit it

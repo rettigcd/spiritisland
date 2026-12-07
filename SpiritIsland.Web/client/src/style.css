@@ -52,6 +52,7 @@ ul.saved button { width: 100%; }
 .menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; list-style: none; margin: 0; padding: 4px; min-width: 200px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); display: grid; gap: 2px; }
 .menu-list button { width: 100%; border-color: transparent; }
+.menu-list .menu-separator { height: 0; margin: 4px 0; border-top: 1px solid var(--border); }
 /* The game fills the window. On a wide one: the island (all the width the right column leaves) with the choices under it, then the right column. The
    island fits whatever room it has; the choices and the right column each scroll by themselves. Both boundaries can be dragged. */
 .game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
@@ -401,7 +402,7 @@ button.element-chip { display: flex; align-items: center; justify-content: cente
 img.element-ghost { position: fixed; z-index: 1300; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
 /* the Minor and Major decks: the backs of the cards in a small stack, ringed when one may be chosen */
 /* the decks float over the island's box (which is positioned): the box of the decks is all of it, and lets everything but the decks through */
-.decks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.decks { position: absolute; inset: 0; z-index: 0; /* not above the spirit panel: its tooltips can reach over the island */  pointer-events: none; }
 .deck { position: absolute; display: block; width: 80px; height: 108px; padding: 0; border: 0; background: none; border-radius: 8px; pointer-events: auto; }
 .deck.movable { cursor: grab; touch-action: none; }
 .deck.movable:active { cursor: grabbing; }
