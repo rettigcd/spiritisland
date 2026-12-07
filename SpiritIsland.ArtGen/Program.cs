@@ -18,7 +18,7 @@ using SpiritIsland.NatureIncarnate;
 // builders WinForms uses at runtime, and saves them into <repo>\artwork under the names
 // MAUI looks up.
 //
-//   dotnet run --project SpiritIsland.ArtGen -- <command> [--overwrite] [--out <folder>]
+//   dotnet run --project SpiritIsland.ArtGen -- <command> [--overwrite | --only <names>] [--out <folder>]
 //
 //   growth            artwork\growth\growth_{growth action}.png        150x200
 //   track             artwork\presence_track\track_{track code}.png     60x80
@@ -32,6 +32,7 @@ using SpiritIsland.NatureIncarnate;
 // images were redrawn larger/bolder to read well in MAUI's smaller screen space, and the builders
 // draw the WinForms versions. --overwrite redraws everything (and loses those MAUI versions);
 // review the result with git diff before committing.
+// --only <name>,<name> redraws just those files (e.g. --only growth_place_presence_4_inland.png), even if they exist.
 // MAUI flattens all artwork folders, so names must be unique across them; each kind has its own
 // prefix for that. As a safety check, a name already used in another folder is skipped and reported.
 // --out <folder> saves into <folder>\artwork\... instead of the repo, e.g. to compare with the committed art.
@@ -39,10 +40,13 @@ using SpiritIsland.NatureIncarnate;
 bool overwrite = args.Contains( "--overwrite" );
 int outIndex = Array.IndexOf( args, "--out" );
 string root = outIndex >= 0 && outIndex + 1 < args.Length ? Path.GetFullPath( args[outIndex + 1] ) : FindRepoRoot();
-string[] commands = [.. args.Where( ( a, i ) => !a.StartsWith( "--" ) && !(outIndex >= 0 && i == outIndex + 1) )];
+int onlyIndex = Array.IndexOf( args, "--only" );
+HashSet<string> only = new( onlyIndex >= 0 && onlyIndex + 1 < args.Length ? args[onlyIndex + 1].Split( ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ) : [], StringComparer.OrdinalIgnoreCase );
+bool IsOptionValue( int i ) => (outIndex >= 0 && i == outIndex + 1) || (onlyIndex >= 0 && i == onlyIndex + 1);
+string[] commands = [.. args.Where( ( a, i ) => !a.StartsWith( "--" ) && !IsOptionValue( i ) )];
 
 if(commands.Length == 0 || commands[0] is "help" or "-h") {
-	Console.WriteLine( "commands: growth | track | attributes | presence | all | cards [names...]   options: --overwrite, --out <folder>" );
+	Console.WriteLine( "commands: growth | track | attributes | presence | all | cards [names...]   options: --overwrite, --only <names>, --out <folder>" );
 	Console.WriteLine( "card sets: " + string.Join( ", ", CardSets.Keys.Select( k => $"\"{k}\"" ) ) );
 	return;
 }
@@ -112,7 +116,7 @@ void Emit( Run run, string name, Func<Bitmap> build ) {
 	if(!run.Names.Add( name )) return; // several spirits/cards share it
 	if(owners.TryGetValue( name, out string? owner ) && owner != run.Folder) { run.Shared.Add( $"{name} ({owner})" ); return; }
 	string path = Path.Combine( artwork, run.Folder, name );
-	if(File.Exists( path ) && !overwrite) { run.Kept++; return; }
+	if(only.Count > 0 ? !only.Contains( name ) : File.Exists( path ) && !overwrite) { run.Kept++; return; }
 	bool existed = File.Exists( path );
 	if(!TrySave( path, build )) run.Failed.Add( name );
 	else if(existed) run.Redrawn++;

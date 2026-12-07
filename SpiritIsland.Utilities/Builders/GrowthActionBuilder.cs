@@ -255,6 +255,8 @@ public static class GrowthActionBuilder {
 									=> (Img.Icon_Presence, (int?)3, Filter.Any, Img.Beast, 1), // add an icon
 			{ Description: string n } when n == "Add a Presence or Disease"
 									=> (Img.Icon_Presence, (int?)1, Filter.Any, Img.Disease, 1),
+			{ Description: string n } when n == "Place Presence and Beast" // Many Minds: range 3, then add a beast there
+									=> (Img.Icon_Presence, (int?)3, Filter.Any, Img.Beast, 1),
 			AddDestroyedPresence { Range: int r, NumToPlace: int ntp }
 									=> (Img.Icon_DestroyedPresence, (int?)r, Filter.Any, Img.None, ntp),
 			// generic, do last
