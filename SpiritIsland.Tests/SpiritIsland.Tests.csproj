@@ -11,14 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Art\ArtGen_Tests.cs" />
-    <Compile Remove="Art\DownloadPowerPics_Tests.cs" />
-    <Compile Remove="Art\HSL_Tests.cs" />
-    <Compile Remove="Art\PaintableRects_Tests.cs" />
-    <Compile Remove="PaintableRects_Tests.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Maui" Version="13.0.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0">
       <PrivateAssets>all</PrivateAssets>
@@ -44,6 +36,7 @@
     <ProjectReference Include="..\SpiritIsland.Mcp\SpiritIsland.Mcp.csproj" />
     <ProjectReference Include="..\SpiritIsland.NatureIncarnate\SpiritIsland.NatureIncarnate.csproj" />
     <ProjectReference Include="..\SpiritIsland\SpiritIsland.csproj" />
+    <ProjectReference Include="..\SpiritIsland.Utilities\SpiritIsland.Utilities.csproj" />
   </ItemGroup>
 
   <ItemGroup>

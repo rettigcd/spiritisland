@@ -12,3 +12,6 @@ SpiritIsland.Mcp/GAMELOG.md
 # Web client: dependencies, and the built client (npm run build in SpiritIsland.Web/client writes it)
 SpiritIsland.Web/client/node_modules/
 SpiritIsland.Web/wwwroot/
+
+# Whole power cards drawn by SpiritIsland.ArtGen ("cards" command), for viewing only.
+/artwork-preview/
