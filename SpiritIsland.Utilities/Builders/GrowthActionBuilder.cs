@@ -219,12 +219,22 @@ public static class GrowthActionBuilder {
 	static IPaintableRect GetTargetFilterIcon( string filterEnum ) {
 
 		string[] orParts = filterEnum.Split("Or");
-		return orParts.Length == 2
-			? new PoolRect()
-				.Float( GetTargetFilterIcon( orParts[0] ), 0f, 0f, .5f, 1f )
-				.Float( new TextRect( "/" ), .4f, 0f, .2f, 1f )
-				.Float( GetTargetFilterIcon( orParts[1] ), .5f, 0f, .5f, 1f )
-			: new ImgRect(GetImgEnum(filterEnum));
+		if(orParts.Length == 1)
+			return filterEnum == Filter.Inland
+				? new TextRect( "INLAND" )
+				: new ImgRect( GetImgEnum( filterEnum ) );
+
+		// Icons side by side, with a "/" between each pair.
+		float w = 1f / orParts.Length;
+		float slashW = .4f * w;
+		float inset = orParts.Length > 2 ? .15f * w : 0f; // 3+ icons: leave room for the slashes
+		var pool = new PoolRect();
+		for(int i = 0; i < orParts.Length; ++i) {
+			if(0 < i)
+				pool.Float( new TextRect( "/" ), i * w - slashW / 2, 0f, slashW, 1f );
+			pool.Float( GetTargetFilterIcon( orParts[i] ), i * w + inset, 0f, w - 2 * inset, 1f );
+		}
+		return pool;
 	}
 
 	static Img GetImgEnum( string filterEnum ) {
@@ -233,6 +243,10 @@ public static class GrowthActionBuilder {
 			Filter.Presence							=> Img.Icon_Presence,
 			Filter.Wetland							=> Img.Icon_Wetland,
 			Filter.Mountain							=> Img.Icon_Mountain,
+			Filter.Sands							=> Img.Icon_Sands,
+			Filter.Town								=> Img.Icon_Town,
+			Filter.City								=> Img.Icon_City,
+			Filter.Blight							=> Img.Icon_Blight,
 			Filter.Wilds							=> Img.Icon_Wilds,
 			Filter.Beast							=> Img.Icon_Beast,
 			Filter.Dahan							=> Img.Icon_Dahan,
