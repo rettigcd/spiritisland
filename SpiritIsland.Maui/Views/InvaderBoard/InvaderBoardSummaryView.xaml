@@ -54,7 +54,7 @@
 
 		<!-- Blight -->
 		<Grid Grid.Row="1" HorizontalOptions="Center" Grid.Column="5" Grid.ColumnSpan="2" >
-			<Image Source="blight.png" HeightRequest="20" />
+			<Image Source="piece_blight.png" HeightRequest="20" />
 			<Label Text="{Binding BlightOnCard}" FontSize="10" HorizontalOptions="Center" VerticalOptions="Center" TextColor="White" FontAttributes="Bold" />
 		</Grid>
 
@@ -84,7 +84,7 @@
 
 		<!-- Pool -->
 		<Grid  Grid.Row="1" Grid.Column="1" HorizontalOptions="Start" Margin="2,0,0,0">
-			<Image Source="fear.png" HeightRequest="24" />
+			<Image Source="piece_fear.png" HeightRequest="24" />
 			<Label Text="{Binding FearPool}" FontSize="10" HorizontalOptions="Center" VerticalOptions="Center" TextColor="White" FontAttributes="Bold" />
 		</Grid>
 

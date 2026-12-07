@@ -33,7 +33,7 @@ public partial class BlightCard : ContentView {
 	#endregion Earned Bindable
 
 	#region Resrouce Images
-	static readonly ImageSource BlightImage = ImageCache.FromFile( "blight.png" );
+	static readonly ImageSource BlightImage = ImageCache.FromFile( "piece_blight.png" );
 
 	#endregion Resource Images
 

@@ -53,7 +53,7 @@ public partial class FearPool : ContentView {
 	#endregion Bindable stuff
 
 	#region Resrouce Images
-	static ImageSource EarnedImage => ImageCache.FromFile( "fear.png" );
+	static ImageSource EarnedImage => ImageCache.FromFile( "piece_fear.png" );
 	static ImageSource NotEarnedImage => ImageCache.FromFile( "fear_gray.png" );
 
 	#endregion Resource Images

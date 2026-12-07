@@ -63,8 +63,8 @@ public class CardsOverlayModel : ObservableModel1 {
 		CloseCommand = new Command( TryToClose );
 		AcceptCardsCommand = new Command( AcceptCards );
 
-		MajorDeck = new DeckModel(PowerType.Major,"major.png");
-		MinorDeck = new DeckModel(PowerType.Minor, "minor.png");
+		MajorDeck = new DeckModel(PowerType.Major,"card_major_back.png");
+		MinorDeck = new DeckModel(PowerType.Minor, "card_minor_back.png");
 		ovm.Add(MajorDeck);
 		ovm.Add(MinorDeck);
 	}

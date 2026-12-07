@@ -5,7 +5,7 @@
 			 xmlns:core="clr-namespace:SpiritIsland;assembly=SpiritIsland"
 			 x:Class="SpiritIsland.Maui.NewGamePage"
  			 x:DataType="si:NewGameModel"
-			 Title="New Game Page"  IconImageSource="ter_wetland.png">
+			 Title="New Game Page"  IconImageSource="icon_terrain_wetland.png">
 
 	<ContentPage.Resources>
 		<si:NameToBadgeImgConverter x:Key="nameImage" />
@@ -63,7 +63,7 @@
 				<HorizontalStackLayout.GestureRecognizers>
 					<TapGestureRecognizer Command="{Binding EditAdversary}" />
 				</HorizontalStackLayout.GestureRecognizers>
-				<Image Source="{Binding SelectedAdversary.Name, Converter={StaticResource nameImage}}" VerticalOptions="Center" Margin="8" />
+				<Image Source="{Binding SelectedAdversary.Name, Converter={StaticResource nameImage}, ConverterParameter=flag}" VerticalOptions="Center" Margin="8" />
 				<Label Text="{Binding SelectedAdversary.Name}" VerticalOptions="Center" TextColor="Black" Margin="5,0,10,0" />
 				<Label Text="{Binding SelectedAdversary.TopLevel.LevelText}" VerticalOptions="Center" TextColor="Black" Margin="0" FontAttributes="Bold" />
 				<Label Text="{Binding SelectedAdversary.TopLevel.Title}" VerticalOptions="Center" TextColor="Black" Margin="5,0" />
@@ -133,7 +133,7 @@
 						<DataTemplate x:DataType="si:NamedModel" >
 							<Grid RowDefinitions="40*,20*" Margin="3" HeightRequest="95">
 								<Grid.GestureRecognizers> <TapGestureRecognizer Command="{Binding Select}" /></Grid.GestureRecognizers>
-								<Image Grid.Row="0" WidthRequest="90" Source="{Binding Name,Converter={StaticResource nameImage}}">
+								<Image Grid.Row="0" WidthRequest="90" Source="{Binding Name,Converter={StaticResource nameImage},ConverterParameter=flag}">
 									<Image.Shadow><Shadow Brush="{Binding ShadowColor}" Offset="5,5" Radius="30" Opacity="0.8" /></Image.Shadow>
 								</Image>
 								<Label Text="{Binding Name}" Grid.Row="1" FontSize="10" HorizontalTextAlignment="Center" />

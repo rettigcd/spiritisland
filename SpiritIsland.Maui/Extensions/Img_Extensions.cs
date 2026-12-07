@@ -5,19 +5,19 @@ static public class Img_Extensions {
 	public static ImageSource ImgSource( this Img img ) {
 
 		string filename = img switch {
-			Img.Dahan    => "dahan.png",
-			Img.Town     => "town.png",
-			Img.City     => "city.png",
-			Img.Explorer => "explorer.png",
-			Img.Blight   => "blight.png",
-			Img.Disease  => "disease.png",
-			Img.Beast    => "beast.png",
-			Img.Vitality => "vitality.png",
+			Img.Dahan    => "piece_dahan.png",
+			Img.Town     => "piece_town.png",
+			Img.City     => "piece_city.png",
+			Img.Explorer => "piece_explorer.png",
+			Img.Blight   => "piece_blight.png",
+			Img.Disease  => "piece_disease.png",
+			Img.Beast    => "piece_beast.png",
+			Img.Vitality => "piece_vitality.png",
 			Img.Deeps    => "deeps.png",
-			Img.Badlands => "badlands.png",
-			Img.Wilds    => "wilds.png",
-			Img.Defend   => "defend.png",
-			Img.Isolate  => "isolate.png",
+			Img.Badlands => "piece_badlands.png",
+			Img.Wilds    => "piece_wilds.png",
+			Img.Defend   => "piece_defend.png",
+			Img.Isolate  => "piece_isolate.png",
 
 			// Elements
 			Img.Icon_Air     => "air.png",
@@ -29,24 +29,24 @@ static public class Img_Extensions {
 			Img.Icon_Sun     => "sun.png",
 			Img.Icon_Water   => "water.png",
 
-			Img.Token_Air    => "air_token.png",
-			Img.Token_Animal => "animal_token.png",
-			Img.Token_Earth  => "earth_token.png",
-			Img.Token_Fire   => "fire_token.png",
-			Img.Token_Moon   => "moon_token.png",
-			Img.Token_Plant  => "plant_token.png",
-			Img.Token_Sun    => "sun_token.png",
-			Img.Token_Water  => "water_token.png",
+			Img.Token_Air    => "element_token_air.png",
+			Img.Token_Animal => "element_token_animal.png",
+			Img.Token_Earth  => "element_token_earth.png",
+			Img.Token_Fire   => "element_token_fire.png",
+			Img.Token_Moon   => "element_token_moon.png",
+			Img.Token_Plant  => "element_token_plant.png",
+			Img.Token_Sun    => "element_token_sun.png",
+			Img.Token_Water  => "element_token_water.png",
 
 			// Terrain
-			Img.Icon_Ocean   => "ter_ocean.png",
-			Img.Icon_Mountain=> "ter_mountain.png",
-			Img.Icon_Wetland => "ter_wetland.png",
-			Img.Icon_Sands   => "ter_sands.png",
-			Img.Icon_Jungle  => "ter_jungle.png",
+			Img.Icon_Ocean   => "icon_terrain_ocean.png",
+			Img.Icon_Mountain=> "icon_terrain_mountain.png",
+			Img.Icon_Wetland => "icon_terrain_wetland.png",
+			Img.Icon_Sands   => "icon_terrain_sands.png",
+			Img.Icon_Jungle  => "icon_terrain_jungle.png",
 
-			Img.Token_Any => "any_token.png",
-			_ => "vitality.png" // ERROR - see if this ever happens.
+			Img.Token_Any => "element_token_any.png",
+			_ => "piece_vitality.png" // ERROR - see if this ever happens.
 		};
 		return ImageCache.FromFile( filename );
 	}

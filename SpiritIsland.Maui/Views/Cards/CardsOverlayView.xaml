@@ -83,7 +83,7 @@
 				</CollectionView>
 
 				<!-- Energy -->
-				<Image Grid.Column="2" Source="coin.png" HeightRequest="30" IsVisible="{Binding IsPlaying}" HorizontalOptions="Center" />
+				<Image Grid.Column="2" Source="piece_coin.png" HeightRequest="30" IsVisible="{Binding IsPlaying}" HorizontalOptions="Center" />
 				<Label Grid.Column="2" Text="{Binding RemainingEnergy}" IsVisible="{Binding IsPlaying}" HorizontalOptions="Center" FontAttributes="Bold" VerticalOptions="Center" />
 
 				<Button Text="{Binding ButtonText}" Command="{Binding AcceptCardsCommand}" Grid.Column="3" 

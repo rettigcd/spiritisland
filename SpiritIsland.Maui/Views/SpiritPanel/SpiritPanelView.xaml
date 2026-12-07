@@ -33,10 +33,10 @@
 					</Image.GestureRecognizers>
 				</Image>
 				<!-- Energy -->
-				<Image x:Name="myCoin" Source="coin.png"       Grid.Column="0" Grid.Row="1" InputTransparent="True"/>
+				<Image x:Name="myCoin" Source="piece_coin.png"       Grid.Column="0" Grid.Row="1" InputTransparent="True"/>
 				<Label Text="{Binding Energy}" Grid.Column="0" Grid.Row="1" HorizontalOptions="Center" VerticalOptions="Center" FontSize="30" FontAttributes="Bold" InputTransparent="True" />
 				<!-- Destroyed -->
-				<Image Source="destroyed_presence.png" Grid.Row="2" InputTransparent="True" />
+				<Image Source="icon_destroyed_presence.png" Grid.Row="2" InputTransparent="True" />
 				<Label Text="{Binding Destroyed}"              Grid.Row="2" HorizontalOptions="Center" VerticalOptions="Center" FontSize="30" TextColor="White" InputTransparent="True" />
 				<!-- Growth Tracks -->
 				<si:GrowthTrackView x:Name="GrowthTrackView" BindingContext="{Binding GrowthTrack}" Grid.Column="1" Grid.RowSpan="3" VerticalOptions="Fill" MaximumHeightRequest="250" />

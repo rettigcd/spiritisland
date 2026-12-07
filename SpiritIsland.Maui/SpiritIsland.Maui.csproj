@@ -188,6 +188,7 @@
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
 		<EmbeddedResource Include="Resources\Images\badge\*.png" LogicalName="%(Filename)%(Extension)" />
 		<EmbeddedResource Include="Resources\Images\adversaries\*.png" LogicalName="%(Filename)%(Extension)" />
+		<EmbeddedResource Include="..\artwork\flags\*.png" LogicalName="%(Filename)%(Extension)" />
 		<!-- Same ms-appx:// problem affects MauiFont; embed so AddEmbeddedResourceFont can load these on Windows. -->
 		<EmbeddedResource Include="Resources\Fonts\*" LogicalName="%(Filename)%(Extension)" />
 	</ItemGroup>
@@ -329,6 +330,52 @@
 		<None Include="**\*.net.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
 		<Compile Remove="**\net\**\*.cs" />
 		<None Include="**\net\**\*.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+	</ItemGroup>
+
+	<!-- Shared art from <repo>\artwork. BaseSize keeps each image's on-screen size the same as the smaller copy it replaced. -->
+	<ItemGroup>
+		<MauiImage Include="..\artwork\flags\*.png" Resize="True" BaseSize="150,95" />
+		<MauiImage Include="..\artwork\pieces\piece_blight.png" Resize="True" BaseSize="100,79" />
+		<MauiImage Include="..\artwork\icons\icon_destroyed_presence.png" Resize="True" BaseSize="100,100" />
+		<MauiImage Include="..\artwork\icons\icon_fast.png" Resize="True" BaseSize="40,34" />
+		<MauiImage Include="..\artwork\pieces\piece_fear.png" Resize="True" BaseSize="100,97" />
+		<MauiImage Include="..\artwork\icons\icon_terrain_jungle.png" Resize="True" BaseSize="50,47" />
+		<MauiImage Include="..\artwork\icons\icon_terrain_mountain.png" Resize="True" BaseSize="50,47" />
+		<MauiImage Include="..\artwork\icons\icon_terrain_ocean.png" Resize="True" BaseSize="50,35" />
+		<MauiImage Include="..\artwork\icons\icon_terrain_sands.png" Resize="True" BaseSize="50,46" />
+		<MauiImage Include="..\artwork\icons\icon_terrain_wetland.png" Resize="True" BaseSize="50,46" />
+		<MauiImage Include="..\artwork\icons\icon_terror_level_one.png" Resize="True" BaseSize="40,41" />
+		<MauiImage Include="..\artwork\icons\icon_terror_level_two.png" Resize="True" BaseSize="40,41" />
+		<MauiImage Include="..\artwork\icons\icon_terror_level_three.png" Resize="True" BaseSize="40,41" />
+		<MauiImage Include="..\artwork\cards\card_major_back.png" Resize="True" BaseSize="72,100" />
+		<MauiImage Include="..\artwork\cards\card_minor_back.png" Resize="True" BaseSize="72,100" />
+		<MauiImage Include="..\artwork\cards\card_cost_fast.png" Resize="True" BaseSize="100,96" />
+		<MauiImage Include="..\artwork\cards\card_cost_slow.png" Resize="True" BaseSize="100,97" />
+		<MauiImage Include="..\artwork\icons\icon_slow.png" Resize="True" BaseSize="40,33" />
+		<MauiImage Include="..\artwork\pieces\piece_badlands.png" Resize="True" BaseSize="100,79" />
+		<MauiImage Include="..\artwork\pieces\piece_beast.png" Resize="True" BaseSize="100,99" />
+		<MauiImage Include="..\artwork\icons\icon_card_play.png" Resize="True" BaseSize="70,100" />
+		<MauiImage Include="..\artwork\pieces\piece_coin.png" Resize="True" BaseSize="100,105" />
+		<MauiImage Include="..\artwork\pieces\piece_defend.png" Resize="True" BaseSize="100,101" />
+		<MauiImage Include="..\artwork\pieces\piece_disease.png" Resize="True" BaseSize="100,98" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_air.png" Resize="True" BaseSize="100,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_animal.png" Resize="True" BaseSize="97,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_any.png" Resize="True" BaseSize="100,96" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_earth.png" Resize="True" BaseSize="95,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_fire.png" Resize="True" BaseSize="100,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_moon.png" Resize="True" BaseSize="97,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_plant.png" Resize="True" BaseSize="98,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_sun.png" Resize="True" BaseSize="95,100" />
+		<MauiImage Include="..\artwork\element_tokens\element_token_water.png" Resize="True" BaseSize="98,100" />
+		<MauiImage Include="..\artwork\pieces\piece_city.png" Resize="True" BaseSize="100,106" />
+		<MauiImage Include="..\artwork\pieces\piece_dahan.png" Resize="True" BaseSize="100,88" />
+		<MauiImage Include="..\artwork\pieces\piece_explorer.png" Resize="True" BaseSize="100,111" />
+		<MauiImage Include="..\artwork\pieces\piece_town.png" Resize="True" BaseSize="100,111" />
+		<MauiImage Include="..\artwork\incarna\*.png" Resize="True" BaseSize="100,114" />
+		<MauiImage Include="..\artwork\pieces\piece_isolate.png" Resize="True" BaseSize="100,98" />
+		<MauiImage Include="..\artwork\pieces\piece_strife.png" Resize="True" BaseSize="100,113" />
+		<MauiImage Include="..\artwork\pieces\piece_vitality.png" Resize="True" BaseSize="99,100" />
+		<MauiImage Include="..\artwork\pieces\piece_wilds.png" Resize="True" BaseSize="100,88" />
 	</ItemGroup>
 
 </Project>

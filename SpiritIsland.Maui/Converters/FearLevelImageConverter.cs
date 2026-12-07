@@ -10,10 +10,14 @@ public class FearLevelImageConverter : IValueConverter {
 			value = string.IsNullOrEmpty(s) ? 0 : int.Parse(s);
 		if( value is not int i ) return null;
 
-		if( i == 0 ) return ImageCache.FromFile("disease.png");
+		if( i == 0 ) return ImageCache.FromFile("piece_disease.png");
 
-		var result = ImageCache.FromFile($"tl{i}.png");
-		return result;
+		return i switch {
+			1 => ImageCache.FromFile("icon_terror_level_one.png"),
+			2 => ImageCache.FromFile("icon_terror_level_two.png"),
+			3 => ImageCache.FromFile("icon_terror_level_three.png"),
+			_ => null
+		};
 	}
 
 	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) {

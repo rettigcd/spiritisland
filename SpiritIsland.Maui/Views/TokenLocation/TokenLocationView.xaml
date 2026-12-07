@@ -19,7 +19,7 @@
 		<Ellipse BackgroundColor="Yellow" IsVisible="{Binding IsSacredSite}" />
 
 		<!-- strife -->
-		<Image Source="strife.png" HorizontalOptions="CenterAndExpand" VerticalOptions="CenterAndExpand" 
+		<Image Source="piece_strife.png" HorizontalOptions="CenterAndExpand" VerticalOptions="CenterAndExpand" 
 			   IsVisible="{Binding StrifeCount,Converter={StaticResource showIfGreater},ConverterParameter=0}" Margin="2" />
 		
 		<!-- Token-Image -->

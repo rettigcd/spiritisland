@@ -36,7 +36,7 @@
 		</CollectionView>
 
 		<!-- Energy -->
-		<Image Source="coin.png" Grid.Column="3" InputTransparent="True" />
+		<Image Source="piece_coin.png" Grid.Column="3" InputTransparent="True" />
 		<Label Text="{Binding Energy}" Grid.Column="3" HorizontalOptions="Center" VerticalOptions="Center" FontSize="20" FontAttributes="Bold" InputTransparent="True" />
 
 	</Grid>

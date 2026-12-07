@@ -75,38 +75,38 @@ public class TokenLocationModel : ObservableModel, IOptionModel {
 
 	static ImageSource GetImgImage(Img img) {
 		string filename = img switch {
-			Img.Dahan => "dahan.png",
-			Img.Town => "town.png",
-			Img.City => "city.png",
-			Img.Explorer => "humans/explorer.png",
-			Img.Blight => "blight.png",
-			Img.Disease => "disease.png",
-			Img.Beast => "beast.png",
-			Img.Vitality => "vitality.png",
+			Img.Dahan => "piece_dahan.png",
+			Img.Town => "piece_town.png",
+			Img.City => "piece_city.png",
+			Img.Explorer => "piece_explorer.png",
+			Img.Blight => "piece_blight.png",
+			Img.Disease => "piece_disease.png",
+			Img.Beast => "piece_beast.png",
+			Img.Vitality => "piece_vitality.png",
 			Img.Deeps => "deeps.png",
-			Img.Badlands => "badlands.png",
-			Img.Isolate => "isolate.png",
-			Img.Wilds => "wilds.png",
-			Img.Defend => "defend.png",
-			Img.Token_Any => "any_token.png",
+			Img.Badlands => "piece_badlands.png",
+			Img.Isolate => "piece_isolate.png",
+			Img.Wilds => "piece_wilds.png",
+			Img.Defend => "piece_defend.png",
+			Img.Token_Any => "element_token_any.png",
 
 			// incarna
-			Img.BoDDYS_Incarna           => "boddys.png",
-			Img.BoDDYS_Incarna_Empowered => "boddys_e.png",
-			Img.EEB_Incarna              => "eeb.png",
-			Img.EEB_Incarna_Empowered    => "eeb_e.png",
-			Img.L_Incarna                => "ll.png",
-			Img.S_Incarna                => "ss.png",
-			Img.S_Incarna_Empowered      => "ss_e.png",
-			Img.TRotJ_Incarna            => "trotj.png",
-			Img.TRotJ_Incarna_Empowered  => "trotj_e.png",
-			Img.Ts_Incarna                => "ts.png",
-			Img.WVKD_Incarna             => "wvkd.png",
-			Img.WVKD_Incarna_Empowered   => "wvkd_e.png",
+			Img.BoDDYS_Incarna           => "incarna_boddys.png",
+			Img.BoDDYS_Incarna_Empowered => "incarna_boddys_empowered.png",
+			Img.EEB_Incarna              => "incarna_eeb.png",
+			Img.EEB_Incarna_Empowered    => "incarna_eeb_empowered.png",
+			Img.L_Incarna                => "incarna_l.png",
+			Img.S_Incarna                => "incarna_s.png",
+			Img.S_Incarna_Empowered      => "incarna_s_empowered.png",
+			Img.TRotJ_Incarna            => "incarna_trotj.png",
+			Img.TRotJ_Incarna_Empowered  => "incarna_trotj_empowered.png",
+			Img.Ts_Incarna                => "incarna_t.png",
+			Img.WVKD_Incarna             => "incarna_wvkd.png",
+			Img.WVKD_Incarna_Empowered   => "incarna_wvkd_empowered.png",
 
 			Img.Dahan_Solid              => "dahan_solid.png",
 
-			_ => "vitality.png" // ERROR - see if this ever happens.
+			_ => "piece_vitality.png" // ERROR - see if this ever happens.
 		};
 		return ImageCache.FromFile(filename);
 	}
