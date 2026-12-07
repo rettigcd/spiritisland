@@ -85,7 +85,7 @@
 			<VerticalStackLayout>
 				<!-- Title / go back -->
 				<HorizontalStackLayout Margin="0,0,0,10">
-					<ImageButton Source="back_arrow.png" Command="{Binding EditSpiritCancel }" HeightRequest="18" />
+					<ImageButton Source="ui_back_arrow.png" Command="{Binding EditSpiritCancel }" HeightRequest="18" />
 					<Label Text="Select Spirit" FontSize="18" />
 				</HorizontalStackLayout>
 				<!-- recent -->
@@ -124,7 +124,7 @@
 		<ScrollView BackgroundColor="LightGray" Padding="10" Margin="10" IsVisible="{Binding HasFocusAdversary}" >
 			<VerticalStackLayout>
 				<HorizontalStackLayout Margin="0,0,0,10">
-					<ImageButton Source="back_arrow.png" Command="{Binding EditAdversaryCancel }" HeightRequest="18" />
+					<ImageButton Source="ui_back_arrow.png" Command="{Binding EditAdversaryCancel }" HeightRequest="18" />
 					<Label Text="Select Adversary" FontSize="18" />
 				</HorizontalStackLayout>
 				<!-- collection of adversaries - all clickable -->

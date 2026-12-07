@@ -116,7 +116,7 @@ public class InvaderBoardModel : ObservableModel {
 			} else if( card.Filter.Text == CoastalFilter.Name )
 				imgs.Add(Img.Icon_Ocean.ImgSource());
 			else if(card.Filter.Text.Contains("Salt"))
-				imgs.Add(ImageCache.FromFile("salt_deposits.png"));
+				imgs.Add(ImageCache.FromFile("icon_salt_deposits.png"));
 		}
 		return [..imgs];
 	}

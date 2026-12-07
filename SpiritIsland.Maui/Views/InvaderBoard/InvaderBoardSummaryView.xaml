@@ -15,7 +15,7 @@
 	<Grid x:Name="InvaderRow" ColumnDefinitions="20*,12*,12*,10*,10*,20*" RowDefinitions="20*,10*" BackgroundColor="Tan">
 
 		<!-- Build -->
-		<Image Source="build.png" HeightRequest="45" Margin="2" Grid.Column="0" Grid.ColumnSpan="1" IsVisible="{Binding HasHighBuild}" />
+		<Image Source="icon_build.png" HeightRequest="45" Margin="2" Grid.Column="0" Grid.ColumnSpan="1" IsVisible="{Binding HasHighBuild}" />
 		<CollectionView ItemsSource="{Binding HighBuildImages}" VerticalOptions="Center" Grid.Column="0" Grid.ColumnSpan="1" IsVisible="{Binding HasHighBuild}" >
 			<CollectionView.ItemTemplate>
 				<DataTemplate x:DataType="ImageSource" >
@@ -25,7 +25,7 @@
 		</CollectionView>
 
 		<!-- Ravage -->
-		<Image Source="ravage.png" HeightRequest="40" Margin="2" Grid.ColumnSpan="2" Grid.Column="1" />
+		<Image Source="icon_ravage.png" HeightRequest="40" Margin="2" Grid.ColumnSpan="2" Grid.Column="1" />
 		<CollectionView ItemsSource="{Binding RavageImages}" VerticalOptions="Center" HorizontalOptions="Center" Grid.ColumnSpan="2" Grid.Column="1" >
 			<CollectionView.ItemTemplate>
 				<DataTemplate x:DataType="ImageSource" >
@@ -35,7 +35,7 @@
 		</CollectionView>
 	
 		<!-- Build -->
-		<Image Source="build.png" HeightRequest="45" Margin="2" Grid.Column="3" Grid.ColumnSpan="2" />
+		<Image Source="icon_build.png" HeightRequest="45" Margin="2" Grid.Column="3" Grid.ColumnSpan="2" />
 		<CollectionView ItemsSource="{Binding BuildImages}" VerticalOptions="Center" Grid.Column="3" Grid.ColumnSpan="2" >
 			<CollectionView.ItemTemplate>
 				<DataTemplate x:DataType="ImageSource" >
@@ -45,9 +45,9 @@
 		</CollectionView>
 
 		<!-- Explore -->
-		<Image Source="explore.png" HeightRequest="50" Margin="2" Grid.Column="5" Grid.ColumnSpan="2" />
+		<Image Source="icon_explore.png" HeightRequest="50" Margin="2" Grid.Column="5" Grid.ColumnSpan="2" />
 		<Grid Grid.Column="5" Grid.ColumnSpan="2" VerticalOptions="Center">
-			<Image Source="inv_back.png" HeightRequest="35" />
+			<Image Source="card_invader_deck.png" HeightRequest="35" />
 			<Label Text="{Binding InvaderStage}" FontSize="14" HorizontalOptions="Center" VerticalOptions="Start" TextColor="Red" FontAttributes="Bold" />
 			<Label Text="{Binding RemainingInvaderDeckCards,StringFormat='x{0}'}" FontSize="10" HorizontalOptions="Center" VerticalOptions="End" TextColor="White" FontAttributes="Bold" />
 		</Grid>
@@ -62,13 +62,13 @@
 
 		<!-- Deck -->
 		<Grid Margin="0,0,8,0"  Grid.Row="1" Grid.Column="2" HorizontalOptions="End">
-			<Image Source="fear_back.png" HeightRequest="24" />
+			<Image Source="card_fear_back.png" HeightRequest="24" />
 			<Label Text="{Binding RemainingCardsInTerrorLevel,StringFormat='x{0}'}" FontSize="10" HorizontalOptions="Center" VerticalOptions="Center" TextColor="White" FontAttributes="Bold" />
 		</Grid>
 
 		<!-- Activated Card -->
 		<Grid  Grid.Row="1" Grid.Column="3" HorizontalOptions="Center" Margin="0,0,0,0" >
-			<Image IsVisible="{Binding ActivatedFearCards, Converter={StaticResource showIfGreater},ConverterParameter=0}" Source="fear_back.png" HeightRequest="24" />
+			<Image IsVisible="{Binding ActivatedFearCards, Converter={StaticResource showIfGreater},ConverterParameter=0}" Source="card_fear_back.png" HeightRequest="24" />
 			<Label IsVisible="{Binding ActivatedFearCards, Converter={StaticResource showIfGreater},ConverterParameter=1}" 
 						   Text="{Binding ActivatedFearCards,StringFormat='x{0}'}" 
 						   FontSize="10" FontAttributes="Bold"

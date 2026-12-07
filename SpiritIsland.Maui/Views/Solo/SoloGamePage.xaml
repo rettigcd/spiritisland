@@ -20,7 +20,7 @@
 
 		<HorizontalStackLayout Grid.ColumnSpan="2">
 			<!-- Undo / Rewind -->
-			<ImageButton Source="undo.png" Command="{Binding RewindCommand}" IsVisible="{Binding CanRewind}" HorizontalOptions="Center" Padding="0"
+			<ImageButton Source="ui_undo.png" Command="{Binding RewindCommand}" IsVisible="{Binding CanRewind}" HorizontalOptions="Center" Padding="0"
 						 HeightRequest="25" WidthRequest="40" MinimumHeightRequest="25" MinimumWidthRequest="40" />
 
 			<!-- Phase -->
@@ -30,7 +30,7 @@
 			<ImageButton Source="{Binding Adversary,Converter={StaticResource badgeImage},ConverterParameter=flag}" Margin="2,4" IsVisible="{Binding HasAdversary}" Clicked="AdversaryButton_Clicked" />
 			
 			<!-- Log -->
-			<ImageButton Source="quake.png" Clicked="LogButton_Clicked" />
+			<ImageButton Source="ui_quake.png" Clicked="LogButton_Clicked" />
 		</HorizontalStackLayout>
 
 		<!-- Invaders -->

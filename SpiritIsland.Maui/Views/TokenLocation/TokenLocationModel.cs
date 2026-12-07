@@ -53,7 +53,7 @@ public class TokenLocationModel : ObservableModel, IOptionModel {
 			TokenImage = GetImgImage(ht.Img);
 		} else
 			TokenImage = token is SpiritPresenceToken presenceToken
-				? ImageCache.FromFile(presenceToken.Self.SpiritName.ToResourceName(".png"))
+				? ImageCache.FromFile("presence_" + presenceToken.Self.SpiritName.ToResourceName(".png"))
 				: GetImgImage(token.Img);
 		Damage = tokenOn.Token.Badge;
 
@@ -83,7 +83,7 @@ public class TokenLocationModel : ObservableModel, IOptionModel {
 			Img.Disease => "piece_disease.png",
 			Img.Beast => "piece_beast.png",
 			Img.Vitality => "piece_vitality.png",
-			Img.Deeps => "deeps.png",
+			Img.Deeps => "piece_deeps.png",
 			Img.Badlands => "piece_badlands.png",
 			Img.Isolate => "piece_isolate.png",
 			Img.Wilds => "piece_wilds.png",
@@ -104,7 +104,7 @@ public class TokenLocationModel : ObservableModel, IOptionModel {
 			Img.WVKD_Incarna             => "incarna_wvkd.png",
 			Img.WVKD_Incarna_Empowered   => "incarna_wvkd_empowered.png",
 
-			Img.Dahan_Solid              => "dahan_solid.png",
+			Img.Dahan_Solid              => "piece_dahan_solid.png",
 
 			_ => "piece_vitality.png" // ERROR - see if this ever happens.
 		};

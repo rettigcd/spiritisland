@@ -11,10 +11,12 @@ public class PhaseToImageSourceConverter : IValueConverter {
 			: (object?)null;
 	}
 
-	/// <summary> Fast and Slow use the shared icons; other phases have their own images, e.g. "growth.png". </summary>
+	/// <summary> Image for a phase: Fast, Slow, Growth and Invaders have icons; other phases have none. </summary>
 	static public string ImageFileName(string phase) => phase.ToLower() switch {
 		"fast" => "icon_fast.png",
 		"slow" => "icon_slow.png",
+		"growth" => "icon_phase_growth.png",
+		"invaders" => "icon_phase_invaders.png",
 		string other => other + ".png"
 	};
 

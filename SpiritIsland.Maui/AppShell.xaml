@@ -19,30 +19,30 @@
 
 	<Shell.FlyoutHeader>
 		<Grid HeightRequest="50" BackgroundColor="DarkSlateBlue">
-			<Image Source="quake.png"/>
+			<Image Source="ui_quake.png"/>
 		</Grid>
 	</Shell.FlyoutHeader>
 
 	<!-- New Game -->
-	<FlyoutItem Title="New Game" Icon="quake.png">
+	<FlyoutItem Title="New Game" Icon="ui_quake.png">
 		<ShellContent ContentTemplate="{DataTemplate local:NewGamePage}" Route="NewGame" Style="{StaticResource Bob}" />
 	</FlyoutItem>
 	
 	<!-- Game -->
-	<FlyoutItem Title="Game" Icon="quake.png">
-		<ShellContent Title="A" Icon="quake.png" ContentTemplate="{DataTemplate local:SoloGamePage}" Route="GamePage" Style="{StaticResource Bob}" />
+	<FlyoutItem Title="Game" Icon="ui_quake.png">
+		<ShellContent Title="A" Icon="ui_quake.png" ContentTemplate="{DataTemplate local:SoloGamePage}" Route="GamePage" Style="{StaticResource Bob}" />
 	</FlyoutItem>
 
 	<!-- MAIN page -->
-	<FlyoutItem Title="Main" Icon="quake.png">
+	<FlyoutItem Title="Main" Icon="ui_quake.png">
 		<ShellContent ContentTemplate="{DataTemplate local:MainPage}" Route="MainPage" Style="{StaticResource Bob}" />
 	</FlyoutItem>
 
 	<TabBar>
-		<Tab Title="Tab G" Icon="quake.png">
+		<Tab Title="Tab G" Icon="ui_quake.png">
 			<ShellContent ContentTemplate="{DataTemplate local:SoloGamePage}" Route="Random-1" Style="{StaticResource Bob}" />
 		</Tab>
-		<Tab Title="Tab M" Icon="quake.png">
+		<Tab Title="Tab M" Icon="ui_quake.png">
 			<ShellContent ContentTemplate="{DataTemplate local:MainPage}" Route="Random-2" Style="{StaticResource Bob}" />
 		</Tab>
 	</TabBar>

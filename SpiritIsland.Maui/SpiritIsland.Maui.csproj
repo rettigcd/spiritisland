@@ -167,11 +167,8 @@
 		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\ghost_spirits.jpg" Color="#512BD4" BaseSize="256,256" />
 
-		<!-- Images: everything under Resources\Images. MAUI flattens subfolders, so file names must be unique across them. -->
-		<!-- dahan_2 and dahan_crystal are unused alternates, left out of the app. -->
-		<MauiImage Include="Resources\Images\**" Exclude="Resources\Images\tokens\humans\dahan_2.png;Resources\Images\tokens\humans\dahan_crystal.png" />
+		<!-- Images come from <repo>\artwork (see the item groups at the end of this file). -->
 		<MauiImage Include="Resources\Splash\ghost_spirits.jpg" />
-		<None Remove="Resources\Images\**" />
 
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
@@ -186,8 +183,7 @@
 		assembly resources too so NameToBadgeImgConverter can load them via a stream on Windows.
 	-->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-		<EmbeddedResource Include="Resources\Images\badge\*.png" LogicalName="%(Filename)%(Extension)" />
-		<EmbeddedResource Include="Resources\Images\adversaries\*.png" LogicalName="%(Filename)%(Extension)" />
+		<EmbeddedResource Include="..\artwork\badges\*.png" LogicalName="%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\artwork\flags\*.png" LogicalName="%(Filename)%(Extension)" />
 		<!-- Same ms-appx:// problem affects MauiFont; embed so AddEmbeddedResourceFont can load these on Windows. -->
 		<EmbeddedResource Include="Resources\Fonts\*" LogicalName="%(Filename)%(Extension)" />
@@ -332,8 +328,29 @@
 		<None Include="**\net\**\*.cs" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
 	</ItemGroup>
 
-	<!-- Shared art from <repo>\artwork. BaseSize keeps each image's on-screen size the same as the smaller copy it replaced. -->
+	<!--
+		All images come from <repo>\artwork, shared with WinForms. MAUI flattens folders, so every
+		file name in artwork must be unique (and lowercase, starting and ending with a letter).
+	-->
+
+	<!-- MAUI's own art: used at its own size. -->
 	<ItemGroup>
+		<MauiImage Include="..\artwork\attributes\*;..\artwork\badges\*;..\artwork\growth\*;..\artwork\presence_tokens\*;..\artwork\presence_track\*;..\artwork\ui\*" />
+		<MauiImage Include="..\artwork\icons\icon_build.png;..\artwork\icons\icon_explore.png;..\artwork\icons\icon_ravage.png;..\artwork\icons\icon_salt_deposits.png;..\artwork\icons\icon_phase_growth.png;..\artwork\icons\icon_phase_invaders.png" />
+		<MauiImage Include="..\artwork\pieces\piece_deeps.png;..\artwork\pieces\piece_dahan_solid.png;..\artwork\pieces\piece_fear_gray.png;..\artwork\cards\card_invader_deck.png" />
+	</ItemGroup>
+
+	<!-- Larger shared originals: BaseSize sets the on-screen size (the size of the smaller copy each one replaced). -->
+	<ItemGroup>
+		<MauiImage Include="..\artwork\cards\card_fear_back.png" Resize="True" BaseSize="29,40" />
+		<MauiImage Include="..\artwork\elements\element_air.png" Resize="True" BaseSize="50,49" />
+		<MauiImage Include="..\artwork\elements\element_animal.png" Resize="True" BaseSize="50,54" />
+		<MauiImage Include="..\artwork\elements\element_earth.png" Resize="True" BaseSize="50,54" />
+		<MauiImage Include="..\artwork\elements\element_fire.png" Resize="True" BaseSize="50,49" />
+		<MauiImage Include="..\artwork\elements\element_moon.png" Resize="True" BaseSize="50,54" />
+		<MauiImage Include="..\artwork\elements\element_plant.png" Resize="True" BaseSize="50,49" />
+		<MauiImage Include="..\artwork\elements\element_sun.png" Resize="True" BaseSize="50,54" />
+		<MauiImage Include="..\artwork\elements\element_water.png" Resize="True" BaseSize="50,50" />
 		<MauiImage Include="..\artwork\flags\*.png" Resize="True" BaseSize="150,95" />
 		<MauiImage Include="..\artwork\pieces\piece_blight.png" Resize="True" BaseSize="100,79" />
 		<MauiImage Include="..\artwork\icons\icon_destroyed_presence.png" Resize="True" BaseSize="100,100" />
