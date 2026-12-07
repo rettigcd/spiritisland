@@ -26,6 +26,7 @@ public static class GrowthActionBuilder {
 			PlayExtraCardThisTurn { Count: int count } => AdditionalPlay( count ),
 			GainAllElements { ElementsToGain: var els } => GainAllElementsRect( els ),
 			Gain1Element { ElementOptions: var els } => Gain1ElementRect( els ),
+			BranchAndClaw.CallForthPredators => ReplacePresenceWithBeast(),
 			_ => null,
 		} ?? action.Description switch {
 			"Add a Presence or Disease" => PlacePresenceRect( action ),
@@ -151,6 +152,14 @@ public static class GrowthActionBuilder {
 			.Float( new ImgRect( Img.Icon_Presence ), .6f, .6f, .4f, .4f )
 			.Float( new ImgRect( Img.DestroyedX ), .6f, .7f, .2f, .2f );
 			// .Float( new ImgRect( Img.Icon_DestroyedPresence ), .6f, .6f, .4f, .4f );  // This indicates already-destroyed presence
+	}
+
+	/// <summary> Sharp Fangs' "Call Forth Predators": replace 1 presence with 1 beast. Same layout as ReplacePresenceWithIncarna. </summary>
+	static PoolRect ReplacePresenceWithBeast() {
+		return new PoolRect()
+			.Float( new ImgRect( Img.Beast ), .1f, .05f, .8f, .75f )
+			.Float( new ImgRect( Img.Icon_Presence ), .6f, .6f, .4f, .4f )
+			.Float( new ImgRect( Img.DestroyedX ), .6f, .7f, .2f, .2f );
 	}
 
 	static PoolRect Repeated( IPaintableRect inner, int repeats ) {
