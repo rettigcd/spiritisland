@@ -311,6 +311,9 @@ public class FracturedDaysSplitTheSky : Spirit, ISpiritMod, IOwnedActionFactorie
 
 		public SpiritAction Inner { get; }
 
+		/// <summary> How many times the group's repeatable actions may be used in total. </summary>
+		public int Repeats => _repeater._repeats;
+
 		internal RepeatableSelfCmd(SpiritAction inner, ActionRepeater repeater)
 			: base(inner.Description + "x" + repeater._repeats) {
 			Inner = inner;

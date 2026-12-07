@@ -7,10 +7,12 @@ namespace SpiritIsland;
 public static class GrowthActionBuilder {
 
 	public static IPaintableRect GetGrowthPaintable( IActOn<Spirit> action ) {
-		if(action is FracturedDaysSplitTheSky.RepeatableSelfCmd repeatableActionFactory
-					&& repeatableActionFactory.Inner is not JaggedEarth.GainTime
+		// Fractured Days: a repeatable action is drawn as its inner action with "x{repeats}" below.
+		// (Its Gain Time actions have their own pictures, below.)
+		if(action is FracturedDaysSplitTheSky.RepeatableSelfCmd repeatable
+					&& repeatable.Inner is not JaggedEarth.GainTime
 				)
-			action = repeatableActionFactory.Inner;
+			return Repeated( GetGrowthPaintable( repeatable.Inner ), repeatable.Repeats );
 
 		return action switch {
 			ReclaimAll => new ImgRect( Img.ReclaimAll ),
@@ -149,6 +151,12 @@ public static class GrowthActionBuilder {
 			.Float( new ImgRect( Img.Icon_Presence ), .6f, .6f, .4f, .4f )
 			.Float( new ImgRect( Img.DestroyedX ), .6f, .7f, .2f, .2f );
 			// .Float( new ImgRect( Img.Icon_DestroyedPresence ), .6f, .6f, .4f, .4f );  // This indicates already-destroyed presence
+	}
+
+	static PoolRect Repeated( IPaintableRect inner, int repeats ) {
+		return new PoolRect()
+			.Float( inner, .1f, 0f, .8f, .75f )
+			.Float( new TextRect( "x" + repeats ), 0f, .72f, 1f, .2f );
 	}
 
 	static PoolRect GainEnergyAgain() {
