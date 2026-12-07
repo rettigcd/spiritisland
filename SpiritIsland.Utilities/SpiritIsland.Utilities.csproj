@@ -59,7 +59,7 @@
     <None Remove="images\icons\major.png" />
     <None Remove="images\icons\minor.png" />
     <None Remove="images\icons\Moveicon.png" />
-    <None Remove="images\icons\Movepresence.png" />
+    <None Remove="images\icons\MovePresence.png" />
     <None Remove="images\icons\No_Blight.png" />
     <None Remove="images\icons\No_Range.png" />
     <None Remove="images\icons\No_X.png" />
