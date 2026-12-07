@@ -12,16 +12,14 @@
     <EmbeddedResource Include="*.ttf;*.otf" />
   </ItemGroup>
 
-  <!-- Shared art in <repo>\artwork. File names are unique across all folders, so images are embedded and looked up by file name alone, e.g. "icon_move_presence.png". -->
+  <!-- Shared art in <repo>\artwork, copied next to the app as artwork\{folder}\{file} and read from disk.
+       File names are unique across all folders, so ResourceImages looks them up by file name alone, e.g. "icon_move_presence.png".
+       The MAUI-only folders and the source .psd aren't copied. -->
   <ItemGroup>
-    <EmbeddedResource Include="..\artwork\cards\*;..\artwork\element_tokens\*;..\artwork\elements\*;..\artwork\flags\*;..\artwork\icons\*;..\artwork\incarna\*;..\artwork\pieces\*;..\artwork\textures\*" LogicalName="%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <!-- Larger art copied next to the app as artwork\{folder}\{file} and read from disk. -->
-  <ItemGroup>
-    <Content Include="..\artwork\powers\*.png" Link="artwork\powers\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\artwork\spirits\*.jpg" Link="artwork\spirits\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\artwork\terrain\*.jpg" Link="artwork\terrain\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\artwork\**\*"
+             Exclude="..\artwork\*.psd;..\artwork\attributes\*;..\artwork\badges\*;..\artwork\growth\*;..\artwork\presence_tokens\*;..\artwork\presence_track\*;..\artwork\ui\*"
+             Link="artwork\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

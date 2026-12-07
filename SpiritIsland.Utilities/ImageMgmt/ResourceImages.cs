@@ -71,8 +71,8 @@ public partial class ResourceImages
 	#endregion
 
 #pragma warning disable CA1822 // Mark members as static
-	/// <summary> Spirit illustration, loaded from artwork\spirits\spirit_{name}.jpg next to the app. </summary>
-	public Bitmap LoadSpiritImage( string spiritText ) => (Bitmap)Image.FromFile( ArtworkPath( "spirits", $"spirit_{spiritText.ToResourceName()}.jpg" ) );
+	/// <summary> Spirit illustration, artwork\spirits\spirit_{name}.jpg. </summary>
+	public Bitmap LoadSpiritImage( string spiritText ) => GetResourceImage( $"spirit_{spiritText.ToResourceName()}.jpg" );
 #pragma warning restore CA1822 // Mark members as static
 
 	/// <summary> Card back for the Major or Minor power deck. </summary>
@@ -252,7 +252,7 @@ public partial class ResourceImages
 		string key = $"PowerCard\\{card.Title}.png";
 		// Rebuild if the card's artwork was replaced after the card was cached.
 		DateTime? cardBuilt = _cache.LastWriteTime( key );
-		if(cardBuilt is not null && !(File.GetLastWriteTimeUtc( PowerCardArtPath( card ) ) > cardBuilt))
+		if(cardBuilt is not null && !(TryArtPath( PowerCardArtFile( card ), out string artPath ) && File.GetLastWriteTimeUtc( artPath ) > cardBuilt))
 			return _cache.Get( key );
 
 		Bitmap image = PowerCardImageBuilder.Build( card, this ); // don't dispose, we are returning it
@@ -274,21 +274,12 @@ public partial class ResourceImages
 
 	#region interface PowerCardResources
 
-	/// <summary> Loads the card's illustration from artwork\powers\{Title}.png (copied to the output folder at build). </summary>
-	Image PowerCardResources.GetPowerCardArt( PowerCard card ) {
-		string path = PowerCardArtPath( card );
-		if(!File.Exists( path ))
-			return new Bitmap( 24, 24, System.Drawing.Imaging.PixelFormat.Format32bppPArgb );
-		// Load from memory so the file isn't locked and can be replaced while the app runs.
-		using var stream = new MemoryStream( File.ReadAllBytes( path ) );
-		using Image loaded = Image.FromStream( stream );
-		return new Bitmap( loaded );
-	}
+	/// <summary> The card's illustration, artwork\powers\{Title}.png. A card without one gets a blank picture. </summary>
+	Image PowerCardResources.GetPowerCardArt( PowerCard card )
+		=> TryArtPath( PowerCardArtFile( card ), out string path ) ? LoadArt( path )
+		: new Bitmap( 24, 24, System.Drawing.Imaging.PixelFormat.Format32bppPArgb );
 
-	static string PowerCardArtPath( PowerCard card ) => ArtworkPath( "powers", card.Title + ".png" );
-
-	/// <summary> Path of an art file copied next to the app as artwork\{folder}\{file}. </summary>
-	static string ArtworkPath( string folder, string file ) => Path.Combine( AppContext.BaseDirectory, "artwork", folder, file );
+	static string PowerCardArtFile( PowerCard card ) => card.Title + ".png";
 
 	Bitmap PowerCardResources.GetPhaseCost( Phase phase ) => GetResourceImage( $"card_cost_{phase.ToString().ToLower()}.png" );
 
@@ -324,7 +315,7 @@ public partial class ResourceImages
 			Terrain.None     => "none",
 			_ => throw new ArgumentException( $"{terrain} not mapped" ),
 		};
-		using Image image = (Bitmap)Image.FromFile( ArtworkPath( "terrain", $"terrain_{terrainName}.jpg" ) );
+		using Bitmap image = GetResourceImage( $"terrain_{terrainName}.jpg" );
 		return new TextureBrush( image );
 	}
 
@@ -420,12 +411,29 @@ public partial class ResourceImages
 		return img;
 	}
 
+	#region Artwork files
+
+	/// <summary> Loads an art file by name from artwork\ next to the app. Throws FileNotFoundException if there isn't one. </summary>
 	Bitmap GetResourceImage( string? filename ) {
 		if(filename is null) return new Bitmap( 1, 1 );
-		Stream imgStream = _assembly.GetManifestResourceStream( filename )
-			?? throw new ArgumentException( $"No resource image found for {filename}" );
-		return new Bitmap( imgStream );
+		return TryArtPath( filename, out string path ) ? LoadArt( path )
+			: throw new FileNotFoundException( $"No artwork file named '{filename}' under {ArtworkRoot}.", filename );
 	}
+
+	/// <summary> All art is copied next to the app as artwork\{folder}\{file} (see the csproj). </summary>
+	static string ArtworkRoot => Path.Combine( AppContext.BaseDirectory, "artwork" );
+
+	/// <summary> Every art file, by file name alone; names are unique across the artwork folders. </summary>
+	static readonly Lazy<Dictionary<string, string>> _artFiles = new( () => Directory.Exists( ArtworkRoot )
+		? Directory.EnumerateFiles( ArtworkRoot, "*", SearchOption.AllDirectories ).ToDictionary( f => Path.GetFileName( f ), StringComparer.OrdinalIgnoreCase )
+		: new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase ) );
+
+	static bool TryArtPath( string filename, out string path ) => _artFiles.Value.TryGetValue( filename, out path! );
+
+	/// <summary> Reads the file into memory, so it isn't locked and can be replaced while the app runs. </summary>
+	static Bitmap LoadArt( string path ) => new Bitmap( new MemoryStream( File.ReadAllBytes( path ) ) );
+
+	#endregion Artwork files
 
 	static string? ToResource( Img image ) => image switch {
 
