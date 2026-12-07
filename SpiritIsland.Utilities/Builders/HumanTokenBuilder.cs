@@ -4,7 +4,8 @@ static class HumanTokenBuilder {
 
 	public static Bitmap Build( HumanToken ht ) {
 
-		Bitmap orig = ResourceImages.Singleton.GetImg( ht.HumanClass.Img );
+		// The token's own image: usually its class's, but a card can change it (e.g. Stubborn Solidity's solid Dahan).
+		Bitmap orig = ResourceImages.Singleton.GetImg( ht.Img );
 
 		using var g = Graphics.FromImage( orig );
 

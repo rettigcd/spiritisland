@@ -23,7 +23,6 @@ public enum Img {
 	MovePresence,
 
 	Deck_Major,
-	Deck_Minor,
 
 	RangeArrow,
 	MoveArrow,

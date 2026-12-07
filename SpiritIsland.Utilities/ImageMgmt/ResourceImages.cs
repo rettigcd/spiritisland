@@ -498,6 +498,8 @@ public partial class ResourceImages
 		Img.Town     => "piece_town.png",
 		Img.Explorer => "piece_explorer.png",
 		Img.Dahan    => "piece_dahan.png",
+		Img.Dahan_Solid => "piece_dahan_solid.png",
+		Img.Deeps    => "piece_deeps.png",
 		Img.Blight   => "piece_blight.png",
 		Img.Beast    => "piece_beast.png",
 		Img.Wilds    => "piece_wilds.png",
