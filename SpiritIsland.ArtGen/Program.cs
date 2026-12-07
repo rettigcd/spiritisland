@@ -20,8 +20,8 @@ using SpiritIsland.NatureIncarnate;
 //
 //   dotnet run --project SpiritIsland.ArtGen -- <command> [--overwrite] [--out <folder>]
 //
-//   growth            artwork\growth\{growth action}.png               150x200
-//   track             artwork\presence_track\{track code}.png           60x80
+//   growth            artwork\growth\growth_{growth action}.png        150x200
+//   track             artwork\presence_track\track_{track code}.png     60x80
 //   attributes        artwork\attributes\attr_{range or target}.png    75x25
 //   presence          artwork\presence_tokens\presence_{spirit}.png
 //   all               all four of the above
@@ -32,8 +32,8 @@ using SpiritIsland.NatureIncarnate;
 // images were redrawn larger/bolder to read well in MAUI's smaller screen space, and the builders
 // draw the WinForms versions. --overwrite redraws everything (and loses those MAUI versions);
 // review the result with git diff before committing.
-// A name already used in another artwork folder is skipped: MAUI flattens all folders, so the
-// existing file already serves it (e.g. "gain_1_energy" is both a growth action and a track slot).
+// MAUI flattens all artwork folders, so names must be unique across them; each kind has its own
+// prefix for that. As a safety check, a name already used in another folder is skipped and reported.
 // --out <folder> saves into <folder>\artwork\... instead of the repo, e.g. to compare with the committed art.
 
 bool overwrite = args.Contains( "--overwrite" );
@@ -69,14 +69,14 @@ switch(commands[0]) {
 void Growth() {
 	var run = new Run( "growth" );
 	foreach(var action in AllSpirits().SelectMany( spirit => spirit.GrowthTrack.GrowthActions ))
-		Emit( run, action.Description.ToResourceName( ".png" ), () => Draw( 150, 200, GrowthActionBuilder.GetGrowthPaintable( action ) ) );
+		Emit( run, "growth_" + action.Description.ToResourceName( ".png" ), () => Draw( 150, 200, GrowthActionBuilder.GetGrowthPaintable( action ) ) );
 	Report( run );
 }
 
 void Track() {
 	var run = new Run( "presence_track" );
 	foreach(var slot in AllSpirits().SelectMany( spirit => spirit.Presence.Energy.Slots.Concat( spirit.Presence.CardPlays.Slots ) ))
-		Emit( run, slot.Code.ToResourceName( ".png" ), () => Draw( 60, 80, new ImgRect( slot.Icon ?? throw new InvalidOperationException( "track slot has no icon" ) ) ) );
+		Emit( run, "track_" + slot.Code.ToResourceName( ".png" ), () => Draw( 60, 80, new ImgRect( slot.Icon ?? throw new InvalidOperationException( "track slot has no icon" ) ) ) );
 	Report( run );
 }
 

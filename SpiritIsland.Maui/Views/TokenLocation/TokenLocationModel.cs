@@ -59,7 +59,7 @@ public class TokenLocationModel : ObservableModel, IOptionModel {
 
 		// Not used by the TokenLocationView, but IS used by collection in the SpiritPanel
 		if(tokenOn.Location is Track track)
-			TrackImage = ImageCache.FromFile(track.Code.ToResourceName());
+			TrackImage = ImageCache.FromFile("track_" + track.Code.ToResourceName(".png"));
 
 		RefreshCountAndSS();
 	}

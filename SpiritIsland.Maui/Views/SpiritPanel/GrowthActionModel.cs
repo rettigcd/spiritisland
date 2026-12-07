@@ -32,7 +32,7 @@ public class GrowthActionModel : ObservableModel, IOptionModel {
 	public GrowthActionModel(GrowthAction action) {
 		Option = action;
 		_description = action.Cmd.Description;
-		_imageSource = ImageCache.FromFile(_description.ToResourceName(".png") );
+		_imageSource = ImageCache.FromFile("growth_" + _description.ToResourceName(".png") );
 	}
 
 	#endregion constructor
