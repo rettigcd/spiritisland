@@ -71,7 +71,7 @@ public static class GameViewBuilder {
 	}
 
 	internal static CardView CardOf( PowerCard c )
-		=> new( c.Title, c.Title, c.Cost, c.Speed.ToString(), c.Elements.BuildElementString( true ), c.RangeText, c.TargetFilter, c.Instructions );
+		=> new( c.Title, c.Title, c.Cost, c.Speed.ToString(), c.Elements.BuildElementString( true ), c.RangeText, c.TargetFilter, c.Instructions, c.Artist );
 
 	/// <summary> Token positions come from the same layout the other UIs use, so they are always inside their space. </summary>
 	static SpaceView SpaceOf( Space space, ScreenCoordinates screen ) {

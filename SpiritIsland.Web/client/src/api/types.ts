@@ -402,6 +402,7 @@ export interface components {
             range: string;
             target: string;
             instructions: string;
+            artist: string;
         };
         ChooseBoardRequest: {
             board: null | string;

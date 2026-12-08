@@ -6,6 +6,7 @@ import { badgeUrl, PRESENCE_IMAGE, presenceHue, presenceImageUrl, trackImageUrl 
 import type { OptionTarget } from './api/model';
 import type { SourceKey } from './moves';
 import { rangeText } from './text';
+import { CardRange, CardTarget, CardText } from './cardFace';
 import { Coin, Elements, Speed } from './icons';
 import { spiritImageUrl } from './spiritImage';
 import { hintDone } from './hints';
@@ -486,6 +487,7 @@ function PeekPopover({ at, children }: { at: { x: number; y: number }; children:
     if (!el) return;
     const width = Math.min(el.querySelector('.power-card') ? 280 : 320, window.innerWidth - 16);
     el.style.width = `${width}px`;
+    el.querySelectorAll<HTMLElement>('.power-card-text').forEach(fitCardText); // now that the card has its width
     el.style.left = `${Math.max(8, Math.min(at.x - width / 2, window.innerWidth - width - 8))}px`;
     const height = el.offsetHeight;
     const above = at.y - 18 - height; // above the pointer if it fits, else below, and always on the screen
@@ -494,28 +496,76 @@ function PeekPopover({ at, children }: { at: { x: number; y: number }; children:
   return <div class="peek" role="tooltip" ref={place}>{children}</div>;
 }
 
+/** The elements in the order a power card lists them down its side, each in a place of its own (as the desktop apps draw it). */
+const CARD_ELEMENTS = ['sun', 'moon', 'fire', 'air', 'water', 'earth', 'plant', 'animal'];
+/** "-If you have- 2 air:" in a card's text: what follows only happens with those elements. */
+const IF_YOU_HAVE = /-If you have-\s*([^:]+):/;
+
+/** A card's text as lines, the way the printed card sets it: each sentence on its own line, and "-or-" on a line of its own. */
+const cardLines = (text: string) => text.replace(/\s*-or-\s*/g, '\n-or-\n').replace(/\.\s+/g, '.\n').trim();
+
+/** The elements a card's threshold needs ("2 sun,1 air"), each as its number and then its token, in one row. A word that isn't an element stays text. */
+function Threshold({ text }: { text: string }) {
+  const needs = text.split(',').map(s => s.trim()).filter(Boolean);
+  return (
+    <div class="power-card-needs" aria-label={needs.join(', ')}>
+      {needs.map(need => {
+        const m = /^(\d+)\s+(\w+)$/.exec(need);
+        const el = m?.[2]!.toLowerCase();
+        return m && el && CARD_ELEMENTS.includes(el)
+          ? <span key={need}><b>{m[1]}</b><img src={`/img/element_tokens/element_token_${el}.png`} alt="" /></span>
+          : <span key={need}>{need}</span>;
+      })}
+    </div>
+  );
+}
+
+/** Makes a card's text smaller until it fits its box, as the desktop apps do (down to 60%). Run once the card has the width it is shown at. */
+function fitCardText(el: HTMLElement) {
+  el.style.fontSize = '';
+  for (let scale = 0.95; el.scrollHeight > el.clientHeight + 1 && scale >= 0.6; scale -= 0.05)
+    el.style.fontSize = `calc(${(13 * scale).toFixed(2)} * var(--u))`;
+}
+
 /**
- * A power card laid out like the printed one: cost and name along the top, its elements down the left side, the speed, range and target in a band
- * across the middle, and what it does underneath. (The printed card's artwork is not here: the band above is left plain.)
+ * A power card drawn like the desktop apps draw it (SpiritIsland.Utilities' PowerCardImageBuilder): the cost on a coin in the corner, the
+ * elements down the left side, the name and the card's picture (artwork/powers), the speed, range and target in a band, what it does, and
+ * who painted the picture. It is laid out on the same 300x420 grid, scaled to the width it is shown at.
  */
 function CardDetails({ card, use }: { card: CardView; use?: string | null }) {
   const speed = card.speed.toLowerCase().includes('fast') ? 'fast' : 'slow';
+  const has = new Set(card.elements.toLowerCase().split(/[\s,]+/));
+  const split = IF_YOU_HAVE.exec(card.instructions);
+  const top = split ? card.instructions.slice(0, split.index) : card.instructions;
+  const bottom = split ? card.instructions.slice(split.index + split[0].length) : '';
   return (
     <>
       <div class={`power-card ${speed}`}>
-        <div class="power-card-top">
-          <Coin value={card.cost} title="energy to play" speed={card.speed} />
-          <h4>{card.name}</h4>
-        </div>
-        <div class="power-card-art">
-          <div class="power-card-elements">{card.elements && <Elements text={card.elements} />}</div>
-        </div>
+        <div class="power-card-inner" />
+        {CARD_ELEMENTS.map((el, i) => has.has(el) &&
+          <img key={el} class="power-card-element" style={{ '--row': i }} src={`/img/element_tokens/element_token_${el}.png`} alt={el} title={el} />)}
+        <h4 class="power-card-title">{card.name}</h4>
+        <img class="power-card-art" src={`/img/powers/${encodeURIComponent(card.name)}.png`} alt=""
+          onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
         <dl class="power-card-band">
           <div><dt>Speed</dt><dd><Speed speed={card.speed} /></dd></div>
-          <div><dt>Range</dt><dd>{rangeText(card.range)}</dd></div>
-          <div><dt>Target</dt><dd>{card.target}</dd></div>
+          <div><dt>Range</dt><dd aria-label={rangeText(card.range)}><CardRange range={card.range} /></dd></div>
+          <div><dt>Target</dt><dd aria-label={card.target}><CardTarget target={card.target} /></dd></div>
         </dl>
-        <p class="power-card-text">{card.instructions}</p>
+        <div class="power-card-text">
+          <p><CardText text={cardLines(top)} /></p>
+          {split && (
+            <div class="power-card-threshold">
+              <div class="power-card-if">If you have</div>
+              <Threshold text={split[1]!} />
+              <p><CardText text={cardLines(bottom)} /></p>
+            </div>
+          )}
+        </div>
+        <div class="power-card-artist"><img src="/img/icons/icon_artist_palette.png" alt="" />{card.artist}</div>
+        <div class="power-card-cost" aria-label={`${card.cost} energy to play`}>
+          <img src={`/img/cards/card_cost_${speed}.png`} alt="" /><span>{card.cost}</span>
+        </div>
       </div>
       {use && USE_TEXT[use] && <p class="peek-use">{USE_TEXT[use]}.</p>}
     </>

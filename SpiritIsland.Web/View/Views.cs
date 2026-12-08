@@ -78,7 +78,8 @@ public record TrackView( int[] Revealed );
 /// <param name="Range">How far from where it is used it can target, as printed on the card ("1", "-" for a spirit).</param>
 /// <param name="Target">What it can target, as printed on the card ("Any", "Jungle/Wetland", ...).</param>
 /// <param name="Instructions">What the card does.</param>
-public record CardView( string Id, string Name, int Cost, string Speed, string Elements, string Range, string Target, string Instructions );
+/// <param name="Artist">Who painted the card's picture (artwork/powers/{Name}.png), credited on the card.</param>
+public record CardView( string Id, string Name, int Cost, string Speed, string Elements, string Range, string Target, string Instructions, string Artist );
 
 /// <param name="TierStatus">For each tier, whether this turn's elements meet it.</param>
 public record InnateView( string Name, string[] TierStatus );

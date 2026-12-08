@@ -339,23 +339,77 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .phase-bar .phase-line.away { border-top: 4px dashed #e8920c; }
 .island-wrap .fit-board { position: absolute; top: 8px; left: 80px; z-index: 1; padding: 3px 8px; }
 .island-wrap:has(.fit-board) .move-hint-bar { padding-left: 118px; }
-/* a power card in the pop-up, in the printed card's proportions (taller if its text needs it) */
-.power-card { display: flex; flex-direction: column; aspect-ratio: 5 / 7; border: 3px solid #3a5fb0; border-radius: 12px; overflow: hidden; }
-.power-card.fast { border-color: #c0432f; }
-.power-card-top { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
-.power-card-top .coin { flex: none; transform: scale(1.35); margin: 0 4px; }
-.power-card-top h4 { flex: 1; margin: 0; text-align: center; line-height: 1.2; }
-.power-card-art { flex: 1; min-height: 80px; display: flex; padding: 4px 8px; background: linear-gradient(160deg, color-mix(in srgb, #3a5fb0 28%, var(--panel)), var(--panel)); }
-.power-card.fast .power-card-art { background: linear-gradient(160deg, color-mix(in srgb, #c0432f 28%, var(--panel)), var(--panel)); }
-.power-card-elements .element-list, .power-card-elements .elements { display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 0; word-spacing: 0; font-size: 0; }
-.power-card-elements .icon { width: 24px; height: 24px; }
-.power-card-elements .times { font-size: 13px; }
-.power-card-band { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; margin: 0; border-block: 1px solid var(--border); text-align: center; }
-.power-card-band > div { padding: 3px 4px; }
-.power-card-band > div + div { border-left: 1px solid var(--border); }
-.power-card-band dt { font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.power-card-band dd { margin: 0; font-size: .9em; line-height: 1.25; }
-.peek p.power-card-text { margin: 0; padding: 8px 10px; min-height: 30%; white-space: pre-line; }
+/* A power card in the pop-up, drawn like the desktop apps draw it (PowerCardImageBuilder): the same 300x420 layout, in units of
+   --u (1/300 of the card's width), so it scales to whatever width it is shown at. */
+.peek:has(> .power-card) { padding: 0; border: none; background: none; box-shadow: none; }
+.peek:has(> .power-card) .peek-use { padding: 4px 10px; border-radius: 8px; background: var(--panel); }
+.power-card { container-type: inline-size; position: relative; aspect-ratio: 300 / 420; border-radius: 6.667% / 4.762%; background: #452a15;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45); color: #000; font-family: 'Arial Narrow', Arial, sans-serif; --u: calc(100cqw / 300); }
+.power-card > * { position: absolute; box-sizing: border-box; margin: 0; }
+.power-card-inner { left: calc(10 * var(--u)); top: calc(10 * var(--u)); width: calc(280 * var(--u)); height: calc(400 * var(--u)); border: 1px solid deepskyblue;
+  border-radius: calc(20 * var(--u)); background: url(/img/textures/texture_power_weave.png); }
+.power-card-element { left: calc(16 * var(--u)); top: calc((68 + 41 * var(--row)) * var(--u)); width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+.peek .power-card-title { left: calc(60 * var(--u)); top: calc(10 * var(--u)); width: calc(230 * var(--u)); height: calc(42 * var(--u)); margin: 0; display: flex;
+  align-items: center; justify-content: center; text-align: center; line-height: 1.1; color: #fff; font-size: calc(16 * var(--u)); font-weight: 700; text-transform: uppercase; }
+.power-card-art { left: calc(60 * var(--u)); top: calc(52 * var(--u)); width: calc(230 * var(--u)); height: calc(150 * var(--u)); object-fit: fill; }
+.power-card-band { left: calc(60 * var(--u)); top: calc(202 * var(--u)); width: calc(230 * var(--u)); height: calc(25 * var(--u)); display: grid;
+  grid-template-columns: 1fr 1fr 1fr; background: blanchedalmond; text-align: center; font-size: calc(13 * var(--u)); font-weight: 700; }
+.power-card-band > div { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+.power-card-band > div + div { border-left: 1px solid saddlebrown; }
+.power-card-band dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* for screen readers: the band shows only the values */
+.power-card-band dd { margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.power-card-band .icon { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+/* the range: the distance over an arrow, after where it is measured from */
+.card-range { display: inline-grid; justify-items: center; height: calc(23 * var(--u)); }
+.card-range > * { grid-area: 1 / 1; }
+.card-range b { align-self: start; font-size: calc(17 * var(--u)); line-height: 1; }
+.card-range img { align-self: end; width: calc(30 * var(--u)); height: auto; margin-bottom: calc(1 * var(--u)); }
+.card-no-range { width: calc(45 * var(--u)); height: auto; }
+.card-from { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); height: 100%; }
+.card-from > img { height: calc(18 * var(--u)); width: auto; }
+.card-from .card-presence { height: calc(13 * var(--u)); }
+.card-from.on-terrain .card-land + .card-land { margin-left: calc(-9 * var(--u)); }
+.card-from.on-terrain .card-presence { height: calc(11 * var(--u)); margin-left: calc(-10 * var(--u)); align-self: flex-end; margin-bottom: calc(2 * var(--u)); }
+/* the target: pictures where there are some, words in narrow capitals for the rest */
+.card-target { display: inline-flex; align-items: center; gap: calc(2 * var(--u)); height: 100%; font-family: 'Arial Narrow', Arial, sans-serif;
+  font-size: calc(12 * var(--u)); text-transform: uppercase; }
+.card-target img { height: calc(20 * var(--u)); width: auto; }
+/* "[blight] +INVADERS": smaller, so both fit in the slot */
+.card-target .small { font-size: calc(10 * var(--u)); }
+.card-target img.small { height: calc(16 * var(--u)); }
+.card-target-gap { width: calc(3 * var(--u)); }
+.card-not { position: relative; display: inline-flex; }
+.card-target .card-not img + img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the words in a card's text drawn as pictures */
+.power-card-text .card-icon { height: 1.35em; width: auto; vertical-align: middle; }
+.power-card-text .card-element { width: 1.15em; height: 1.15em; vertical-align: middle; }
+.power-card-text .card-or img { height: .8em; width: auto; vertical-align: middle; }
+.power-card-text { left: calc(60 * var(--u)); top: calc(227 * var(--u)); width: calc(230 * var(--u)); height: calc(172 * var(--u)); display: flex; flex-direction: column;
+  justify-content: safe center; overflow: hidden; background: cornsilk; text-align: center; font-family: Arial, sans-serif; font-size: calc(13 * var(--u)); line-height: 1.45; }
+.peek .power-card-text p { margin: 0; padding: calc(6 * var(--u)) calc(10 * var(--u)); white-space: pre-line; }
+/* the text and the threshold each take what they need plus an equal share of what is left over, with their text centred in it
+   (when they don't fit together, fitCardText makes the text smaller) */
+.peek .power-card-text > p, .power-card-threshold, .peek .power-card-threshold p { flex: 1 0 auto; }
+.peek .power-card-text > p, .peek .power-card-threshold p { align-content: center; }
+/* what happens only with enough elements: "IF YOU HAVE" between two lines, the elements needed in a row, then the text */
+.power-card-threshold { display: flex; flex-direction: column; background: bisque; }
+.power-card-if, .power-card-needs { flex-shrink: 0; }
+.power-card-if { display: flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)) 0; color: #6b3d14;
+  font-size: calc(10 * var(--u)); font-weight: 700; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
+.power-card-if::before, .power-card-if::after { content: ''; flex: 1; border-top: calc(1.5 * var(--u)) solid #6b3d14; }
+.power-card-needs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(1.5 * var(--u)); padding: calc(3 * var(--u)) 0 0; } /* all eight elements fit on one line */
+.power-card-needs > span { display: flex; align-items: center; gap: calc(1 * var(--u)); font-weight: 700; }
+.power-card-needs b { font-size: calc(14 * var(--u)); }
+.power-card-needs img { width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
+.peek .power-card-threshold p { padding-top: calc(2 * var(--u)); }
+.power-card-text .icon { width: calc(15 * var(--u)); height: calc(15 * var(--u)); vertical-align: -.2em; }
+.power-card-artist { left: calc(60 * var(--u)); top: calc(399 * var(--u)); height: calc(11 * var(--u)); display: flex; align-items: center; gap: calc(2 * var(--u));
+  color: cornsilk; font-size: calc(10 * var(--u)); font-weight: 700; line-height: 1; white-space: nowrap; }
+.power-card-artist img { height: 100%; }
+.power-card-cost { left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(60 * var(--u)); height: calc(60 * var(--u)); }
+.power-card-cost img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.power-card-cost span { position: absolute; inset: calc(3 * var(--u)) 0 0; display: flex; align-items: center; justify-content: center; color: #fff;
+  font-family: Georgia, serif; font-size: calc(28 * var(--u)); font-weight: 700; text-shadow: 0 0 calc(3 * var(--u)) #000; }
 .log-lines li.log-move { color: color-mix(in srgb, #d08040 80%, var(--text)); font-size: .9em; }
 /* what has just happened, shown for a moment over the island */
 .fx { animation-fill-mode: both; transform-box: fill-box; transform-origin: center; }

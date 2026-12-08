@@ -1128,7 +1128,8 @@
           "elements",
           "range",
           "target",
-          "instructions"
+          "instructions",
+          "artist"
         ],
         "type": "object",
         "properties": {
@@ -1155,6 +1156,9 @@
             "type": "string"
           },
           "instructions": {
+            "type": "string"
+          },
+          "artist": {
             "type": "string"
           }
         }

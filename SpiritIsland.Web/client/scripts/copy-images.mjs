@@ -67,6 +67,9 @@ const FOLDERS = {
   incarna: MAX_SIZE,
   presence_tokens: MAX_SIZE, // each spirit's presence, drawn by SpiritIsland.ArtGen
   elements: MAX_SIZE,
+  element_tokens: MAX_SIZE, // the round element tokens down a power card's side
+  powers: undefined, // power card pictures, 400 pixels wide; only loaded when a card is shown
+  textures: undefined, // texture_power_weave.png: a power card's background
   icons: MAX_SIZE, // speeds, terrains, phases, escalation, destroyed presence
   cards: MAX_SIZE, // deck backs and the cost coins
   badges: MAX_SIZE,
