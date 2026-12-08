@@ -7,7 +7,7 @@ public class FinderPresence : SpiritPresence {
 	static Track OneMoon => Track.MkEnergy(1,Element.Moon);
 	static Track TwoWater => Track.MkEnergy(2,Element.Water);
 
-	static Track Move1Air => new Track( "Moveonepresence.png", Element.Air ) {
+	static Track Move1Air => new Track( "Moveonepresence,air", Element.Air ) {
 		Action = new MovePresence(1),
 		Icon = new IconDescriptor {
 			BackgroundImg = Img.MovePresence,

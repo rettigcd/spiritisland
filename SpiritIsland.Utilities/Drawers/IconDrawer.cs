@@ -22,12 +22,19 @@ public class IconDrawer {
 		RectangleF bounds = new RectangleF( 0, 0, dimension, dimension );
 		using Graphics graphics = Graphics.FromImage( bitmap );
 		graphics.TextRenderingHint = TextRenderingHint.AntiAlias;
-		IconDrawer.DrawTheIcon( graphics, icon, bounds, resources );
+		// A slot that is only a Super badge (Starlight's +1 energy) would be drawn in a corner; draw it across the whole slot.
+		if(icon.Super != null && icon.BackgroundImg == default && icon.Text == null && icon.ContentImg == default && icon.Sub == null && icon.BigSub == null)
+			icon = icon.Super;
+		IconDrawer.DrawTheIcon( graphics, icon, bounds, resources, fillContent: true );
 		return bitmap;
 	}
 
 
-	static public void DrawTheIcon( Graphics graphics, IconDescriptor iconDescriptor, RectangleF bounds, IconResources resources ) {
+	/// <param name="fillContent">
+	/// When the icon has no background and no text, draw its content images across the whole main area instead of
+	/// in the middle band a coin or card would leave for them. Track slots use this so element-only slots aren't tiny.
+	/// </param>
+	static public void DrawTheIcon( Graphics graphics, IconDescriptor iconDescriptor, RectangleF bounds, IconResources resources, bool fillContent = false ) {
 
 		if(iconDescriptor == null) {
 			graphics.FillRectangle( Brushes.Black, bounds );
@@ -51,7 +58,7 @@ public class IconDrawer {
 		// -- Main - Content --
 		if(iconDescriptor.Text != null || iconDescriptor.ContentImg != default) {
 
-			var contentBounds = new RectangleF(
+			var contentBounds = fillContent && iconDescriptor.BackgroundImg == default && iconDescriptor.Text == null ? mainBounds : new RectangleF(
 				mainBounds.X,
 				mainBounds.Y + mainBounds.Height * 0.22f,  // should be 20% but it looks a little high
 				mainBounds.Width,

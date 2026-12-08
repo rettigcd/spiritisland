@@ -186,7 +186,8 @@ public partial class ResourceImages
 			return string.Join( " ", items );
 		}
 
-		string key = "track\\" + GetCacheKey( icon ) + ".png";
+		// "track_slot" not "track": slots cached in the old folder were drawn before element-only slots filled the slot.
+		string key = "track_slot\\" + GetCacheKey( icon ) + ".png";
 		if(_cache.Contains( key )) return _cache.Get( key );
 
 		Bitmap bitmap = IconDrawer.BuildTrackSlot( icon, this );
