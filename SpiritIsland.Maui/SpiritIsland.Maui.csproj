@@ -44,6 +44,9 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 		<WindowsAppSDKSelfContained Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">true</WindowsAppSDKSelfContained>
+		<!-- Windows runs packaged (MSIX): unpackaged apps can't load MauiImage/MauiFont files
+		     (https://github.com/dotnet/maui/issues/26441). See howto.md "Run Windows Build". -->
+		<WindowsPackageType Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">MSIX</WindowsPackageType>
 		<Platforms>AnyCPU;x64</Platforms>
 
 	</PropertyGroup>
@@ -175,18 +178,6 @@
 
 		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-
-	<!--
-		Unpackaged Windows apps can't resolve MauiImage resources via ms-appx:// at runtime
-		(see https://github.com/dotnet/maui/issues/26441). Embed the badge images as plain
-		assembly resources too so NameToBadgeImgConverter can load them via a stream on Windows.
-	-->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-		<EmbeddedResource Include="..\artwork\badges\*.png" LogicalName="%(Filename)%(Extension)" />
-		<EmbeddedResource Include="..\artwork\flags\*.png" LogicalName="%(Filename)%(Extension)" />
-		<!-- Same ms-appx:// problem affects MauiFont; embed so AddEmbeddedResourceFont can load these on Windows. -->
-		<EmbeddedResource Include="Resources\Fonts\*" LogicalName="%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

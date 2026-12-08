@@ -16,12 +16,6 @@ public class NameToBadgeImgConverter : IValueConverter {
 
 	static public ImageSource NameToImage(string name, string prefix = "bdg") {
 		string filename = $"{prefix}_{name.ToResourceName()}.png";
-#if WINDOWS
-		// Unpackaged Windows apps can't resolve MauiImage resources via ms-appx:// at runtime,
-		// so badge images are also embedded as plain assembly resources - read those instead.
-		return ImageSource.FromStream(() => typeof(NameToBadgeImgConverter).Assembly.GetManifestResourceStream(filename)!);
-#else
 		return ImageCache.FromFile(filename);
-#endif
 	}
 }
