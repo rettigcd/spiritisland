@@ -60,8 +60,6 @@
 
 	<PropertyGroup>
 		<RunAOTCompilation>False</RunAOTCompilation>
-		<EnableAOTCompilation>False</EnableAOTCompilation>
-		<AotAssemblies>False</AotAssemblies>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net10.0|AnyCPU'">
@@ -207,15 +205,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <EditorConfigFiles Remove="C:\Users\rettigcd\Desktop\spiritisland\SpiritIsland.Maui\.editorconfig" />
-	</ItemGroup>
-
-	<ItemGroup>
 	  <None Remove="Resources\AppIcon\appicon.png" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <None Include="C:\Users\rettigcd\Desktop\spiritisland\SpiritIsland.Maui\.editorconfig" />
 	</ItemGroup>
 
 	<ItemGroup>
