@@ -431,6 +431,15 @@ public partial class ResourceImages
 
 	static bool TryArtPath( string filename, out string path ) => _artFiles.Value.TryGetValue( filename, out path! );
 
+	/// <summary>
+	/// Uses the files in <paramref name="folder"/> (any subfolder) instead of same-named files in artwork\.
+	/// ArtGen --new-art uses this to preview replacement art from artwork-new\ without touching artwork\.
+	/// </summary>
+	public static void UseArtOverride( string folder ) {
+		foreach(string file in Directory.EnumerateFiles( folder, "*", SearchOption.AllDirectories ))
+			_artFiles.Value[Path.GetFileName( file )] = file;
+	}
+
 	/// <summary> Reads the file into memory, so it isn't locked and can be replaced while the app runs. </summary>
 	static Bitmap LoadArt( string path ) => new Bitmap( new MemoryStream( File.ReadAllBytes( path ) ) );
 

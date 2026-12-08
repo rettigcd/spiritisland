@@ -36,24 +36,35 @@ using SpiritIsland.NatureIncarnate;
 // MAUI flattens all artwork folders, so names must be unique across them; each kind has its own
 // prefix for that. As a safety check, a name already used in another folder is skipped and reported.
 // --out <folder> saves into <folder>\artwork\... instead of the repo, e.g. to compare with the committed art.
+// --new-art previews the replacement art in artwork-new\ (same folder layout and names as artwork\),
+//   which is used instead of the same-named files in artwork\. Only for:
+//     cards [names...]  saves into artwork-preview\new\, so old and new cards can be compared.
+//     presence          draws presence tokens into artwork-new\presence_tokens\, only for spirits
+//                       that have new spirit art in artwork-new\spirits\.
 
 bool overwrite = args.Contains( "--overwrite" );
+bool newArt = args.Contains( "--new-art" );
 int outIndex = Array.IndexOf( args, "--out" );
 string root = outIndex >= 0 && outIndex + 1 < args.Length ? Path.GetFullPath( args[outIndex + 1] ) : FindRepoRoot();
+string newArtFolder = Path.Combine( FindRepoRoot(), "artwork-new" );
+if(newArt) ResourceImages.UseArtOverride( newArtFolder );
 int onlyIndex = Array.IndexOf( args, "--only" );
 HashSet<string> only = new( onlyIndex >= 0 && onlyIndex + 1 < args.Length ? args[onlyIndex + 1].Split( ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ) : [], StringComparer.OrdinalIgnoreCase );
 bool IsOptionValue( int i ) => (outIndex >= 0 && i == outIndex + 1) || (onlyIndex >= 0 && i == onlyIndex + 1);
 string[] commands = [.. args.Where( ( a, i ) => !a.StartsWith( "--" ) && !IsOptionValue( i ) )];
 
 if(commands.Length == 0 || commands[0] is "help" or "-h") {
-	Console.WriteLine( "commands: growth | track | attributes | presence | all | cards [names...]   options: --overwrite, --only <names>, --out <folder>" );
+	Console.WriteLine( "commands: growth | track | attributes | presence | all | cards [names...]   options: --overwrite, --only <names>, --out <folder>, --new-art" );
 	Console.WriteLine( "card sets: " + string.Join( ", ", CardSets.Keys.Select( k => $"\"{k}\"" ) ) );
 	return;
 }
 
 // file name => the artwork folder that holds it
 var owners = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
-string artwork = Path.Combine( root, "artwork" );
+string artwork = Path.Combine( root, newArt ? "artwork-new" : "artwork" );
+if(newArt && commands[0] is not ("cards" or "presence")) {
+	Console.Error.WriteLine( "--new-art only works with: cards, presence" ); Environment.ExitCode = 1; return;
+}
 if(Directory.Exists( artwork ))
 	foreach(var file in Directory.GetFiles( artwork, "*", SearchOption.AllDirectories ))
 		owners.TryAdd( Path.GetFileName( file ), Path.GetFileName( Path.GetDirectoryName( file )! ) );
@@ -97,14 +108,15 @@ void Attributes() {
 
 void Presence() {
 	var run = new Run( "presence_tokens" );
-	foreach(var spirit in AllSpirits())
+	bool HasNewArt( Spirit spirit ) => File.Exists( Path.Combine( newArtFolder, "spirits", $"spirit_{spirit.SpiritName.ToResourceName()}.jpg" ) );
+	foreach(var spirit in AllSpirits().Where( s => !newArt || HasNewArt( s ) ))
 		Emit( run, "presence_" + spirit.SpiritName.ToResourceName( ".png" ), () => SpiritMarkerBuilder.BuildSpiritMarker( spirit, Img.Token_Presence, ResourceImages.Singleton ) );
 	Report( run );
 }
 
 void Cards( string[] names ) {
 	PowerCard[] cards = names.Length == 0 ? AllCards() : [.. names.SelectMany( FindCards )];
-	string folder = Path.Combine( root, "artwork-preview" );
+	string folder = Path.Combine( root, "artwork-preview", newArt ? "new" : "" );
 	int saved = cards.Count( card => TrySave( Path.Combine( folder, card.Title + ".png" ), () => PowerCardImageBuilder.Build( card, ResourceImages.Singleton ) ) );
 	Console.WriteLine( $"cards: saved {saved} of {cards.Length} to {folder}" );
 }
