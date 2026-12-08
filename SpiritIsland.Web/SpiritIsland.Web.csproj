@@ -32,4 +32,19 @@
     <PackageReference Include="Mono.Nat" Version="3.0.4" />
   </ItemGroup>
 
+  <!-- The web client: built into wwwroot after the server, because the server's build writes client/openapi.json, which the
+       client's types come from. Needs Node.js. Skipped when nothing it is made from (its code, the artwork) has changed since
+       wwwroot was written; -p:SkipClientBuild=true skips it always. -->
+  <PropertyGroup>
+    <ClientDir>$(MSBuildProjectDirectory)\client\</ClientDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClientBuildInput Include="client\src\**;client\scripts\copy-images.mjs;client\index.html;client\package.json;client\package-lock.json;client\vite.config.ts;client\tsconfig.json;client\openapi.json;..\artwork\**"
+                      Exclude="client\src\api\types.ts;client\src\presenceImages.json" />
+  </ItemGroup>
+  <Target Name="BuildClient" AfterTargets="Build" Condition="'$(SkipClientBuild)' != 'true'" Inputs="@(ClientBuildInput)" Outputs="wwwroot\index.html">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(ClientDir)" Condition="!Exists('$(ClientDir)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(ClientDir)" />
+  </Target>
+
 </Project>
