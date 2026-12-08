@@ -82,6 +82,12 @@ for (const [folder, max] of Object.entries(FOLDERS))
   for (const file of readdirSync(join(artwork, folder)))
     if (/\.(png|jpg)$/.test(file)) make(`${folder}/${file}`, `${folder}/${file}`, max);
 
+// The font the desktop apps draw a card's cost in (ResourceImages.UseGameFont), from where they load it.
+const fontSource = join(here, '..', '..', '..', 'SpiritIsland.Utilities', 'leaguegothic-regular-webfont.ttf');
+const fontDest = join(target, 'fonts', 'leaguegothic-regular-webfont.ttf');
+if (existsSync(fontDest) && statSync(fontDest).mtimeMs >= statSync(fontSource).mtimeMs) current++;
+else { mkdirSync(dirname(fontDest), { recursive: true }); copyFileSync(fontSource, fontDest); made++; }
+
 // The spirits with a presence picture of their own, by resource name (presence_<name>.png); the others get the red one, turned.
 const ownPresence = readdirSync(join(artwork, 'presence_tokens'))
   .filter(f => f.startsWith('presence_') && f.endsWith('.png')).map(f => f.slice('presence_'.length, -'.png'.length));

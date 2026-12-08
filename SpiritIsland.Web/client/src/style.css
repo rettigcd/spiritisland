@@ -1,3 +1,5 @@
+/* the desktop apps' game font (SpiritIsland.Utilities), copied into public/img/fonts by scripts/copy-images.mjs */
+@font-face { font-family: 'League Gothic'; src: url(/img/fonts/leaguegothic-regular-webfont.ttf) format('truetype'); font-display: swap; }
 :root {
   color-scheme: light dark;
   --bg: #f6f4ef;
@@ -380,6 +382,10 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .card-target-gap { width: calc(3 * var(--u)); }
 .card-not { position: relative; display: inline-flex; }
 .card-target .card-not img + img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* a card's sentences, each on a line of its own, spaced apart by --gap units when there is room (set by fitCardText); "-or-" gets half again */
+.power-card-text .card-line { display: block; }
+.power-card-text .card-line + .card-line { margin-top: calc(var(--gap, 0) * var(--u)); }
+.power-card-text .card-or-line { margin-block: calc(var(--gap, 0) * 1.5 * var(--u)); }
 /* the words in a card's text drawn as pictures */
 .power-card-text .card-icon { height: 1.35em; width: auto; vertical-align: middle; }
 .power-card-text .card-element { width: 1.15em; height: 1.15em; vertical-align: middle; }
@@ -408,8 +414,9 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 .power-card-artist img { height: 100%; }
 .power-card-cost { left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(60 * var(--u)); height: calc(60 * var(--u)); }
 .power-card-cost img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.power-card-cost span { position: absolute; inset: calc(3 * var(--u)) 0 0; display: flex; align-items: center; justify-content: center; color: #fff;
-  font-family: Georgia, serif; font-size: calc(28 * var(--u)); font-weight: 700; text-shadow: 0 0 calc(3 * var(--u)) #000; }
+/* the cost in the desktop apps' font (tall, narrow, lining figures), a little larger than theirs, centred on the coin's middle */
+.power-card-cost span { position: absolute; inset: calc(2 * var(--u)) calc(1 * var(--u)) 0 0; display: flex; align-items: center; justify-content: center; color: #fff;
+  font-family: 'League Gothic', Impact, sans-serif; font-size: calc(32 * var(--u)); line-height: 1; text-shadow: 0 0 calc(3 * var(--u)) #000; }
 .log-lines li.log-move { color: color-mix(in srgb, #d08040 80%, var(--text)); font-size: .9em; }
 /* what has just happened, shown for a moment over the island */
 .fx { animation-fill-mode: both; transform-box: fill-box; transform-origin: center; }

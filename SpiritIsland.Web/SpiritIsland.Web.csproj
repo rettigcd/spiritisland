@@ -39,7 +39,7 @@
     <ClientDir>$(MSBuildProjectDirectory)\client\</ClientDir>
   </PropertyGroup>
   <ItemGroup>
-    <ClientBuildInput Include="client\src\**;client\scripts\copy-images.mjs;client\index.html;client\package.json;client\package-lock.json;client\vite.config.ts;client\tsconfig.json;client\openapi.json;..\artwork\**"
+    <ClientBuildInput Include="client\src\**;client\scripts\copy-images.mjs;client\index.html;client\package.json;client\package-lock.json;client\vite.config.ts;client\tsconfig.json;client\openapi.json;..\artwork\**;..\SpiritIsland.Utilities\leaguegothic-regular-webfont.ttf"
                       Exclude="client\src\api\types.ts;client\src\presenceImages.json" />
   </ItemGroup>
   <Target Name="BuildClient" AfterTargets="Build" Condition="'$(SkipClientBuild)' != 'true'" Inputs="@(ClientBuildInput)" Outputs="wwwroot\index.html">

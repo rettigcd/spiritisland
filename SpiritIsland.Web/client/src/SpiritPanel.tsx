@@ -501,8 +501,14 @@ const CARD_ELEMENTS = ['sun', 'moon', 'fire', 'air', 'water', 'earth', 'plant', 
 /** "-If you have- 2 air:" in a card's text: what follows only happens with those elements. */
 const IF_YOU_HAVE = /-If you have-\s*([^:]+):/;
 
-/** A card's text as lines, the way the printed card sets it: each sentence on its own line, and "-or-" on a line of its own. */
-const cardLines = (text: string) => text.replace(/\s*-or-\s*/g, '\n-or-\n').replace(/\.\s+/g, '.\n').trim();
+/**
+ * A card's text as lines, the way the printed card sets it: each sentence on its own line, and "-or-" on a line of its own.
+ * The space between them (--gap, more around "-or-") is set by fitCardText to what the card has room for.
+ */
+function CardLines({ text }: { text: string }) {
+  const lines = text.replace(/\s*-or-\s*/g, '\n-or-\n').replace(/\.\s+/g, '.\n').trim().split('\n').filter(Boolean);
+  return <>{lines.map((line, i) => <span key={i} class={line === '-or-' ? 'card-line card-or-line' : 'card-line'}><CardText text={line} /></span>)}</>;
+}
 
 /** The elements a card's threshold needs ("2 sun,1 air"), each as its number and then its token, in one row. A word that isn't an element stays text. */
 function Threshold({ text }: { text: string }) {
@@ -520,10 +526,19 @@ function Threshold({ text }: { text: string }) {
   );
 }
 
-/** Makes a card's text smaller until it fits its box, as the desktop apps do (down to 60%). Run once the card has the width it is shown at. */
+/**
+ * Fits a card's text to its box. Where there is room, its sentences are spaced apart (the most space that fits, up to 8 units, and half again
+ * around "-or-"); where there isn't, the text is made smaller until it fits, as the desktop apps do (down to 60%).
+ * Run once the card has the width it is shown at.
+ */
 function fitCardText(el: HTMLElement) {
+  const overflows = () => el.scrollHeight > el.clientHeight + 1;
   el.style.fontSize = '';
-  for (let scale = 0.95; el.scrollHeight > el.clientHeight + 1 && scale >= 0.6; scale -= 0.05)
+  for (let gap = 8; gap >= 0; gap -= 2) {
+    el.style.setProperty('--gap', String(gap));
+    if (!overflows()) return;
+  }
+  for (let scale = 0.95; overflows() && scale >= 0.6; scale -= 0.05)
     el.style.fontSize = `calc(${(13 * scale).toFixed(2)} * var(--u))`;
 }
 
@@ -553,12 +568,12 @@ function CardDetails({ card, use }: { card: CardView; use?: string | null }) {
           <div><dt>Target</dt><dd aria-label={card.target}><CardTarget target={card.target} /></dd></div>
         </dl>
         <div class="power-card-text">
-          <p><CardText text={cardLines(top)} /></p>
+          <p><CardLines text={top} /></p>
           {split && (
             <div class="power-card-threshold">
               <div class="power-card-if">If you have</div>
               <Threshold text={split[1]!} />
-              <p><CardText text={cardLines(bottom)} /></p>
+              <p><CardLines text={bottom} /></p>
             </div>
           )}
         </div>
