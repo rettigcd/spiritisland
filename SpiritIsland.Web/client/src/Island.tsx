@@ -282,7 +282,7 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
       <defs>
         {pictures && terrainPicture.map(([, name]) => (
           <pattern key={name} id={`terrain-${name}`} patternUnits="userSpaceOnUse" width={tile} height={tile}>
-            <image href={`/img/terrain/${name}.jpg`} width={tile} height={tile} preserveAspectRatio="none" />
+            <image href={`/img/terrain/terrain_${name}.jpg`} width={tile} height={tile} preserveAspectRatio="none" />
           </pattern>
         ))}
         {/* The glow behind presence on a sacred site: bright gold in the middle, fading to nothing at the edge. */}

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 import type { TableExtra } from './table';
 
 const PHASES: { step: string; name: string; icon?: string }[] = [
-  { step: 'Growth', name: 'Growth', icon: 'growth' },
-  { step: 'Fast', name: 'Fast', icon: 'fast' },
+  { step: 'Growth', name: 'Growth', icon: 'icon_phase_growth' },
+  { step: 'Fast', name: 'Fast', icon: 'icon_fast' },
   { step: 'Invaders', name: 'Invader' },
-  { step: 'Slow', name: 'Slow', icon: 'slow' },
+  { step: 'Slow', name: 'Slow', icon: 'icon_slow' },
   { step: 'TimePasses', name: 'Time Passes' },
 ];
 
@@ -19,7 +19,7 @@ export function SoloPhaseBar({ phase }: { phase: string }) {
           const current = step === p.step;
           return (
             <li key={p.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={p.name} title={p.name}
-              style={p.icon ? { '--phase-picture': `url(/img/phases/${p.icon}.png)` } : undefined}>
+              style={p.icon ? { '--phase-picture': `url(/img/icons/${p.icon}.png)` } : undefined}>
               <span class="phase-lines">{current && <span class="phase-line you" role="img" aria-label="You" />}</span>
             </li>
           );
@@ -76,7 +76,7 @@ export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: bo
           const current = !table.result && (table.step === phase.step || (table.step === 'Init' && phase.step === 'Growth'));
           return (
             <li key={phase.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={phase.name} title={phase.name}
-              style={phase.icon ? { '--phase-picture': `url(/img/phases/${phase.icon}.png)` } : undefined}>
+              style={phase.icon ? { '--phase-picture': `url(/img/icons/${phase.icon}.png)` } : undefined}>
               <span class="phase-lines">
                 {current && table.seats.map((s, i) => {
                   const away = !s.vacant && !s.present && i !== table.yourSeat && 30 <= awayFor(i); // (not for a mere page refresh)

@@ -103,9 +103,9 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
         const { left, top } = placeOf(deck);
         const picture = (
           <span class="deck-stack" aria-hidden="true">
-            <img src={`/img/decks/${deck.toLowerCase()}.png`} alt="" draggable={false} width={72} height={100} />
-            <img src={`/img/decks/${deck.toLowerCase()}.png`} alt="" draggable={false} width={72} height={100} />
-            <img src={`/img/decks/${deck.toLowerCase()}.png`} alt="" draggable={false} width={72} height={100} />
+            <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
+            <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
+            <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
           </span>
         );
         const style = { left: `${left}px`, top: `${top}px` };
@@ -114,7 +114,7 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
               onPointerDown={choose(deck, option)} onClick={() => { if (suppressClick) suppressClick = false; else onChoose(option.id); }}>{picture}</button>
           : <div key={deck} class="deck movable" style={style} role="img" aria-label={`${deck} power card deck`} title={`${deck} power card deck: drag to move it`} onPointerDown={move(deck)}>{picture}</div>;
       })}
-      {ghost && <img class="deck-ghost" src={`/img/decks/${ghost.deck.toLowerCase()}.png`} alt="" width={72} height={100} style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }} />}
+      {ghost && <img class="deck-ghost" src={`/img/cards/card_${ghost.deck.toLowerCase()}_back.png`} alt="" width={72} height={100} style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }} />}
     </div>
   );
 }

@@ -316,7 +316,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
             <Track title={`Card plays: ${spirit.presence.cardPlaysPerTurn}`} track="cardPlays" slots={info.cardPlayTrack} revealed={spirit.presence.cardPlays.revealed} optionFor={slotOption} spirit={spirit.id} moves={moves} selected={selected} pick={pick} drag={drag} busy={busy} choose={choose} />
             <div class="track-side">
               {0 < spirit.presence.destroyed && (() => {
-                const picture = <><img src="/img/icons/destroyed.png" alt="" width={54} height={54} /><span class="destroyed-count">{spirit.presence.destroyed}</span></>;
+                const picture = <><img src="/img/icons/icon_destroyed_presence.png" alt="" width={54} height={54} /><span class="destroyed-count">{spirit.presence.destroyed}</span></>;
                 return moves.has(pile)
                   ? <button type="button" class={`destroyed-pile pickable ${selected === pile ? 'selected' : ''}`} disabled={busy} onClick={pick(pile)} onPointerDown={drag(pile)} title={`Place destroyed presence (${spirit.presence.destroyed} in the pile), then choose a land`}>{picture}</button>
                   : <span class="destroyed-pile" title={`${spirit.presence.destroyed} presence destroyed`}>{picture}</span>;

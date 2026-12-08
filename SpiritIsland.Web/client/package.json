@@ -17,8 +17,8 @@
   },
   "scripts": {
     "gen": "openapi-typescript openapi.json -o src/api/types.ts",
-    "typecheck": "tsc --noEmit",
-    "dev": "vite",
+    "typecheck": "npm run copy-images && tsc --noEmit",
+    "dev": "npm run copy-images && vite",
     "build": "npm run gen && npm run typecheck && vite build",
     "copy-images": "node scripts/copy-images.mjs",
     "smoke": "node scripts/table-smoke.mjs",

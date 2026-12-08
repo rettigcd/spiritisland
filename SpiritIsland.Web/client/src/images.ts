@@ -1,46 +1,54 @@
 import presenceSpirits from './presenceImages.json';
-// Which picture to draw for a token. The server sends the engine's own image name (TokenView.image); these are the pictures
-// copied into public/img (see scripts/copy-images.mjs). A token with no picture here is drawn as a labelled circle instead.
+// The pictures are the repository's artwork, with the artwork's own folders and names: /img/pieces/piece_city.png is
+// <repo>/artwork/pieces/piece_city.png, made into public/img by scripts/copy-images.mjs.
 
+// Which picture to draw for a token. The server sends the engine's own image name (TokenView.image). A token with no picture
+// here is drawn as a labelled circle instead.
 const files: Record<string, string> = {
-  City: 'tokens/city.png',
-  Town: 'tokens/town.png',
-  Explorer: 'tokens/explorer.png',
-  Dahan: 'tokens/dahan.png',
-  Dahan_Solid: 'tokens/dahan.png', // Dahan made unchangeable by Stubborn Solidity
-  Blight: 'tokens/blight.png',
-  Beast: 'tokens/beast.png',
-  Wilds: 'tokens/wilds.png',
-  Disease: 'tokens/disease.png',
-  Strife: 'tokens/strife.png',
-  Badlands: 'tokens/badlands.png',
-  Vitality: 'tokens/vitality.png',
-  Quake: 'tokens/quake.png',
-  Defend: 'tokens/defend1orange.png',
-  Isolate: 'tokens/isolateorange.png',
+  City: 'pieces/piece_city.png',
+  Town: 'pieces/piece_town.png',
+  Explorer: 'pieces/piece_explorer.png',
+  Dahan: 'pieces/piece_dahan.png',
+  Dahan_Solid: 'pieces/piece_dahan_solid.png', // Dahan made unchangeable by Stubborn Solidity
+  Blight: 'pieces/piece_blight.png',
+  Beast: 'pieces/piece_beast.png',
+  Wilds: 'pieces/piece_wilds.png',
+  Disease: 'pieces/piece_disease.png',
+  Strife: 'pieces/piece_strife.png',
+  Badlands: 'pieces/piece_badlands.png',
+  Vitality: 'pieces/piece_vitality.png',
+  Quake: 'pieces/piece_quake.png',
+  Defend: 'pieces/piece_defend.png',
+  Isolate: 'pieces/piece_isolate.png',
 };
 
-// Incarna pictures are named by spirit, with a "+" for the empowered side. The engine's names are "<Spirit>_Incarna" and
-// "<Spirit>_Incarna_Empowered"; Thunderspeaker's picture is called "T" rather than "Ts".
+// Incarna pictures are named by spirit in lowercase (incarna_eeb.png, incarna_eeb_empowered.png). The engine's names are
+// "<Spirit>_Incarna" and "<Spirit>_Incarna_Empowered"; Thunderspeaker's picture is called "t" rather than "ts".
 const incarnaFile: Record<string, string> = { Ts: 'T' };
 const incarna = /^(.+)_Incarna(_Empowered)?$/;
 
-export const STRIFE_IMAGE = '/img/tokens/strife.png';
-export const PRESENCE_IMAGE = '/img/presence/red.png';
+export const STRIFE_IMAGE = '/img/pieces/piece_strife.png';
+export const PRESENCE_IMAGE = '/img/pieces/piece_presence.png';
+
+/** An element's picture: "Sun" or "sun" is /img/elements/element_sun.png. */
+export const elementImageUrl = (element: string) => `/img/elements/element_${element.toLowerCase()}.png`;
 
 /**
  * The picture for a presence track slot, named from the slot's code the way the desktop app does (SpiritIsland's ToResourceName):
  * lowercase, quotes dropped, anything but letters and digits an underscore, trailing underscores dropped, starting and ending in a letter.
  */
 export function trackImageUrl(code: string): string {
-  return `/img/tracks/${resourceName(code)}.png`;
+  return `/img/presence_track/track_${resourceName(code)}.png`;
 }
 
-/** The spirit's round badge (public/img/badges, named from the spirit's name the same way). */
-export const badgeUrl = (spiritName: string) => `/img/badges/${resourceName(spiritName)}.png`;
+/** The spirit's round badge, named from the spirit's name the same way. */
+export const badgeUrl = (spiritName: string) => `/img/badges/bdg_${resourceName(spiritName)}.png`;
 
-/** The name the MAUI app gives a picture of something called <code>: lowercase, quotes dropped, anything but letters and digits an underscore. */
-function resourceName(code: string): string {
+/**
+ * The name the artwork gives a picture of something called <code> (SpiritIsland's ToResourceName): lowercase, quotes dropped,
+ * anything but letters and digits an underscore.
+ */
+export function resourceName(code: string): string {
   let name = '';
   for (const ch of code) {
     if (ch === "'") continue;
@@ -55,15 +63,16 @@ function resourceName(code: string): string {
 export const isPresence = (image: string) => image.startsWith('Presence:');
 
 /**
- * The spirits that have a presence picture of their own, drawn like the desktop apps do (the spirit's artwork laid over the
- * presence shape; see SpiritIsland.Web.PresenceImages, which writes the pictures and this list). The others get the red one, turned.
+ * The spirits that have a presence picture of their own, by resource name: the spirit's artwork laid over the presence shape,
+ * drawn by SpiritIsland.ArtGen into <repo>/artwork/presence_tokens. scripts/copy-images.mjs writes the pictures and this list.
+ * The others get the red one, turned.
  */
 const ownPresence = new Set<string>(presenceSpirits);
 
 /** The spirit's own presence picture, or null if it has none. */
 export function presenceImageUrl(image: string): string | null {
-  const spirit = image.slice('Presence:'.length);
-  return ownPresence.has(spirit) ? `/img/presence/${spirit.replace(/ /g, '_')}.png` : null;
+  const name = resourceName(image.slice('Presence:'.length));
+  return ownPresence.has(name) ? `/img/presence_tokens/presence_${name}.png` : null;
 }
 
 /** The picture for a token, or null when there is none (draw a circle). A spirit's presence is not here: see {@link presenceHue}. */
@@ -71,7 +80,7 @@ export function tokenImageUrl(image: string): string | null {
   const file = files[image];
   if (file) return `/img/${file}`;
   const match = incarna.exec(image);
-  if (match) return `/img/incarna/${incarnaFile[match[1]!] ?? match[1]}${match[2] ? '+' : ''}.png`;
+  if (match) return `/img/incarna/incarna_${(incarnaFile[match[1]!] ?? match[1]!).toLowerCase()}${match[2] ? '_empowered' : ''}.png`;
   return null;
 }
 

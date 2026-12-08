@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { OptionView } from './api/model';
+import { elementImageUrl } from './images';
 
 /** The elements in the order the game lists them, so they come in the same order every time; "Any" last. */
 const ORDER = ['Sun', 'Moon', 'Fire', 'Air', 'Water', 'Earth', 'Plant', 'Animal', 'Any'];
@@ -96,11 +97,11 @@ export function ElementPopup({ prompt, options, busy, onChoose }: { prompt: stri
             aria-label={option.target.element ?? option.label} onPointerDown={pressElement(option)} onClick={() => { if (!dragged.current) onChoose(option.id); dragged.current = false; }}>
             {option.target.element === 'Any'
               ? <span class="element-any">Any</span>
-              : <img src={`/img/icons/${(option.target.element ?? '').toLowerCase()}.png`} alt="" draggable={false} width={40} height={40} />}
+              : <img src={elementImageUrl(option.target.element ?? '')} alt="" draggable={false} width={40} height={40} />}
           </button>
         ))}
       </div>
-      {ghost && <img class="element-ghost" src={`/img/icons/${ghost.element.toLowerCase()}.png`} alt="" width={40} height={40} style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }} />}
+      {ghost && <img class="element-ghost" src={elementImageUrl(ghost.element)} alt="" width={40} height={40} style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }} />}
     </div>
   );
 }

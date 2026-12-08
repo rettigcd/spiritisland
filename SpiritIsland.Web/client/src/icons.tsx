@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { elementImageUrl } from './images';
 
 /**
  * Small pictures used inside text: an element, a speed, a terrain. The text the server sends ("1 sun 2 water", "Fast", "M")
@@ -9,9 +10,25 @@ const ELEMENTS = ['sun', 'moon', 'fire', 'air', 'water', 'plant', 'earth', 'anim
 const ELEMENT_WORDS = /(?:(\d+)\s+)?\b(sun|moon|fire|air|water|plant|earth|animal|any)\b/gi;
 const MOST_REPEATED = 4; // beyond this, one picture and a number reads better than a row of them
 
+/** The artwork for each picture used in text that isn't an element (an element's is elementImageUrl). */
+const PICTURES: Record<string, string> = {
+  fast: '/img/icons/icon_fast.png',
+  slow: '/img/icons/icon_slow.png',
+  escalation: '/img/icons/icon_escalation.png',
+  coastal: '/img/icons/icon_coastal.png',
+  mountain: '/img/icons/icon_terrain_mountain.png',
+  jungle: '/img/icons/icon_terrain_jungle.png',
+  wetland: '/img/icons/icon_terrain_wetland.png',
+  sands: '/img/icons/icon_terrain_sands.png',
+  coin: '/img/pieces/piece_coin.png',
+  'cost-fast': '/img/cards/card_cost_fast.png',
+  'cost-slow': '/img/cards/card_cost_slow.png',
+};
+const pictureUrl = (name: string) => PICTURES[name] ?? elementImageUrl(name);
+
 /** A picture in text. Its name is its alternative text; it only has a tooltip of its own if asked, because where it sits (a card, a tier) usually has the more useful one. */
 function Icon({ name, title, tooltip = true }: { name: string; title: string; tooltip?: boolean }) {
-  return <img class="icon" src={`/img/icons/${name}.png`} alt={title} title={tooltip ? title : undefined} width={18} height={18} loading="lazy" decoding="async" />;
+  return <img class="icon" src={pictureUrl(name)} alt={title} title={tooltip ? title : undefined} width={18} height={18} loading="lazy" decoding="async" />;
 }
 
 /** Elements as pictures: "1 sun 2 water" is one sun and two waters (a count over four is a picture and a number). Other text stays text. */
@@ -57,7 +74,7 @@ export function Coin({ value, title = 'energy', speed }: { value: number; title?
   const tip = picture === 'coin' ? undefined : `${picture === 'cost-fast' ? 'fast' : 'slow'}, ${value} ${title}`;
   return (
     <span class="coin" title={tip}>
-      <img src={`/img/icons/${picture}.png`} alt="" width={24} height={24} loading="lazy" decoding="async" />
+      <img src={pictureUrl(picture)} alt="" width={24} height={24} loading="lazy" decoding="async" />
       <span class="coin-value" aria-label={`${value} ${title}`}>{value}</span>
     </span>
   );
