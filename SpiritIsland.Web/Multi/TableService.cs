@@ -22,27 +22,73 @@ public sealed class TableService( MultiGameHost host, SeatPresence presence ) {
 	public Task<StaticView> StaticAsync( string id, string token )
 		=> RunSeatAsync( id, token, ( game, seat, record ) => Task.FromResult( StaticViewBuilder.Build( game.GameState ) ) );
 
-	/// <summary> What the picks so far need next. Nothing is applied. </summary>
+	/// <summary>
+	/// What the picks so far need next. Nothing is applied. Once the picks have drawn power cards (the player has seen them), they are kept for the
+	/// seat (see <see cref="DrewCards"/>): a request that leaves them out is answered for them instead, and says so.
+	/// </summary>
 	public Task<StepView> StepAsync( string id, string token, StepRequest request )
 		=> RunSeatAsync( id, token, async ( game, seat, record ) => {
 			NotOver( record );
-			// the game as the picks so far leave it, for the player to see the action as it goes (a card played moves into play)
-			GameView? preview = null;
-			void Capture() => preview = GameViewBuilder.Build( game.GameState, game.Spirits[seat], hideOthersCards: true );
-			game.StepReachedADecision += Capture;
-			StepResult step;
-			try { step = await game.StepAsync( game.Spirits[seat], request.Action, request.Picks, request.Target ); }
-			finally { game.StepReachedADecision -= Capture; }
+			DrewCards? drew = _drewCards.GetValueOrDefault( (id, seat) );
+			bool refused = drew is not null && !drew.KeptBy( request );
+			(StepResult step, GameView? preview, int flips) = await StepAndWatchAsync( game, seat, refused ? drew!.Picks : request );
+			if( refused && step.Outcome == StepOutcome.Invalid ) { // the game changed under the picks that drew cards: they are gone, and so are those cards
+				_drewCards.TryRemove( (id, seat), out _ );
+				(drew, refused) = (null, false);
+				(step, preview, flips) = await StepAndWatchAsync( game, seat, request );
+			}
+			else if( drew is not null && step.Outcome == StepOutcome.Invalid && ( step.BadPick is null || step.BadPick < drew.Picks.Picks.Length ) ) {
+				_drewCards.TryRemove( (id, seat), out _ ); // (the same: the picks that drew cards no longer fit)
+				drew = null;
+			}
+			else if( step.Outcome == StepOutcome.NeedsPick && flips > ( drew?.Flips ?? 0 ) ) // these picks have just drawn cards
+				_drewCards[(id, seat)] = drew = new DrewCards( refused ? drew!.Picks : request, flips );
 			return new StepView( step.Outcome.ToString(), step.Next is null ? null : DecisionOf( game, seat, step.Next ), step.BadPick, step.Why,
-				step.Outcome == StepOutcome.NeedsPick ? preview : null );
+				step.Outcome == StepOutcome.NeedsPick ? preview : null, drew?.Picks, refused ? Oracle.OracleService.UndoRefused : null );
 		} );
+
+	/// <summary> Steps the action, and counts the power cards flipped (seen) on the way. </summary>
+	static async Task<(StepResult Step, GameView? Preview, int Flips)> StepAndWatchAsync( MultiplayerGame game, int seat, StepRequest request ) {
+		// the game as the picks so far leave it, for the player to see the action as it goes (a card played moves into play)
+		GameView? preview = null;
+		int flips = 0;
+		void Capture() => preview = GameViewBuilder.Build( game.GameState, game.Spirits[seat], hideOthersCards: true );
+		void Watch( Log.ILogEntry entry ) { if( entry is Log.PowerCardsFlipped ) Interlocked.Increment( ref flips ); }
+		game.StepReachedADecision += Capture;
+		game.GameState.NewLogEntry += Watch;
+		try {
+			StepResult step = await game.StepAsync( game.Spirits[seat], request.Action, request.Picks, request.Target );
+			return (step, preview, flips);
+		}
+		finally {
+			game.StepReachedADecision -= Capture;
+			game.GameState.NewLogEntry -= Watch;
+		}
+	}
+
+	/// <summary>
+	/// The picks of a seat's action in progress that drew power cards: the player has seen the cards, so can't take those picks back and draw again
+	/// (looking at both decks, say). Nothing of an action in progress is saved, so this is kept here, until the action is submitted; a server
+	/// restart forgets it. <see cref="Flips"/> is how many times cards were flipped on the way, to tell when later picks draw more.
+	/// </summary>
+	sealed record DrewCards( StepRequest Picks, int Flips ) {
+		/// <summary> The request goes on from these picks (it keeps them). </summary>
+		public bool KeptBy( StepRequest request ) => request.Action == Picks.Action && request.Target == Picks.Target
+			&& Picks.Picks.Length <= request.Picks.Length && request.Picks.Take( Picks.Picks.Length ).SequenceEqual( Picks.Picks );
+	}
+	readonly System.Collections.Concurrent.ConcurrentDictionary<(string Table, int Seat), DrewCards> _drewCards = new();
 
 	/// <summary> Commits the action (or keeps it waiting for another spirit), against the newest game. </summary>
 	public Task<SubmitView> SubmitAsync( string id, string token, SubmitRequest request )
 		=> RunSeatAsync( id, token, async ( game, seat, record ) => {
 			NotOver( record );
 			Spirit spirit = game.Spirits[seat];
+			if( _drewCards.GetValueOrDefault( (id, seat) ) is { } drew && !drew.KeptBy( new StepRequest( request.Action, request.Picks, request.Target ) ) )
+				return new SubmitView( SubmitOutcome.Rejected.ToString(), null, null, Oracle.OracleService.UndoRefused, [],
+					await BuildTableAsync( game, seat, record, await game.AdvanceAsync( spirit ) ) );
 			SubmitResult result = await game.SubmitAsync( spirit, request.Version, request.Action, request.Picks, request.Target );
+			if( result.Outcome is SubmitOutcome.Accepted or SubmitOutcome.WaitingForAnotherSpirit )
+				_drewCards.TryRemove( (id, seat), out _ ); // (the action is done with: its cards are no secret)
 			await RunInvaderPhaseAsync( game );
 			PendingMenu menu = await game.AdvanceAsync( spirit );
 			return new SubmitView(

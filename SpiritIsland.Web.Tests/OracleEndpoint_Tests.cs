@@ -210,6 +210,66 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 
 	#endregion playing
 
+	#region drawing cards can't be undone
+
+	/// <summary> A new River game, its growth that gains a power card picked, and the Minor deck drawn from. </summary>
+	async Task<(Player Player, string GainCard)> DrawFromMinorAsync() {
+		var player = new Player( factory );
+		await player.NewAsync( River );
+		string gain = player.Last.Decision!.Options.First( o => o.Id.StartsWith( "Gain Power Card" ) ).Id;
+		await player.PickAsync( gain );
+		player.Last.LockedPicks.ShouldBe( 0 ); // (choosing the deck shows nothing yet)
+		await player.PickAsync( "minor" );
+		return (player, gain);
+	}
+
+	[Fact]
+	public async Task DrawingCards_LocksThePicksThatDrewThem() {
+		(Player player, string gain) = await DrawFromMinorAsync();
+
+		player.Last.Picks.ShouldBe( [gain, "minor"] );
+		player.Last.LockedPicks.ShouldBe( 2 );
+		player.Last.Decision!.Prompt.ShouldContain( "Power Card" );
+	}
+
+	[Fact]
+	public async Task UndoingADraw_GivesTheSameCardsBack() {
+		(Player player, string gain) = await DrawFromMinorAsync();
+		OracleResponse drawn = player.Last;
+
+		foreach( string[] picks in new string[][] { [gain], [], [gain, "major"] } ) { // undo the deck, undo the whole action, draw from the other deck
+			HttpResponseMessage response = await player.DecideRawAsync( drawn.CheckpointVersion, picks );
+			response.StatusCode.ShouldBe( HttpStatusCode.OK );
+			OracleResponse again = ( await response.Content.ReadFromJsonAsync<OracleResponse>() )!;
+			again.Picks.ShouldBe( drawn.Picks );
+			again.Note.ShouldBe( OracleService.UndoRefused );
+			again.Decision.ShouldBe( drawn.Decision, new DecisionComparer() );
+		}
+	}
+
+	[Fact]
+	public async Task ReopeningAGame_ComesBackToTheCardsDrawn() {
+		(Player player, _) = await DrawFromMinorAsync();
+
+		HttpResponseMessage response = await player.DecideRawAsync( -1, [] ); // (another browser, with nothing saved)
+		response.StatusCode.ShouldBe( HttpStatusCode.Conflict );
+		OracleResponse current = ( await response.Content.ReadFromJsonAsync<OracleResponse>() )!;
+		current.Picks.ShouldBe( player.Last.Picks );
+		current.LockedPicks.ShouldBe( 2 );
+	}
+
+	[Fact]
+	public async Task PicksAfterTheDraw_CanStillBeUndone() {
+		(Player player, _) = await DrawFromMinorAsync();
+		OracleResponse drawn = player.Last;
+
+		await player.PickAsync( drawn.Decision!.Options[0].Id ); // keep a card: the growth is done, and the picks with it
+		player.Last.LockedPicks.ShouldBe( 0 );
+		player.Last.Note.ShouldBeNull();
+	}
+
+	#endregion drawing cards can't be undone
+
 	#region rejecting
 
 	[Fact]

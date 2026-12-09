@@ -20,7 +20,7 @@ import type { Speed } from './animationSpeed';
 import { OptionsDialog } from './OptionsDialog';
 import { NoticeDialog, useNotices } from './Notices';
 import { ElementPopup } from './ElementPopup';
-import { Decks } from './Decks';
+import { ConfirmDeck, Decks } from './Decks';
 import { savedRotationStep, saveRotationStep } from './rotationStep';
 import type { RotationStep } from './rotationStep';
 import { savedCountStyle, saveCountStyle } from './countStyle';
@@ -56,8 +56,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   const [pointedAt, setPointedAt] = useState<SourceKey | null>(null); // the action the pointer is on: what it could target is shown
   const { response, staticView, busy } = state;
 
+  const [confirmDeck, setConfirmDeck] = useState<string | null>(null); // the deck the player chose, asked about before it is drawn from
+
   // Whatever was picked belongs to the decision it was picked in.
-  useEffect(() => { setPicked(null); setPointedAt(null); }, [response]);
+  useEffect(() => { setPicked(null); setPointedAt(null); setConfirmDeck(null); }, [response]);
   // Escape puts a picked token down.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicked(null); };
@@ -74,10 +76,17 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   if (!response) return <main><p>Loading the game...</p></main>;
   const selected = picked !== null && moves.has(picked) ? picked : null;
 
+  // Choosing a deck draws cards that can't be put back, so it is asked about first (whichever way it was chosen: the deck, or its button).
+  const choose = (optionId: string) => {
+    const target = options.find(o => o.id === optionId)?.target;
+    if (target?.kind === 'deck' && target.deck) setConfirmDeck(target.deck);
+    else void actions.choose(optionId);
+  };
+
   // An action with one target is simply chosen (nothing to pick between); otherwise picking it shows what it could target.
   const pickSource = (source: SourceKey) => {
     const choices = moves.get(source) ?? [];
-    if (isAction(source) && choices.length === 1 && choices[0]) actions.choose(choices[0].id);
+    if (isAction(source) && choices.length === 1 && choices[0]) choose(choices[0].id);
     else setPicked(source === selected ? null : source);
   };
   // The spirits the picked (or pointed at) action could target.
@@ -124,9 +133,13 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} sound={extra ? sound : undefined} onSound={chooseSound} onClose={() => setOptionsOpen(false)} />}
       {options.length > 0 && options.every(o => o.target.kind === 'element') && (
-        <ElementPopup key={response.decision?.prompt} prompt={response.decision?.prompt ?? 'Choose an element'} options={options} busy={busy} onChoose={actions.choose} />
+        <ElementPopup key={response.decision?.prompt} prompt={response.decision?.prompt ?? 'Choose an element'} options={options} busy={busy} onChoose={choose} />
       )}
       {notices.next && <NoticeDialog notice={notices.next} waiting={notices.waiting} onAcknowledge={notices.acknowledge} />}
+      {confirmDeck && !notices.next && (
+        <ConfirmDeck options={options} deck={confirmDeck} onCancel={() => setConfirmDeck(null)}
+          onDraw={id => { setConfirmDeck(null); void actions.choose(id); }} />
+      )}
       {logOpen && <LogPanel log={response.log} onClose={() => setLogOpen(false)} />}
 
 
@@ -149,16 +162,16 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
               )}
             </div>
             {staticView
-              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={actions.choose} focusBoard={focusBoard} countStyle={countStyle} held={notices.next !== null} rotationStep={rotationStep} />
+              ? <Island staticView={staticView} view={response.view} log={response.log} options={options} hovered={hovered} hoveredSource={pointedAt} moves={moves} selected={selected} onSelect={setPicked} disabled={busy} pictures={landPictures} onChoose={choose} focusBoard={focusBoard} countStyle={countStyle} held={notices.next !== null} rotationStep={rotationStep} />
               : <p>Loading the board...</p>}
-            <Decks options={options} busy={busy} onChoose={actions.choose} />
+            <Decks options={options} busy={busy} onChoose={choose} />
           </div>
           <Resizer axis="y" setting={CHOICES_HEIGHT} size={choicesHeight} label="Resize the choices" onResize={setChoicesHeight} />
           <div class="choices">
             <DecisionPanel
-              decision={response.decision} result={response.result} picks={state.picks} busy={busy}
+              decision={response.decision} result={response.result} picks={state.picks} lockedPicks={state.lockedPicks} busy={busy}
               moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
-              onChoose={actions.choose} onUndo={actions.undo} onHover={setHovered}
+              onChoose={choose} onUndo={actions.undo} onHover={setHovered}
             />
           </div>
         </div>
@@ -167,7 +180,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           {/* At a table a player sees only their own spirit's panel (the others' presence is on the island, their hands are hidden anyway). */}
           {response.view.spirits.filter(s => !extra || s.id === response.view.viewerSpiritId).map(s => (
             <SpiritPanel key={s.id} phase={response.view.phase} otherSpirits={extra ? otherTargets : undefined} spirit={s} info={staticView?.spirits.find(x => x.id === s.id)} isViewer={s.id === response.view.viewerSpiritId} options={options} moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
-              reached={spiritReach.has(s.id)} targetOption={selected ? spiritReach.get(s.id) : undefined} busy={busy} onChoose={actions.choose} />
+              reached={spiritReach.has(s.id)} targetOption={selected ? spiritReach.get(s.id) : undefined} busy={busy} onChoose={choose} />
           ))}
         </div>
       </div>

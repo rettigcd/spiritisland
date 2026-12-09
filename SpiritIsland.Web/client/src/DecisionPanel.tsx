@@ -7,6 +7,8 @@ interface Props {
   decision: DecisionView | null;
   result: ResultView | null;
   picks: readonly string[];
+  /** How many of `picks` (from the first) drew power cards the player has seen: Undo stops after them. */
+  lockedPicks: number;
   busy: boolean;
   moves: ReadonlyMap<SourceKey, OptionView[]>; // the decision's moves and actions, grouped by where they start
   selected: SourceKey | null; // the start of the move or action being made, if one has been picked
@@ -31,7 +33,7 @@ function cardDetails(o: OptionView): string | undefined {
  * player through the action). Every option is a button here, including the ones that can also be clicked on the island,
  * so nothing is ever out of reach.
  */
-export function DecisionPanel({ decision, result, picks, busy, moves, selected, onSelect, onPickSource, onHoverSource, onChoose, onUndo, onHover }: Props) {
+export function DecisionPanel({ decision, result, picks, lockedPicks, busy, moves, selected, onSelect, onPickSource, onHoverSource, onChoose, onUndo, onHover }: Props) {
   // Moves are offered in two steps: first where the move starts (one entry per start), then where it goes.
   const destinations = selected !== null ? moves.get(selected) : undefined;
   const seen = new Set<SourceKey>();
@@ -105,8 +107,12 @@ export function DecisionPanel({ decision, result, picks, busy, moves, selected, 
       )}
 
       <div class="picks">
-        <button type="button" disabled={busy || picks.length === 0} onClick={onUndo}>Undo</button>
-        {picks.length > 0 && <span class="pick-trail">This action so far: {picks.join(' → ')}</span>}
+        <button type="button" disabled={busy || picks.length <= lockedPicks} onClick={onUndo}
+          title={0 < lockedPicks && picks.length <= lockedPicks ? "You have seen the cards you drew, so drawing them can't be undone." : undefined}>Undo</button>
+        {picks.length > 0 && (
+          <span class="pick-trail">This action so far: {picks.map((p, i) => <span key={i}>{i > 0 && ' → '}{p}{i === lockedPicks - 1 &&
+            <span class="muted" title="It drew cards you have seen"> (cards drawn: no undo)</span>}</span>)}</span>
+        )}
       </div>
     </section>
   );

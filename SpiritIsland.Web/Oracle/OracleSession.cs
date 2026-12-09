@@ -16,8 +16,9 @@ public sealed class EngineStoppedException( string message, Exception? inner ) :
 /// <param name="Picks">The picks made since <paramref name="Checkpoint"/>.</param>
 /// <param name="LogCompleted">Log lines from before <paramref name="Checkpoint"/> that were not in the record this session was resumed from: the record keeps them.</param>
 /// <param name="LogPending">Log lines from after <paramref name="Checkpoint"/>: the action in progress. Replaying the picks makes them again, so the record does not keep them.</param>
+/// <param name="LockedPicks">How many of <paramref name="Picks"/> (from the first) led to power cards being flipped: the player has seen them, so they can't be undone.</param>
 public record SessionState( JsonObject Checkpoint, bool CheckpointMoved, string[] Picks, StaticView Static, GameView View, DecisionView? Decision, ResultView? Result,
-	LogLineView[] LogCompleted, LogLineView[] LogPending );
+	LogLineView[] LogCompleted, LogLineView[] LogPending, int LockedPicks = 0 );
 
 /// <summary>
 /// Runs one game for the length of one request: loads a checkpoint, replays picks, and reports the decision the game is
@@ -59,6 +60,8 @@ public sealed class OracleSession : IDisposable {
 		_resumed = startedAt is not null;
 		_game.GameState.NewLogEntry += entry => { // before Start, so none is missed. Runs on the engine's thread.
 			if( entry is Log.ExceptionEntry failure ) _failure ??= failure.Ex;
+			if( entry is Log.PowerCardsFlipped ) // the cards are seen: the picks that led to them can't be taken back
+				lock( _log ) _lockedPicks = _picksSinceBaseline.Count;
 			if( LogFilter.From( entry ) is { } line )
 				lock( _log ) _log.Add( (_game.CheckpointVersion, line) ); // which checkpoint it came after, to tell what is before the newest one
 		};
@@ -104,8 +107,10 @@ public sealed class OracleSession : IDisposable {
 			completed = [.. _log.Where( l => l.Version < _baselineVersion ).Select( l => l.Line )];
 			pending = [.. _log.Where( l => _baselineVersion <= l.Version ).Select( l => l.Line )];
 		}
+		int locked;
+		lock( _log ) locked = _lockedPicks;
 		return new SessionState( _baseline!, moved, [.. _picksSinceBaseline], StaticViewBuilder.Build( _game.GameState, _commandTheBeasts ), GameViewBuilder.Build( _game.GameState, _game.Spirit ),
-			decision, Result(), completed, pending );
+			decision, Result(), completed, pending, locked );
 	}
 
 	/// <summary>
@@ -151,7 +156,7 @@ public sealed class OracleSession : IDisposable {
 		if( _baselineVersion == _game.CheckpointVersion ) return;
 		_baselineVersion = _game.CheckpointVersion;
 		_baseline = _game.LatestCheckpoint;
-		_picksSinceBaseline.Clear();
+		lock( _log ) { _picksSinceBaseline.Clear(); _lockedPicks = 0; } // (picks before the checkpoint can't be undone anyway)
 		// The first look after loading sees the very checkpoint that was loaded (a menu re-saves the state it was resumed at).
 		moved |= !firstLook;
 	}
@@ -163,7 +168,7 @@ public sealed class OracleSession : IDisposable {
 			throw new InvalidPickException( $"'{optionText}' is not an offered option for '{_pending!.Prompt}'." );
 		IDecision decision = _pending!;
 		_pending = null;
-		_picksSinceBaseline.Add( optionText );
+		lock( _log ) _picksSinceBaseline.Add( optionText );
 		_game.UserPortal.DecisionPortal.Choose( decision, decision.Options[index] );
 	}
 
@@ -204,4 +209,6 @@ public sealed class OracleSession : IDisposable {
 	JsonObject? _baseline;
 	int _baselineVersion;
 	readonly List<string> _picksSinceBaseline = [];
+	/// <summary> How many of <see cref="_picksSinceBaseline"/> led to power cards being flipped (seen), so can't be undone. Guarded by <see cref="_log"/>. </summary>
+	int _lockedPicks;
 }

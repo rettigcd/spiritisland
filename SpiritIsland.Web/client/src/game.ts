@@ -12,6 +12,8 @@ export interface GameState {
   gameId: string | null;
   checkpointVersion: number;
   picks: string[];
+  /** How many of `picks` (from the first) drew power cards the player has seen: they can't be undone. */
+  lockedPicks: number;
   response: OracleResponse | null;
   staticView: StaticView | null;
   busy: boolean;
@@ -21,7 +23,7 @@ export interface GameState {
 }
 
 const empty: GameState = {
-  gameId: null, checkpointVersion: 0, picks: [], response: null, staticView: null, busy: false, notice: null, error: null,
+  gameId: null, checkpointVersion: 0, picks: [], lockedPicks: 0, response: null, staticView: null, busy: false, notice: null, error: null,
 };
 
 // ---- localStorage (every access guarded: it can be missing, full or blocked) ----
@@ -76,8 +78,8 @@ export function useGame(): [GameState, GameActions] {
   /** Takes a response from the server as the new truth: replaces the picks, saves them and refreshes the static view. */
   const apply = useCallback(async (response: OracleResponse, notice: string | null = null) => {
     update({
-      gameId: response.gameId, checkpointVersion: response.checkpointVersion, picks: response.picks,
-      response, notice, error: null, busy: false,
+      gameId: response.gameId, checkpointVersion: response.checkpointVersion, picks: response.picks, lockedPicks: response.lockedPicks,
+      response, notice: notice ?? response.note ?? null, error: null, busy: false,
     });
     writeStorage(CURRENT, response.gameId);
     markPlayed(response.gameId);
@@ -139,7 +141,7 @@ export function useGame(): [GameState, GameActions] {
 
     async undo() {
       const s = latest.current;
-      if (s.busy || !s.gameId || s.picks.length === 0) return;
+      if (s.busy || !s.gameId || s.picks.length <= s.lockedPicks) return; // (picks that drew cards can't be undone: the server keeps them anyway)
       await ask(s.gameId, s.checkpointVersion, s.picks.slice(0, -1));
     },
 

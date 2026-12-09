@@ -59,9 +59,14 @@ public sealed class PowerCardDeck : IHaveMemento {
 	/// <summary> Returns cards to the discard pile, which is the same for every spirit. </summary>
 	public void Discard( IEnumerable<PowerCard> discards ) => _discards.AddRange( discards );
 
-	public List<PowerCard> Flip( Spirit spirit, int count ) => Flip( count, SeatOf( spirit ) );
+	/// <summary> Flips cards off the top of the spirit's pile, in an action: the cards are seen, which is logged (<see cref="Log.PowerCardsFlipped"/>). </summary>
+	public List<PowerCard> Flip( Spirit spirit, int count ) {
+		List<PowerCard> flipped = Flip( count, SeatOf( spirit ) );
+		ActionScope.Current.Log( new Log.PowerCardsFlipped( flipped.Count ) );
+		return flipped;
+	}
 
-	public PowerCard FlipNext( Spirit spirit ) => FlipNext( SeatOf( spirit ) );
+	public PowerCard FlipNext( Spirit spirit ) => Flip( spirit, 1 )[0];
 
 	/// <summary> A spirit's seat is its index in the game's spirits. </summary>
 	static int SeatOf( Spirit spirit ) {

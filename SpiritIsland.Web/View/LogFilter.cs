@@ -23,12 +23,16 @@ public static class LogFilter {
 	/// <summary> What the players are stopped to read: a fear card coming up, the island being blighted, and Command the Beasts. </summary>
 	static LogNoticeView? NoticeOf( ILogEntry entry ) => entry switch {
 		// (the level that applies is known before the card is flipped; it goes in the title and the text is that level's alone)
-		FearCardRevealed { Card: { ActivatedTerrorLevel: int level } card } => new( $"Fear card: {card.Text} (Terror Level {level})", Clean( card.GetDescription( level ) ) ),
-		FearCardRevealed fear => new( $"Fear card: {fear.Card.Text}", Clean( fear.GetInstructions() ) ),
-		IslandBlighted blighted => new( $"The island is blighted: {blighted.Card.Name}", Clean( blighted.Card.Immediately.Description ) ),
+		FearCardRevealed { Card: { ActivatedTerrorLevel: int level } card } => new( $"Fear card: {card.Text} (Terror Level {level})", Clean( card.GetDescription( level ) ), Fear: FearOf( card ) ),
+		FearCardRevealed fear => new( $"Fear card: {fear.Card.Text}", Clean( fear.GetInstructions() ), Fear: FearOf( fear.Card ) ),
+		IslandBlighted blighted => new( $"The island is blighted: {blighted.Card.Name}", Clean( blighted.Card.Immediately.Description ), Blight: BlightOf( blighted.Card ) ),
 		CommandBeasts beasts => new( "Command the Beasts", Clean( $"{beasts.Title}: {beasts.Desciption}" ) ),
 		_ => null,
 	};
+
+	public static FearCardView FearOf( IFearCard card ) => new( card.Text, [.. Enumerable.Range( 1, 3 ).Select( level => Clean( card.GetDescription( level ) ) )], card.ActivatedTerrorLevel );
+
+	public static BlightCardView BlightOf( BlightCard card ) => new( card.Name, Clean( card.Description ), card.Side2BlightPerPlayer, card is StillHealthyBlightCard );
 
 	static LogMoveView MoveOf( TokenMovedArgs moved ) => new(
 		moved.Added is SpiritPresenceToken presence ? "Presence:" + presence.Self.SpiritName : moved.Added.Img.ToString(),

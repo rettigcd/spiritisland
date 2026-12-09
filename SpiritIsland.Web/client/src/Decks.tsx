@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { OptionView } from './api/model';
 
 const DECKS = ['Minor', 'Major'] as const;
@@ -106,6 +106,7 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
             <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
             <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
             <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" draggable={false} width={72} height={100} />
+            <span class="deck-name">{deck}</span>
           </span>
         );
         const style = { left: `${left}px`, top: `${top}px` };
@@ -114,7 +115,43 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
               onPointerDown={choose(deck, option)} onClick={() => { if (suppressClick) suppressClick = false; else onChoose(option.id); }}>{picture}</button>
           : <div key={deck} class="deck movable" style={style} role="img" aria-label={`${deck} power card deck`} title={`${deck} power card deck: drag to move it`} onPointerDown={move(deck)}>{picture}</div>;
       })}
-      {ghost && <img class="deck-ghost" src={`/img/cards/card_${ghost.deck.toLowerCase()}_back.png`} alt="" width={72} height={100} style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }} />}
+      {ghost && (
+        <span class="deck-ghost" style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }}>
+          <img src={`/img/cards/card_${ghost.deck.toLowerCase()}_back.png`} alt="" width={72} height={100} />
+          <span class="deck-name">{ghost.deck}</span>
+        </span>
+      )}
     </div>
+  );
+}
+
+/**
+ * Asks before drawing from a deck, because it can't be undone: the cards drawn are seen. The deck is shown big, with its name, so a player who
+ * meant the other one sees it here; the other deck is one click away.
+ */
+export function ConfirmDeck({ options, deck, onDraw, onCancel }: { options: readonly OptionView[]; deck: string; onDraw(optionId: string): void; onCancel(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+  const optionOf = (name: string) => options.find(o => o.target.kind === 'deck' && o.target.deck === name);
+  const chosen = optionOf(deck);
+  const other = DECKS.find(d => d !== deck && optionOf(d));
+  if (!chosen) return null;
+  return (
+    <dialog ref={dialog} class="confirm-deck" aria-label={`Draw from the ${deck} deck?`} onCancel={e => { e.preventDefault(); onCancel(); }}>
+      <h2>Draw from the <strong class={`deck-word ${deck.toLowerCase()}`}>{deck}</strong> deck?</h2>
+      <div class="confirm-deck-card">
+        <img src={`/img/cards/card_${deck.toLowerCase()}_back.png`} alt="" />
+        <span class="deck-name">{deck}</span>
+      </div>
+      <p class="muted">You will see the cards you draw, so this can't be undone.</p>
+      <div class="confirm-deck-actions">
+        <button type="button" class="primary" autofocus onClick={() => onDraw(chosen.id)}>Draw {deck} cards</button>
+        {other && <button type="button" onClick={() => onDraw(optionOf(other)!.id)}>Draw {other} cards instead</button>}
+        <button type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </dialog>
   );
 }

@@ -82,6 +82,39 @@ for (const [folder, max] of Object.entries(FOLDERS))
   for (const file of readdirSync(join(artwork, folder)))
     if (/\.(png|jpg)$/.test(file)) make(`${folder}/${file}`, `${folder}/${file}`, max);
 
+/**
+ * Recolours a picture as the desktop apps' HslColorAdjuster does: every pixel takes the hue and saturation given (0-360, 0-1) and keeps its lightness,
+ * scaled toward black (lightness under .5) or white (over .5) as far as the given lightness is from .5.
+ */
+function colorize(png, hue, saturation, lightness) {
+  const l2 = lightness * 2, scale = l2 < 1 ? l2 : l2 > 1 ? 2 - l2 : 1, offset = l2 > 1 ? l2 - 1 : 0;
+  const out = new PNG({ width: png.width, height: png.height });
+  for (let i = 0; i < png.data.length; i += 4) {
+    const r = png.data[i] / 255, g = png.data[i + 1] / 255, b = png.data[i + 2] / 255;
+    const l = (Math.max(r, g, b) + Math.min(r, g, b)) / 2 * scale + offset;
+    // (HSL.ToRgb)
+    const d = saturation * (1 - Math.abs(2 * l - 1)), m = l - d / 2, x = d * (1 - Math.abs((hue / 60) % 2 - 1));
+    const [rr, gg, bb] = hue < 60 ? [m + d, m + x, m] : hue < 120 ? [m + x, m + d, m] : hue < 180 ? [m, m + d, m + x]
+      : hue < 240 ? [m, m + x, m + d] : hue < 300 ? [m + x, m, m + d] : [m + d, m, m + x];
+    out.data[i] = Math.round(rr * 255); out.data[i + 1] = Math.round(gg * 255); out.data[i + 2] = Math.round(bb * 255); out.data[i + 3] = png.data[i + 3];
+  }
+  return out;
+}
+
+/** Makes img/<to> from artwork/<from> by `change` (a PNG to a PNG), when the artwork is newer. For pictures the desktop apps change as they draw them. */
+function derive(from, to, change) {
+  const source = join(artwork, from), dest = join(target, to);
+  if (existsSync(dest) && statSync(dest).mtimeMs >= statSync(source).mtimeMs) { current++; return; }
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, PNG.sync.write(change(PNG.sync.read(readFileSync(source))), { colorType: 6 }));
+  made++;
+}
+
+// A fear card's smoke behind each terror level, in that level's colour (FearCardImageBuilder), and the first level's icon in its colour (it is too light).
+const TERROR_COLOURS = [[47, 1, .4], [13, 1, .4], [0, 1, .3]];
+TERROR_COLOURS.forEach(([h, s, l], i) => derive('textures/texture_smoke.png', `derived/fear_smoke_${i + 1}.png`, png => colorize(shrink(png, 544), h, s, l)));
+derive('icons/icon_terror_level_one.png', 'derived/icon_terror_level_one_tinted.png', png => colorize(shrink(png, MAX_SIZE), ...TERROR_COLOURS[0]));
+
 // The font the desktop apps draw a card's cost in (ResourceImages.UseGameFont), from where they load it.
 const fontSource = join(here, '..', '..', '..', 'SpiritIsland.Utilities', 'leaguegothic-regular-webfont.ttf');
 const fontDest = join(target, 'fonts', 'leaguegothic-regular-webfont.ttf');

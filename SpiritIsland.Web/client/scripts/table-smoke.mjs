@@ -60,9 +60,11 @@ async function waitFor(page, what, fn, timeout = 15000) {
 }
 const stepOf = async page => page.evaluate(() => document.querySelector('.phase-bar')?.dataset.step ?? null);
 
-/** Clicks the first enabled option of whatever the decision panel offers; false when there is nothing to pick. */
+/** Clicks the first enabled option of whatever the decision panel offers; false when there is nothing to pick. A deck asks first: draw from it. */
 async function takeFirst(page) {
   return page.evaluate(() => {
+    const draw = document.querySelector('dialog.confirm-deck[open] button.primary');
+    if (draw) { draw.click(); return true; }
     const buttons = [...document.querySelectorAll('.decision ul.options button')].filter(x => !x.disabled);
     // in Fast and Slow end the step (the first options are powers, each offered once for every land it could target)
     const title = document.querySelector('.decision h2')?.textContent ?? '';

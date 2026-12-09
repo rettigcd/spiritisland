@@ -157,6 +157,34 @@ public class Table_Tests( GamesFactory factory ) : IClassFixture<GamesFactory> {
 	}
 
 	[Fact]
+	public async Task CardsDrawnAtATable_CantBeDrawnAgain_UntilTheActionIsSubmitted() {
+		(string id, string[] tokens) = await StartedTableAsync();
+		await ReachGrowthAsync( id, tokens );
+		TableView before = await ViewAsync( id, tokens[0] );
+		MenuAct gain = before.Menu.Acts!.First( a => a.Action.StartsWith( "Gain Power Card" ) && a.Target == RiverSurges.Name );
+		Task<StepView> Step( params string[] picks ) => CallAsync<StepView>( HttpMethod.Post, $"/api/tables/{id}/step", tokens[0], new StepRequest( gain.Action, picks, gain.Target ) );
+
+		( await Step() ).Locked.ShouldBeNull(); // (choosing the deck shows nothing yet)
+		StepView drawn = await Step( "minor" );
+		drawn.Locked!.Picks.ShouldBe( ["minor"] );
+		string[] cards = [.. drawn.Next!.Decision.Options.Select( o => o.Id )];
+
+		foreach( string[] picks in new string[][] { [], ["major"] } ) { // undo the draw, draw from the other deck
+			StepView again = await Step( picks );
+			again.Note.ShouldBe( Oracle.OracleService.UndoRefused );
+			again.Next!.Decision.Options.Select( o => o.Id ).ShouldBe( cards );
+		}
+		SubmitView skipped = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[0], new SubmitRequest( before.Version, gain.Action, ["major", cards[0]], gain.Target ) );
+		skipped.Outcome.ShouldBe( "Rejected" );
+
+		SubmitView accepted = await CallAsync<SubmitView>( HttpMethod.Post, $"/api/tables/{id}/submit", tokens[0], new SubmitRequest( before.Version, gain.Action, ["minor", cards[0]], gain.Target ) );
+		accepted.Outcome.ShouldBe( "Accepted" );
+		StepView next = await CallAsync<StepView>( HttpMethod.Post, $"/api/tables/{id}/step", tokens[0], new StepRequest( accepted.Table.Menu.Actions[0], [] ) );
+		next.Locked.ShouldBeNull(); // (the action is done with)
+		next.Note.ShouldBeNull();
+	}
+
+	[Fact]
 	public async Task ASeatCannotAnswerAQuestionThatIsNotForIt() {
 		(string id, string[] tokens) = await StartedTableAsync();
 

@@ -35,30 +35,42 @@ public sealed class OracleService( IGameFiles files ) {
 			GameRecord? record = files.Read( id );
 			if( record is null ) return new DecideOutcome.NotFound();
 
+			string[] locked = record.Over ? [] : record.LockedPicks ?? [];
 			if( request.CheckpointVersion != record.CheckpointVersion ) {
-				SessionState current = await Task.Run( () => OracleSession.Resume( record, record.Over ? record.FinishingPicks! : [] ) );
-				return new DecideOutcome.Stale( Respond( record, current, [] ) );
+				// (where the game really is: with the picks that drew cards, if there are any, so the player is back at those cards)
+				SessionState current = await Task.Run( () => OracleSession.Resume( record, record.Over ? record.FinishingPicks! : locked ) );
+				return new DecideOutcome.Stale( Respond( record, current, record.Over ? [] : current.Picks ) );
 			}
 			if( record.Over && request.Picks.Length > 0 )
 				return new DecideOutcome.BadPick( "The game is over." );
 
+			// Picks that drew cards can't be undone: picks that leave them out are answered as if the player had kept them.
+			bool undoRefused = !request.Picks.Take( locked.Length ).SequenceEqual( locked ) || request.Picks.Length < locked.Length;
+			string[] picks = undoRefused ? locked : request.Picks;
+
 			SessionState state;
 			try {
-				state = await Task.Run( () => OracleSession.Resume( record, record.Over ? record.FinishingPicks! : request.Picks ) );
+				state = await Task.Run( () => OracleSession.Resume( record, record.Over ? record.FinishingPicks! : picks ) );
 			}
 			catch( InvalidPickException ex ) {
 				return new DecideOutcome.BadPick( ex.Message );
 			}
 
+			string[] lockedNow = state.Picks[..state.LockedPicks];
 			if( !record.Over && state.Result is not null ) {
-				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ) };
+				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = null };
 				files.Write( record );
 			}
 			else if( !record.Over && state.CheckpointMoved ) {
-				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ) };
+				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = lockedNow };
 				files.Write( record );
 			}
-			return new DecideOutcome.Ok( Respond( record, state, record.Over ? [] : state.Picks ) );
+			else if( !record.Over && lockedNow.Length > locked.Length ) { // these picks have just drawn cards
+				record = record with { LockedPicks = lockedNow };
+				files.Write( record );
+			}
+			OracleResponse response = Respond( record, state, record.Over ? [] : state.Picks );
+			return new DecideOutcome.Ok( undoRefused ? response with { Note = UndoRefused } : response );
 		}
 		finally {
 			gate.Release();
@@ -81,7 +93,10 @@ public sealed class OracleService( IGameFiles files ) {
 	/// <summary> Up to here is the log of what happened before the checkpoint; the lines after it are the action in progress. </summary>
 	static OracleResponse Respond( GameRecord record, SessionState state, string[] picks )
 		=> new( record.Id, record.CheckpointVersion, picks, state.Static.StaticVersion, state.View, state.Decision, state.Result,
-			Latest( [.. record.Log ?? [], .. state.LogPending] ) );
+			Latest( [.. record.Log ?? [], .. state.LogPending] ), LockedPicks: picks.Length == 0 ? 0 : state.LockedPicks );
+
+	/// <summary> Said when picks that drew cards were left out (see <see cref="GameRecord.LockedPicks"/>). </summary>
+	public const string UndoRefused = "You have seen the power cards you drew, so the picks that drew them can't be undone.";
 
 	/// <summary> Only the most recent lines are kept and sent. </summary>
 	const int MaxLogLines = 600;

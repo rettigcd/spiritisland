@@ -9,7 +9,10 @@ namespace SpiritIsland.Web.View;
 /// <param name="Decision">Null when the game is over.</param>
 /// <param name="Result">Set when the game is over.</param>
 /// <param name="Log">What has happened, oldest first: the most recent lines only.</param>
-public record OracleResponse( string GameId, int CheckpointVersion, string[] Picks, string StaticVersion, GameView View, DecisionView? Decision, ResultView? Result, LogLineView[] Log );
+/// <param name="LockedPicks">How many of <paramref name="Picks"/> (from the first) drew power cards the player has seen: they can't be undone.</param>
+/// <param name="Note">Something to tell the player about this answer: that picks they tried to undo drew cards, so were kept.</param>
+public record OracleResponse( string GameId, int CheckpointVersion, string[] Picks, string StaticVersion, GameView View, DecisionView? Decision, ResultView? Result, LogLineView[] Log,
+	int LockedPicks = 0, string? Note = null );
 
 /// <summary> One line of the game log. </summary>
 /// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move" or "other".</param>
@@ -19,7 +22,21 @@ public record OracleResponse( string GameId, int CheckpointVersion, string[] Pic
 public record LogLineView( string Kind, string Text, LogMoveView? Move = null, LogInvaderView? Invader = null, LogNoticeView? Notice = null );
 
 /// <summary> Something every player is shown in a dialog and must acknowledge: a fear card, the island being blighted, Command the Beasts. </summary>
-public record LogNoticeView( string Title, string Body );
+/// <param name="Title">The notice in words, with <paramref name="Body"/>; a client that can draw <paramref name="Fear"/> or <paramref name="Blight"/> shows the card instead.</param>
+/// <param name="Fear">Set when the notice is a fear card being revealed.</param>
+/// <param name="Blight">Set when the notice is the island being blighted.</param>
+public record LogNoticeView( string Title, string Body, FearCardView? Fear = null, BlightCardView? Blight = null );
+
+/// <summary> A fear card, to draw as the card (as the desktop apps do). </summary>
+/// <param name="Levels">What the card does at terror level 1, 2 and 3.</param>
+/// <param name="ActiveLevel">The terror level it is resolved at; null when the card is only being shown (all of it applies as written).</param>
+public record FearCardView( string Name, string[] Levels, int? ActiveLevel );
+
+/// <summary> A blight card's flipped side, to draw as the card (as the desktop apps do). </summary>
+/// <param name="Description">What the card does.</param>
+/// <param name="BlightPerPlayer">The blight put on the card when it is flipped, for each player.</param>
+/// <param name="StillHealthy">A "still healthy" card: when its blight runs out a new blight card is drawn instead of the players losing.</param>
+public record BlightCardView( string Name, string Description, int BlightPerPlayer, bool StillHealthy );
 
 /// <param name="Image">The piece's picture, as in <see cref="TokenView.Image"/>.</param>
 /// <param name="From">The land it left; null when it did not come from the island (a presence track, say).</param>

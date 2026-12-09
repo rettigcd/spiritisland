@@ -371,6 +371,13 @@ export interface components {
             questionId: number;
             option: string;
         };
+        BlightCardView: {
+            name: string;
+            description: string;
+            /** Format: int32 */
+            blightPerPlayer: number;
+            stillHealthy: boolean;
+        };
         BlightView: {
             cardFlipped: boolean;
             card: null | string;
@@ -442,6 +449,12 @@ export interface components {
         };
         ErrorView: {
             error: string;
+        };
+        FearCardView: {
+            name: string;
+            levels: string[];
+            /** Format: int32 */
+            activeLevel: null | number;
         };
         FearView: {
             /** Format: int32 */
@@ -574,6 +587,8 @@ export interface components {
         LogNoticeView: {
             title: string;
             body: string;
+            fear?: null | components["schemas"]["FearCardView"];
+            blight?: null | components["schemas"]["BlightCardView"];
         };
         MenuAct: {
             id: string;
@@ -636,6 +651,12 @@ export interface components {
             decision: null | components["schemas"]["DecisionView"];
             result: null | components["schemas"]["ResultView"];
             log: components["schemas"]["LogLineView"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            lockedPicks: number;
+            note?: null | string;
         };
         PointView: {
             /** Format: double */
@@ -776,6 +797,8 @@ export interface components {
             badPick: null | number;
             why: null | string;
             preview?: null | components["schemas"]["GameView"];
+            locked?: null | components["schemas"]["StepRequest"];
+            note?: null | string;
         };
         SubmitRequest: {
             /** Format: int32 */

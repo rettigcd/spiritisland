@@ -58,7 +58,9 @@ public sealed record StepDecisionView( int Seat, bool Yours, DecisionView Decisi
 /// <param name="Outcome">"Complete", "NeedsPick" or "Invalid".</param>
 /// <param name="BadPick">The position of the pick that does not fit.</param>
 /// <param name="Preview">For NeedsPick: the game as the picks so far leave it (nothing is applied: it is undone at once), so the action can be shown as it goes.</param>
-public sealed record StepView( string Outcome, StepDecisionView? Next, int? BadPick, string? Why, GameView? Preview = null );
+/// <param name="Locked">The action and picks of this seat that drew power cards the player has seen, if any: they can't be undone.</param>
+/// <param name="Note">Set when the request left out <paramref name="Locked"/>'s picks: the answer is for those picks instead, and this says why.</param>
+public sealed record StepView( string Outcome, StepDecisionView? Next, int? BadPick, string? Why, GameView? Preview = null, StepRequest? Locked = null, string? Note = null );
 
 public sealed record CommittedView( int Version, int Seat, string[] Log );
 

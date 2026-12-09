@@ -1044,6 +1044,30 @@
           }
         }
       },
+      "BlightCardView": {
+        "required": [
+          "name",
+          "description",
+          "blightPerPlayer",
+          "stillHealthy"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "blightPerPlayer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stillHealthy": {
+            "type": "boolean"
+          }
+        }
+      },
       "BlightView": {
         "required": [
           "cardFlipped",
@@ -1326,6 +1350,32 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "FearCardView": {
+        "required": [
+          "name",
+          "levels",
+          "activeLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activeLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1827,6 +1877,26 @@
           },
           "body": {
             "type": "string"
+          },
+          "fear": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FearCardView"
+              }
+            ]
+          },
+          "blight": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlightCardView"
+              }
+            ]
           }
         }
       },
@@ -2112,6 +2182,17 @@
             "items": {
               "$ref": "#/components/schemas/LogLineView"
             }
+          },
+          "lockedPicks": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2688,6 +2769,22 @@
               {
                 "$ref": "#/components/schemas/GameView"
               }
+            ]
+          },
+          "locked": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StepRequest"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

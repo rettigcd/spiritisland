@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LogLineView, LogNoticeView } from './api/model';
+import { BlightCard, FearCard } from './bigCards';
 
 const keyOf = (n: LogNoticeView) => `${n.title}
 ${n.body}`;
@@ -46,17 +47,24 @@ export function useNotices(who: string | null, log: readonly LogLineView[]): { n
   };
 }
 
-/** The dialog for the notice to show now: it stays until OK is pressed (not Escape, not a click outside it). */
+/**
+ * The dialog for the notice to show now: it stays until OK is pressed (not Escape, not a click outside it). A fear card or a blight card is shown as
+ * the card (as the desktop apps show it), with the title above it; its words stay for screen readers.
+ */
 export function NoticeDialog({ notice, waiting, onAcknowledge }: { notice: LogNoticeView; waiting: number; onAcknowledge(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
     if (el && !el.open) el.showModal();
   });
+  const card = notice.fear ? <div class="notice-card fear"><FearCard card={notice.fear} /></div>
+    : notice.blight ? <div class="notice-card blight"><BlightCard card={notice.blight} /></div>
+    : null;
   return (
-    <dialog ref={dialog} class="notice-dialog" aria-label={notice.title} onCancel={e => e.preventDefault()}>
+    <dialog ref={dialog} class={`notice-dialog${card ? ' with-card' : ''}`} aria-label={notice.title} onCancel={e => e.preventDefault()}>
       <h2>{notice.title}</h2>
-      <p class="notice-body">{notice.body}</p>
+      {card}
+      <p class={card ? 'notice-body visually-hidden' : 'notice-body'}>{notice.body}</p>
       <div class="notice-actions">
         {0 < waiting && <span class="muted">{waiting} more</span>}
         <button type="button" autofocus onClick={onAcknowledge}>OK</button>

@@ -417,6 +417,45 @@ ol.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 /* the cost in the desktop apps' font (tall, narrow, lining figures), a little larger than theirs, centred on the coin's middle */
 .power-card-cost span { position: absolute; inset: calc(2 * var(--u)) calc(1 * var(--u)) 0 0; display: flex; align-items: center; justify-content: center; color: #fff;
   font-family: 'League Gothic', Impact, sans-serif; font-size: calc(32 * var(--u)); line-height: 1; text-shadow: 0 0 calc(3 * var(--u)) #000; }
+/* A fear card (FearCardImageBuilder): 300x420 in units of --u. Cracked edge, parchment, the name on a brown band, and three terror levels below it,
+   each a strip of smoke in its colour with the level's icon over it, then what the card does at that level. */
+.fear-card, .blight-card { container-type: inline-size; position: relative; color: #000; font-family: Arial, sans-serif; }
+.fear-card > *, .blight-card > * { position: absolute; box-sizing: border-box; margin: 0; }
+/* (a card's own corners are in percent: its --u is only right for what is inside it, which is measured against it) */
+.fear-card { --u: calc(100cqw / 300); aspect-ratio: 300 / 420; border-radius: 6.667% / 4.762%; background: url(/img/textures/texture_cracks.jpg); }
+.fear-card-inner { inset: calc(14 * var(--u)); border: calc(2 * var(--u)) solid rgb(108 68 18); border-radius: calc(18 * var(--u)); background: url(/img/textures/texture_parchment.jpg); }
+.fear-card-title { left: calc(14 * var(--u)); top: calc(14 * var(--u)); width: calc(272 * var(--u)); height: calc(43 * var(--u)); display: flex; align-items: center;
+  justify-content: center; border-radius: calc(18 * var(--u)) calc(18 * var(--u)) 0 0; background: url(/img/textures/texture_flowing.jpg); color: #fff;
+  font-family: 'League Gothic', Impact, sans-serif; font-size: calc(22 * var(--u)); line-height: 1; text-transform: uppercase; text-align: center; }
+.fear-card-level { left: calc(14 * var(--u)); top: calc((49.28 + 117.6 * var(--level)) * var(--u)); width: calc(272 * var(--u)); height: calc(117.6 * var(--u));
+  display: flex; flex-direction: column; transition: opacity .2s; }
+.fear-card-level:last-child { height: calc(121.5 * var(--u)); }
+.fear-card-level.faded { opacity: .35; } /* resolved at another terror level */
+.fear-card-smoke { position: relative; flex: 4; }
+.fear-card-smoke img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fear-card-smoke img.fear-card-terror { left: 50%; width: auto; transform: translateX(-50%); }
+.fear-card-level p { flex: 5; margin: 0; padding: 0 calc(10 * var(--u)); align-content: center; text-align: center; font-size: calc(13 * var(--u)); line-height: 1.35; }
+.fear-card .card-icon { height: 1.5em; width: auto; vertical-align: middle; }
+.fear-card .card-element { width: 1.3em; height: 1.3em; vertical-align: middle; }
+/* A blight card's flipped side (BlightCardBuilder): 448x623 in units of --u. Cracked edge, a parchment title (pale green when still healthy), the
+   card's name and text on grey, and its rules over a faded picture of blighted land. */
+.blight-card { --u: calc(100cqw / 448); aspect-ratio: 448 / 623; border-radius: 5.58% / 4.013%; background: url(/img/textures/texture_cracks.jpg); }
+.blight-card-title { left: calc(15 * var(--u)); top: calc(15 * var(--u)); width: calc(418 * var(--u)); height: calc(106.7 * var(--u)); display: flex; align-items: center;
+  justify-content: center; border-radius: calc(15 * var(--u)) calc(15 * var(--u)) 0 0; background: url(/img/textures/texture_parchment.jpg);
+  font-family: 'League Gothic', Impact, sans-serif; font-size: calc(69 * var(--u)); line-height: 1; text-transform: uppercase; }
+.blight-card.still-healthy .blight-card-title { background: #c9d889; color: darkgreen; font-size: calc(66 * var(--u)); }
+.blight-card-body { left: calc(15 * var(--u)); top: calc(121.7 * var(--u)); width: calc(418 * var(--u)); height: calc(486.3 * var(--u)); display: flex; flex-direction: column;
+  border-radius: 0 0 calc(15 * var(--u)) calc(15 * var(--u)); background: url(/img/textures/texture_blighted.jpg); text-align: center; }
+.blight-card-what { display: flex; flex-direction: column; padding: calc(10 * var(--u)) calc(20 * var(--u)); background: #c1b6b3; font-size: calc(20 * var(--u)); line-height: 1.25; }
+.blight-card-rules { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(28 * var(--u)); padding: 0 calc(20 * var(--u));
+  font-size: calc(24 * var(--u)); line-height: 1.2; }
+.blight-card-rules > * { display: block; }
+.blight-card .card-icon { height: 1em; width: auto; vertical-align: -.1em; }
+.blight-card-edge { inset: calc(15 * var(--u)); border: calc(2 * var(--u)) solid #000; border-radius: calc(15 * var(--u)); pointer-events: none; }
+/* a notice that is a fear or blight card shows the card, with its words kept for screen readers */
+.notice-dialog .notice-card { width: min(320px, 80vw, (100dvh - 200px) * 300 / 420); margin: 0 auto 12px; } /* (short screens: the whole card and OK still fit) */
+.notice-dialog .notice-card.blight { width: min(360px, 80vw, (100dvh - 200px) * 448 / 623); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .log-lines li.log-move { color: color-mix(in srgb, #d08040 80%, var(--text)); font-size: .9em; }
 /* what has just happened, shown for a moment over the island */
 .fx { animation-fill-mode: both; transform-box: fill-box; transform-origin: center; }
@@ -475,8 +514,25 @@ img.element-ghost { position: fixed; z-index: 1300; transform: translate(-50%, -
 button.deck.selectable { cursor: grab; touch-action: none; outline: 3px dashed var(--option); outline-offset: 2px; }
 button.deck.selectable:hover { outline-style: solid; outline-color: var(--active); }
 .zone.deck-over { border-style: solid; border-color: var(--active); background: color-mix(in srgb, var(--active) 14%, transparent); }
-img.deck-ghost { position: fixed; z-index: 1300; transform: translate(-50%, -50%) rotate(-4deg); pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
-/* the growth part of the spirit panel folds away: its title is a button with a chevron that points right when it is folded and down when it is open */
+.deck-ghost { position: fixed; z-index: 1300; width: 72px; height: 100px; transform: translate(-50%, -50%) rotate(-4deg); pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+.deck-ghost img { display: block; border-radius: 6px; }
+/* the deck's name over its cards: shown while a deck may be chosen and the pointer is on it (or it has the focus), and on a deck being dragged,
+   so the player sees which deck they are about to draw from */
+.deck-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); padding: 2px 8px; border-radius: 6px;
+  background: rgba(0, 0, 0, .72); color: #fff; font-family: 'League Gothic', Impact, sans-serif; font-size: 26px; line-height: 1.1; letter-spacing: .04em;
+  text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.deck-stack .deck-name { left: 40px; top: 50px; }
+button.deck.selectable:is(:hover, :focus-visible) .deck-name, .deck-ghost .deck-name, .confirm-deck .deck-name { opacity: 1; }
+/* asking before a deck is drawn from */
+dialog.confirm-deck { width: min(360px, 92vw); padding: 16px 20px; border: 2px solid var(--accent); border-radius: 10px; background: var(--panel); color: var(--text); text-align: center; }
+dialog.confirm-deck::backdrop { background: rgba(0, 0, 0, .55); }
+dialog.confirm-deck h2 { margin: 0 0 10px; }
+.confirm-deck .deck-word { font-family: 'League Gothic', Impact, sans-serif; font-size: 1.4em; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; }
+.confirm-deck-card { position: relative; width: 144px; height: 200px; margin: 0 auto 8px; }
+.confirm-deck-card img { width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+.confirm-deck-card .deck-name { font-size: 40px; }
+.confirm-deck-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.confirm-deck-actions .primary { font-weight: bold; }/* the growth part of the spirit panel folds away: its title is a button with a chevron that points right when it is folded and down when it is open */
 .spirit h3.fold { margin: 8px 0 4px; }
 button.fold-button { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; text-align: left; }
 button.fold-button:disabled { opacity: 1; cursor: default; }

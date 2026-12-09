@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { answerTable, getTable, getTableStatic, handOverSeat, stepTable, submitTable } from './api/client';
 import { watchChanges } from './api/events';
-import type { DecisionView, GameView, OracleResponse, StaticView, StepDecisionView, SubmitView, TableView } from './api/model';
+import type { DecisionView, GameView, OracleResponse, StaticView, StepDecisionView, StepRequest, SubmitView, TableView } from './api/model';
 import type { GameActions, GameState } from './game';
 import { claimLink, forgetSeat, seatLink } from './tables';
 
@@ -68,6 +68,8 @@ interface Local {
   /** The target chosen together with the action (a land or a spirit), when it was chosen as a power dropped on its target. */
   target: string | null;
   picks: string[];
+  /** The action and picks that drew power cards the player has seen, as the server keeps them: they can't be undone. */
+  locked: StepRequest | null;
   /** The decision of the action being built, once the server has said what it needs next. */
   next: DecisionView | null;
   /** The game as the picks so far leave it (a card played is in play): shown while the action is built, though nothing is applied until it is submitted. */
@@ -82,7 +84,7 @@ interface Local {
   leaving: boolean;
 }
 
-const empty: Local = { table: null, staticView: null, action: null, target: null, picks: [], next: null, preview: null, busy: false, notice: null, error: null, waitingNote: null, receivedAt: 0, handedOver: null, leaving: false };
+const empty: Local = { table: null, staticView: null, action: null, target: null, picks: [], locked: null, next: null, preview: null, busy: false, notice: null, error: null, waitingNote: null, receivedAt: 0, handedOver: null, leaving: false };
 
 export function useTable( tableId: string, token: string, onLeave: () => void ): [GameState, GameActions, TableExtra] {
   const [local, setLocal] = useState<Local>(empty);
@@ -139,6 +141,13 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     const result = await stepTable(tableId, token, action, picks, target);
     if (!result.ok) { update({ busy: false, error: result.message }); return; }
     const step = result.value;
+    const locked = step.locked ?? null;
+    if (step.note && locked) { // these picks left out ones that drew cards: the server answered for those instead
+      ({ action, picks } = locked);
+      target = locked.target ?? null;
+      update({ action, picks, target, notice: step.note });
+    }
+    update({ locked });
     if (step.outcome === 'Invalid') {
       const bad = step.badPick;
       if (bad === null || bad === undefined) { // the action itself is not there any more
@@ -166,10 +175,10 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     const clear = { action: null, target: null, picks: [], next: null, preview: null };
     switch (done.outcome) {
       case 'Accepted':
-        await apply(done.table, { ...clear, waitingNote: null });
+        await apply(done.table, { ...clear, locked: null, waitingNote: null });
         return;
       case 'WaitingForAnotherSpirit':
-        await apply(done.table, { ...clear, waitingNote: waitingText(done, done.table) });
+        await apply(done.table, { ...clear, locked: null, waitingNote: waitingText(done, done.table) });
         return;
       case 'Incomplete':
         await apply(done.table, { next: done.next?.decision ?? null });
@@ -198,6 +207,7 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     async undo() {
       const s = latest.current;
       if (s.busy || s.action === null) return;
+      if (lockedCount(s) > 0 && s.picks.length + 1 <= lockedCount(s)) return; // (picks that drew cards can't be undone: the server keeps them anyway)
       if (s.picks.length === 0) update({ action: null, target: null, next: null, preview: null });
       else await advance(s.action, s.picks.slice(0, -1));
     },
@@ -217,6 +227,7 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     gameId: table.gameId,
     checkpointVersion: table.version,
     picks: local.action !== null ? [local.target ? `${local.action} => ${local.target}` : local.action, ...local.picks] : [],
+    lockedPicks: lockedCount(local),
     staticVersion: table.staticVersion,
     view: local.action !== null && local.preview ? local.preview : table.game, // (while an action is built: the game as its picks leave it)
     decision,
@@ -226,7 +237,7 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
   } : null;
 
   const state: GameState = {
-    gameId: table?.gameId ?? null, checkpointVersion: table?.version ?? 0, picks: response?.picks ?? [], response,
+    gameId: table?.gameId ?? null, checkpointVersion: table?.version ?? 0, picks: response?.picks ?? [], lockedPicks: lockedCount(local), response,
     staticView: local.staticView, busy: local.busy, notice: local.notice, error: local.error,
   };
   const extra: TableExtra = {
@@ -257,6 +268,15 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     },
   };
   return [state, actions, extra];
+}
+
+/**
+ * How many of the picks shown (the action, then its picks) drew power cards and can't be undone: the action and the locked picks, while the
+ * action being built is the locked one.
+ */
+function lockedCount(s: Local): number {
+  const locked = s.locked;
+  return locked && s.action === locked.action && (s.target ?? null) === (locked.target ?? null) ? 1 + locked.picks.length : 0;
 }
 
 function waitingText(done: SubmitView, table: TableView): string {
