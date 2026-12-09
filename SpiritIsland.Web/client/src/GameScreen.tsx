@@ -111,9 +111,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
     });
   };
 
-  return (
-    <div class="game">
-      <StatusBar view={response.view} adversary={setup?.adversary}>
+  const menu = (
         <Menu items={[
           { key: 'game', title: "The game's number and its seed: starting a game with the same spirit, board, adversary and seed plays it again",
             info: <>Game {response.gameId}{setup ? <> / Seed <strong>{setup.seed}</strong></> : null}</> },
@@ -129,8 +127,15 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           ] : []),
           { label: 'Log', title: 'What has happened in this game', onSelect: () => setLogOpen(true) },
         ]} />
-      </StatusBar>
-      {extra ? <TableBar extra={extra} busy={busy} onLeave={actions.leave} round={response.view.round} /> : <SoloPhaseBar phase={response.view.phase} round={response.view.round} />}
+  );
+  // the round and its phases on top, with the menu at their end; the status bar under them
+  const status = <StatusBar view={response.view} adversary={setup?.adversary} />;
+
+  return (
+    <div class="game">
+      {extra
+        ? <TableBar extra={extra} busy={busy} onLeave={actions.leave} round={response.view.round} menu={menu} status={status} />
+        : <SoloPhaseBar phase={response.view.phase} round={response.view.round} menu={menu} status={status} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} sound={extra ? sound : undefined} onSound={chooseSound} onClose={() => setOptionsOpen(false)} />}
       {options.length > 0 && options.every(o => o.target.kind === 'element') && (

@@ -94,7 +94,7 @@ try {
   await sleep(500);
 
   // press on a growth action's button (the first one is a Growth source), drop it on the spirit's badge
-  const growthButton = await ann.evaluateHandle(() => [...document.querySelectorAll('.side button.growth-action.choosable')].filter(b => !b.disabled).sort((a, c) => (c.textContent.includes('Place Presence(2)') ? 1 : 0) - (a.textContent.includes('Place Presence(2)') ? 1 : 0))[0]);
+  const growthButton = await ann.evaluateHandle(() => [...document.querySelectorAll('.side button.growth-action.choosable')].filter(b => !b.disabled).sort((a, c) => (c.title === 'Place Presence(2)' ? 1 : 0) - (a.title === 'Place Presence(2)' ? 1 : 0))[0]);
   const badge = await ann.$('.side .spirit-badge');
   if (!badge) throw new Error('no spirit badge');
   const growth = growthButton.asElement();

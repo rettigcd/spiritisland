@@ -39,6 +39,13 @@ export function DecisionPanel({ decision, result, picks, lockedPicks, busy, move
   const seen = new Set<SourceKey>();
   return (
     <section class="panel decision">
+      {/* Undo: an icon in the top right corner */}
+      <button type="button" class="undo-button" disabled={busy || picks.length <= lockedPicks} onClick={onUndo} aria-label="Undo"
+        title={0 < lockedPicks && picks.length <= lockedPicks ? "You have seen the cards you drew, so drawing them can't be undone." : 'Undo'}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      </button>
       {result && (
         <div class={`result ${result.outcome.toLowerCase()}`}>
           <strong>{result.outcome}</strong>: {result.cause}
@@ -106,14 +113,12 @@ export function DecisionPanel({ decision, result, picks, lockedPicks, busy, move
         </>
       )}
 
-      <div class="picks">
-        <button type="button" disabled={busy || picks.length <= lockedPicks} onClick={onUndo}
-          title={0 < lockedPicks && picks.length <= lockedPicks ? "You have seen the cards you drew, so drawing them can't be undone." : undefined}>Undo</button>
-        {picks.length > 0 && (
+      {picks.length > 0 && (
+        <div class="picks">
           <span class="pick-trail">This action so far: {picks.map((p, i) => <span key={i}>{i > 0 && ' → '}{p}{i === lockedPicks - 1 &&
             <span class="muted" title="It drew cards you have seen"> (cards drawn: no undo)</span>}</span>)}</span>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

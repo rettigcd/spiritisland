@@ -13,9 +13,9 @@ const TERROR_ICONS = ['', '/img/derived/icon_terror_level_one_tinted.png', '/img
 /**
  * The state of the island, as pictures, as the desktop apps show it: the fear pool and the fear cards earned, the terror level, the
  * blight on the blight card and the card itself, the adversary's flag, then the invader discard pile, the invader cards in their slots and the deck (with the
- * stage of its next card). The blight card and the flag open a dialog. Whatever else is passed goes at the far right of the same line.
+ * stage of its next card). The blight card and the flag open a dialog.
  */
-export function StatusBar({ view, adversary, children }: { view: GameView; adversary?: AdversaryView | null; children?: ComponentChildren }) {
+export function StatusBar({ view, adversary }: { view: GameView; adversary?: AdversaryView | null }) {
   const { fear, blight, invaders } = view;
   const [open, setOpen] = useState<'blight' | 'adversary' | null>(null);
   const terror = Math.min(fear.terrorLevel, 3);
@@ -84,8 +84,6 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
           </span>
         </span>
       </span>
-
-      <span class="status-end">{children}</span>
 
       {open === 'blight' && (
         <CardDialog label="Blight card" onClose={() => setOpen(null)}>

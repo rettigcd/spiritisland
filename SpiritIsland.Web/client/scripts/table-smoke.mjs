@@ -191,8 +191,11 @@ try {
   await ann.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
   await sleep(500);
   await shot(ann, 'game-phone');
-  const held = await ann.evaluate(async () => { const c = document.querySelector('.columns'); const top = () => Math.round(document.querySelector('.island-wrap').getBoundingClientRect().top); const a = top(); c.scrollTop = 400; await new Promise(r => setTimeout(r, 200)); const b = top(); const scrolled = c.scrollTop; c.scrollTop = 0; return { a, b, scrolled, wide: document.documentElement.scrollWidth - innerWidth }; });
-  if (held.a !== held.b || held.scrolled < 50 || held.wide > 0) throw new Error(`on a phone the island is not held at the top: ${JSON.stringify(held)}`);
+  // one column: the page scrolls as a whole (the island goes with it), and nothing in the game scrolls by itself
+  const phone = await ann.evaluate(async () => { const top = () => Math.round(document.querySelector('.island-wrap').getBoundingClientRect().top); const a = top(); window.scrollTo(0, 400); await new Promise(r => setTimeout(r, 200)); const b = top(); const scrolled = Math.round(window.scrollY); window.scrollTo(0, 0);
+    const own = ['.columns', '.choices', '.side', '.table-bar'].filter(q => { const e = document.querySelector(q); return e && /auto|scroll/.test(getComputedStyle(e).overflowY); });
+    return { a, b, scrolled, own, wide: document.documentElement.scrollWidth - innerWidth }; });
+  if (phone.scrolled < 50 || phone.a - phone.b !== phone.scrolled || phone.own.length > 0 || phone.wide > 0) throw new Error(`on a phone the page does not scroll as one: ${JSON.stringify(phone)}`);
   await ann.setViewport({ width: 1400, height: 900 });
   await sleep(500);
 

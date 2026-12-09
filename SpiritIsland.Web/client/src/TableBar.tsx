@@ -10,17 +10,20 @@ const PHASES: { step: string; name: string; icon?: string }[] = [
   { step: 'TimePasses', name: 'Time Passes' },
 ];
 
-/** The round's number in front of its phases. */
-function PhaseRow({ round, children }: { round: number; children: ComponentChildren }) {
-  return <div class="phase-row"><span class="phase-round">Round {round}</span>{children}</div>;
+/** The top line of the game screen: the round's number, its phases, then the menu. */
+function PhaseRow({ round, menu, children }: { round: number; menu: ComponentChildren; children?: ComponentChildren }) {
+  return <div class="phase-row"><span class="phase-round">Round {round}</span>{children}{menu}</div>;
 }
 
-/** The round's phases for a solo game: the same bar as at a table, with a single line (the player's) in the current phase. */
-export function SoloPhaseBar({ phase, round }: { phase: string; round: number }) {
+/**
+ * The round's phases for a solo game (the same bar as at a table, with a single line, the player's, in the current phase) at the top of the screen,
+ * with the menu at its end, then the status bar under it.
+ */
+export function SoloPhaseBar({ phase, round, menu, status }: { phase: string; round: number; menu: ComponentChildren; status: ComponentChildren }) {
   const step = phase === 'Init' ? 'Growth' : phase === 'FastOrSlow' ? 'Fast' : phase;
   return (
-    <div class="table-bar">
-      <PhaseRow round={round}><ol class="phase-bar" data-step={step} aria-label="The round's phases">
+    <>
+      <PhaseRow round={round} menu={menu}><ol class="phase-bar" data-step={step} aria-label="The round's phases">
         {PHASES.map(p => {
           const current = step === p.step;
           return (
@@ -31,16 +34,17 @@ export function SoloPhaseBar({ phase, round }: { phase: string; round: number })
           );
         })}
       </ol></PhaseRow>
-    </div>
+      {status}
+    </>
   );
 }
 
 /**
- * What a table adds to the game screen: the round's phases, with who is still busy in the current one, a note when this seat's action is waiting for another
+ * What a table adds to the game screen: the round's phases at the top (with the menu at their end, and the status bar under them), with who is still busy in the current one, a note when this seat's action is waiting for another
  * spirit, and the side channel: the questions other spirits' actions left for this seat (or, once a spirit has taken too long, for the spirit it
  * would have asked).
  */
-export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; busy: boolean; onLeave(): void; round: number }) {
+export function TableBar({ extra, busy, onLeave, round, menu, status }: { extra: TableExtra; busy: boolean; onLeave(): void; round: number; menu: ComponentChildren; status: ComponentChildren }) {
   const table = extra.table;
   const [overDismissed, setOverDismissed] = useState(false); // the player chose to look at the island after the game ended
   // one tick a second while this seat's action waits for another spirit: the time until it may answer for that spirit counts down
@@ -53,7 +57,7 @@ export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; b
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [counting]);
-  if (!table) return null;
+  if (!table) return <><PhaseRow round={round} menu={menu} />{status}</>;
   const wait = table.waiting;
   const secondsLeft = wait ? Math.max(0, wait.answerableInSeconds - Math.floor((now - extra.receivedAt) / 1000)) : 0;
   const elapsed = Math.floor((now - extra.receivedAt) / 1000);
@@ -64,6 +68,29 @@ export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; b
     .map((s, i) => ({ s, i }))
     .filter(({ s, i }) => i !== table.yourSeat && (s.vacant || table.absentAfterSeconds <= awayFor(i)) && (!s.done || s.vacant));
   return (
+    <>
+    {/* Everybody is in the same phase: its section has a line for each player, in the middle while they are busy and to the right once done. */}
+    <PhaseRow round={round} menu={menu}><ol class="phase-bar" data-step={table.step} aria-label="The round's phases">
+      {PHASES.map(phase => {
+        const current = !table.result && (table.step === phase.step || (table.step === 'Init' && phase.step === 'Growth'));
+        return (
+          <li key={phase.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={phase.name} title={phase.name}
+            style={phase.icon ? { '--phase-picture': `url(/img/icons/${phase.icon}.png)` } : undefined}>
+            <span class="phase-lines">
+              {current && table.seats.map((s, i) => {
+                const away = !s.vacant && !s.present && i !== table.yourSeat && 30 <= awayFor(i); // (not for a mere page refresh)
+                const done = s.done && table.step !== 'Invaders'; // nobody takes a turn in the Invader phase: it is running
+                const note = s.vacant ? ': waiting for a new player' : away ? `: away ${minutes(awayFor(i))}` : done ? ': done' : '';
+                const label = `${s.name} (${s.spirit})${note}`;
+                return <span key={i} role="img" aria-label={label} title={label}
+                  class={['phase-line', i === table.yourSeat ? 'you' : '', done ? 'done' : '', s.vacant || away ? 'away' : ''].join(' ')} />;
+              })}
+            </span>
+          </li>
+        );
+      })}
+    </ol></PhaseRow>
+    {status}
     <div class="table-bar">
       {table.result && !overDismissed && (
         <section class={`panel game-over ${table.result.outcome.toLowerCase()}`} role="alert" aria-label="The game is over">
@@ -76,27 +103,6 @@ export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; b
           </p>
         </section>
       )}
-      {/* Everybody is in the same phase: its section has a line for each player, in the middle while they are busy and to the right once done. */}
-      <PhaseRow round={round}><ol class="phase-bar" data-step={table.step} aria-label="The round's phases">
-        {PHASES.map(phase => {
-          const current = !table.result && (table.step === phase.step || (table.step === 'Init' && phase.step === 'Growth'));
-          return (
-            <li key={phase.step} class={current ? 'phase current' : 'phase'} aria-current={current ? 'step' : undefined} aria-label={phase.name} title={phase.name}
-              style={phase.icon ? { '--phase-picture': `url(/img/icons/${phase.icon}.png)` } : undefined}>
-              <span class="phase-lines">
-                {current && table.seats.map((s, i) => {
-                  const away = !s.vacant && !s.present && i !== table.yourSeat && 30 <= awayFor(i); // (not for a mere page refresh)
-                  const done = s.done && table.step !== 'Invaders'; // nobody takes a turn in the Invader phase: it is running
-                  const note = s.vacant ? ': waiting for a new player' : away ? `: away ${minutes(awayFor(i))}` : done ? ': done' : '';
-                  const label = `${s.name} (${s.spirit})${note}`;
-                  return <span key={i} role="img" aria-label={label} title={label}
-                    class={['phase-line', i === table.yourSeat ? 'you' : '', done ? 'done' : '', s.vacant || away ? 'away' : ''].join(' ')} />;
-                })}
-              </span>
-            </li>
-          );
-        })}
-      </ol></PhaseRow>
       {extra.handedOver && (
         <section class="panel claim-link" role="status">
           <h2>{extra.handedOver.leaving ? 'Your seat is free' : `${table.seats[extra.handedOver.seat]?.spirit ?? 'The seat'} is free`}</h2>
@@ -149,5 +155,6 @@ export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; b
         </section>
       )}
     </div>
+    </>
   );
 }

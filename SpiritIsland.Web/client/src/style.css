@@ -48,10 +48,9 @@ ul.saved button { width: 100%; }
 .game { padding: 12px 16px; }
 /* The status bar: the island's state as pieces and cards (each about 44px high), as the desktop apps show it. A number on a piece or card is
    outlined so it reads on any picture. */
-.status { --card-h: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 6px 12px; margin-bottom: 3px; background: var(--panel);
+.status { --card-h: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 6px 12px; margin-bottom: 4px; background: var(--panel);
   border: 1px solid var(--border); border-radius: 8px; }
 .status-group { display: inline-flex; align-items: center; gap: 8px; }
-.status-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .status-piece, .status-card, .status-flag, .inv-cards { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .status-piece img { height: 36px; width: auto; }
 .status-piece.blight img { height: 27px; }
@@ -125,11 +124,14 @@ ol.adversary-levels { list-style: none; margin: 0; padding: 0; }
 .move-hint button { flex: none; padding: 1px 8px; }
 
 .island { width: 100%; flex: 1 1 0; min-height: 0; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* On a narrow screen, one column: the island, the choices, then the spirit panel, and the whole page scrolls (nothing scrolls by itself). */
 @media (max-width: 900px) {
-  .columns { display: flex; flex-direction: column; overflow-y: auto; gap: 8px; }
+  .game { height: auto; min-height: 100vh; min-height: 100dvh; }
+  .table-bar { max-height: none; overflow: visible; }
+  .columns { flex: none; display: flex; flex-direction: column; gap: 8px; }
   .main { display: contents; }
   .resizer { display: none; }
-  .island-wrap { position: sticky; top: 0; z-index: 20; flex: none; height: 45vh; height: 45dvh; }
+  .island-wrap { flex: none; height: 45vh; height: 45dvh; }
   .choices, .side { flex: none; max-height: none; overflow: visible; }
 }
 /* The island is drawn in the server's own units (about 1.5 wide). Stroke widths are set on the shapes (Island.tsx works them out
@@ -218,6 +220,11 @@ ul.tiers { margin: 2px 0 0; padding-left: 0; list-style: none; display: flex; fl
 .log-lines .log-invaders { border-left-color: #c47f00; }
 .log-lines .log-fear-blight { border-left-color: #7b4fb3; }
 .log-lines .log-bad { color: var(--error); font-weight: 600; border-left-color: var(--error); }
+/* Undo is an icon in the top right corner of the choices; the prompt keeps clear of it */
+.panel.decision { position: relative; }
+.panel.decision > h2, .panel.decision > .result { padding-right: 36px; }
+button.undo-button { position: absolute; top: 8px; right: 8px; display: flex; padding: 4px; }
+button.undo-button:disabled { opacity: .35; }
 .picks { display: flex; gap: 10px; align-items: baseline; margin-top: 10px; flex-wrap: wrap; }
 .result { padding: 8px; border-radius: 6px; margin-bottom: 8px; border: 1px solid var(--border); }
 .result.victory { border-color: #2e7d32; }
@@ -226,6 +233,12 @@ ul.tiers { margin: 2px 0 0; padding-left: 0; list-style: none; display: flex; fl
 .growth-action { display: inline-block; padding: 0 5px; font-size: .92em; line-height: 1.45; border: 1px solid transparent; border-radius: 6px; }
 button.growth-action { border-color: var(--accent); }
 ul.growth li { margin: 2px 0; }
+/* growth actions are pictures (black line art, so on a light tile in either theme); a used group is faded */
+ul.growth li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+ul.growth .growth-action { display: flex; align-items: center; justify-content: center; padding: 1px; background: #fff; color: #222; border-width: 2px; }
+ul.growth .growth-action.plain { border-color: var(--border); }
+.growth-picture { display: block; width: 42px; height: 56px; object-fit: contain; pointer-events: none; }
+ul.growth li.used .growth-action { opacity: .4; }
 
 /* Pictures in text: elements, speeds and invader-card terrains. */
 .icon { width: 1.25em; height: 1.25em; vertical-align: -0.3em; object-fit: contain; }
@@ -393,7 +406,8 @@ button.spirit-tile:disabled { opacity: .35; cursor: default; }
 .island-wrap .move-hint-bar { padding-left: 76px; } /* room for the rotate buttons */
 /* the round's phases: five equal sections; the current one has a line for each player */
 /* the round's number, then its phases */
-.phase-row { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.phase-row { display: flex; align-items: center; gap: 8px; margin: 0 0 3px; }
+.phase-row .menu { flex: none; margin-left: auto; }
 .phase-round { flex: none; font-weight: 600; white-space: nowrap; }
 .phase-row .phase-bar { flex: 1; margin: 0; }
 .phase-bar { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 4px 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }

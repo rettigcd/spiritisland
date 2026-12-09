@@ -72,12 +72,14 @@ app.Use( async ( context, next ) => {
 } );
 
 app.UseDefaultFiles(); // the built client (client/ builds into wwwroot)
-// The page and the pictures keep their names from build to build, so the browser has to ask whether they changed (a quick "not modified" when they
-// did not); the scripts and styles in /assets are named from their content, so a changed one has a new name and the old ones can be kept for good.
+// The page keeps its name from build to build, so the browser has to ask whether it changed (a quick "not modified" when it did not). The scripts
+// and styles in /assets are named from their content, so a changed one has a new name and the old ones can be kept for good. The artwork (/img: pictures,
+// card art, elements, flags) and the fonts hardly ever change, so they are kept for a year too: a picture that is replaced needs a hard refresh to be seen.
 app.UseStaticFiles( new StaticFileOptions {
 	OnPrepareResponse = context => context.Context.Response.Headers.CacheControl =
-		context.Context.Request.Path.StartsWithSegments( "/assets" ) ? "public, max-age=31536000, immutable" : "no-cache",
+		LongLived( context.Context.Request.Path ) ? "public, max-age=31536000, immutable" : "no-cache",
 } );
+static bool LongLived( PathString path ) => path.StartsWithSegments( "/assets" ) || path.StartsWithSegments( "/img" );
 app.MapGameEndpoints();
 app.MapLobbyEndpoints();
 app.MapTableEndpoints();

@@ -25,6 +25,35 @@ public class StaticView_Tests( GamesFactory factory ) : IClassFixture<GamesFacto
 	async Task<StaticView> StaticOfAsync( string gameId )
 		=> ( await Http.GetFromJsonAsync<StaticView>( $"/api/games/{gameId}/static" ) )!;
 
+	#region growth pictures
+
+	/// <summary> The client names a growth action's picture from its text (artwork/growth), as the MAUI app does: every action should have one. </summary>
+	[Fact]
+	public async Task EveryGrowthAction_HasAPicture() {
+		DirectoryInfo repo = new FileInfo( ThisFile() ).Directory!.Parent!; // (this file is in <repo>/SpiritIsland.Web.Tests)
+		Directory.Exists( Path.Combine( repo.FullName, "artwork", "growth" ) ).ShouldBeTrue();
+
+		List<string> missing = [];
+		var setups = GameSetup.Spirits.Select( s => new NewGameRequest( s, "A", Seed: 1 ) )
+			.Concat( GameSetup.Aspects.SelectMany( x => x.Value.Select( a => new NewGameRequest( x.Key, "A", Seed: 1, Aspects: [a] ) ) ) );
+		foreach( NewGameRequest request in setups ) {
+			StaticView view = await StaticOfAsync( ( await NewGameAsync( request ) ).GameId );
+			foreach( string action in view.Spirits.SelectMany( s => s.GrowthGroups ).SelectMany( g => g.Actions ) )
+				if( !File.Exists( Path.Combine( repo.FullName, "artwork", "growth", $"growth_{action.ToResourceName( ".png" )}" ) ) )
+					missing.Add( $"{request.Spirit}: {action}" );
+		}
+		// These have no artwork yet (MAUI has none either); the client shows their text instead. Add a picture and remove its line.
+		missing.Distinct().ShouldBe( [
+			"Keeper of the Forbidden Wilds: 1 damage to Invaders in with presence",
+			"Keeper of the Forbidden Wilds: Gain Elements(Fire)",
+			"Thunderspeaker: Gain Sun or Fire",
+		], ignoreOrder: true );
+	}
+
+	static string ThisFile( [System.Runtime.CompilerServices.CallerFilePath] string path = "" ) => path;
+
+	#endregion
+
 	#region geometry
 
 	[Fact]

@@ -73,6 +73,7 @@ const FOLDERS = {
   icons: MAX_SIZE, // speeds, terrains, phases, escalation, destroyed presence
   cards: MAX_SIZE, // deck backs and the cost coins
   badges: MAX_SIZE,
+  growth: MAX_SIZE, // a picture for each growth action
   presence_track: 80, // presence track slots, 60x80 (a few are larger)
   terrain: undefined, // the land pictures, repeated across each land
   spirits: undefined, // the spirits' pictures, JPEGs about 600 pixels wide

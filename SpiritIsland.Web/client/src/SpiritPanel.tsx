@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CardView, InnateStatic, OptionView, SlotView, SpiritStatic, SpiritView } from './api/model';
 import { destinationsOf, destroyedSource, slotSource, sourceOf } from './moves';
-import { badgeUrl, PRESENCE_IMAGE, presenceHue, presenceImageUrl, trackImageUrl } from './images';
+import { badgeUrl, PRESENCE_IMAGE, presenceHue, presenceImageUrl, resourceName, trackImageUrl } from './images';
 import type { OptionTarget } from './api/model';
 import type { SourceKey } from './moves';
 import { rangeText } from './text';
@@ -285,14 +285,14 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
                 {g.actions.map((action, ai) => {
                   const option = growthOption(gi, ai);
                   const start = growthStart(gi, ai);
+                  const picture = <GrowthPicture action={action} />;
                   return (
                     <span key={ai}>
-                      {ai > 0 && ' · '}
                       {start
-                        ? <button type="button" class={`choosable growth-action ${selected === start ? 'selected' : ''}`} disabled={busy} onClick={useStart(start)} {...pointing(start)}>{action}</button>
+                        ? <button type="button" class={`choosable growth-action ${selected === start ? 'selected' : ''}`} title={action} disabled={busy} onClick={useStart(start)} {...pointing(start)}>{picture}</button>
                         : option
-                          ? <button type="button" class="choosable growth-action" disabled={busy} onClick={choose(option)}>{action}</button>
-                          : <span class="growth-action plain">{action}</span>}
+                          ? <button type="button" class="choosable growth-action" title={action} disabled={busy} onClick={choose(option)}>{picture}</button>
+                          : <span class="growth-action plain" title={action}>{picture}</span>}
                     </span>
                   );
                 })}
@@ -683,4 +683,12 @@ function CardList({ cards, optionFor, startFor, selected, useStart, pointing, bu
       </ul>
     </div>
   );
+}
+
+/** A growth action's picture, as the MAUI app shows it (artwork/growth, named from the action's text); the text itself if there is none. */
+function GrowthPicture({ action }: { action: string }) {
+  const [missing, setMissing] = useState(false);
+  return missing
+    ? <>{action}</>
+    : <img class="growth-picture" src={`/img/growth/growth_${resourceName(action)}.png`} alt={action} draggable={false} onError={() => setMissing(true)} />;
 }

@@ -41,6 +41,7 @@ Added in December 2026 (numbers as first listed):
 - **7. A status bar of pictures.** Pieces, card backs, the terror icon, the flag, and invader cards drawn as InvaderCardBuilder draws them.
 - **11. A picture grid for picking a spirit.** `SpiritPicker.tsx`, solo and at a table, with recent spirits first.
 - **14. The Command the Beasts card.** Its notice shows the card, as CmdBeastBuilder draws it.
+- **Growth action pictures.** Not on the first list. Each growth action shows its artwork/growth picture, named from its text as MAUI does (`SpiritPanel.tsx`); the text shows for the three actions with no artwork yet (`EveryGrowthAction_HasAPicture` lists them).
 
 ## Already matched or deliberately different
 
