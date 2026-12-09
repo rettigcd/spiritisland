@@ -37,7 +37,7 @@ Added in December 2026 (numbers as first listed):
 - **3. Adversary levels when starting a game.** Each level's title is in the Level list, and the rules up to the chosen level (loss condition, difficulty, fear cards) show under it, solo and at a table (`SetupOptions.AdversaryInfo`).
 - **4. The blight card at any time.** A small blight card in the status bar (healthy side or flipped) opens big.
 - **5. Aspects in a solo game.** `NewGameRequest.Aspects`, checked against the spirit's aspects and their clashes; kept for "Replay game".
-- **6. Invader discard pile and the next card's stage.** Shown by the deck in the status bar.
+- **6. Invader discard pile and the next card's stage.** The discard pile is left of the invader slots in the status bar, the next card's stage on the deck at their right.
 - **7. A status bar of pictures.** Pieces, card backs, the terror icon, the flag, and invader cards drawn as InvaderCardBuilder draws them.
 - **11. A picture grid for picking a spirit.** `SpiritPicker.tsx`, solo and at a table, with recent spirits first.
 - **14. The Command the Beasts card.** Its notice shows the card, as CmdBeastBuilder draws it.

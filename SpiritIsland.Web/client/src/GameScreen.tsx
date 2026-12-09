@@ -114,10 +114,10 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
   return (
     <div class="game">
       <StatusBar view={response.view} adversary={setup?.adversary}>
-        <span class="muted" title="The game's number and its seed: starting a game with the same spirit, board, adversary and seed plays it again">
-          Game {response.gameId}{setup ? <> / Seed <strong>{setup.seed}</strong></> : null}
-        </span>
         <Menu items={[
+          { key: 'game', title: "The game's number and its seed: starting a game with the same spirit, board, adversary and seed plays it again",
+            info: <>Game {response.gameId}{setup ? <> / Seed <strong>{setup.seed}</strong></> : null}</> },
+          'separator',
           { label: 'Lobby', onSelect: actions.leave },
           ...(extra ? [] : [{ label: 'Replay game', title: 'Start this game again from the beginning (same seed)', disabled: !setup || state.busy, onSelect: playAgain }]),
           { label: 'Options', title: 'Animation speed, land backgrounds, how piece counts are shown and how far the rotate buttons turn the board', onSelect: () => setOptionsOpen(true) },
@@ -130,7 +130,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
           { label: 'Log', title: 'What has happened in this game', onSelect: () => setLogOpen(true) },
         ]} />
       </StatusBar>
-      {extra ? <TableBar extra={extra} busy={busy} onLeave={actions.leave} /> : <SoloPhaseBar phase={response.view.phase} />}
+      {extra ? <TableBar extra={extra} busy={busy} onLeave={actions.leave} round={response.view.round} /> : <SoloPhaseBar phase={response.view.phase} round={response.view.round} />}
       <Hint id={PEEK_HINT}>Long-press a power to see its details.</Hint>
       {optionsOpen && <OptionsDialog speed={speed} onSpeed={changeSpeed} landPictures={landPictures} onLandPictures={chooseLandPictures} countStyle={countStyle} onCountStyle={chooseCountStyle} rotationStep={rotationStep} onRotationStep={chooseRotationStep} sound={extra ? sound : undefined} onSound={chooseSound} onClose={() => setOptionsOpen(false)} />}
       {options.length > 0 && options.every(o => o.target.kind === 'element') && (

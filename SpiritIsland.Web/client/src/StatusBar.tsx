@@ -5,11 +5,14 @@ import { AdversaryDialog, flagUrl } from './adversary';
 import { BlightCard, HealthyBlightCard } from './bigCards';
 import { InvaderCardBack, InvaderCardFace, invaderCardName } from './invaderCards';
 
+/** The invader discard pile is hidden for now, to keep the status bar on one line; set this to show it again (left of the slots). */
+const SHOW_DISCARD_PILE = false;
+
 const TERROR_ICONS = ['', '/img/derived/icon_terror_level_one_tinted.png', '/img/icons/icon_terror_level_two.png', '/img/icons/icon_terror_level_three.png'];
 
 /**
- * The state of the island, as pictures, as the desktop apps show it: the round, the fear pool and the fear cards earned, the terror level, the
- * blight on the blight card and the card itself, the adversary's flag, then the invader cards in their slots, the discard pile and the deck (with the
+ * The state of the island, as pictures, as the desktop apps show it: the fear pool and the fear cards earned, the terror level, the
+ * blight on the blight card and the card itself, the adversary's flag, then the invader discard pile, the invader cards in their slots and the deck (with the
  * stage of its next card). The blight card and the flag open a dialog. Whatever else is passed goes at the far right of the same line.
  */
 export function StatusBar({ view, adversary, children }: { view: GameView; adversary?: AdversaryView | null; children?: ComponentChildren }) {
@@ -23,8 +26,6 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
 
   return (
     <header class="status">
-      <span class="status-round">Round {view.round}</span>
-
       <span class="status-group" aria-label="Fear">
         <Piece src="/img/pieces/piece_fear.png" title={`Fear in the pool: ${fear.fearPool} of the ${fear.fearPoolMax} that earn the next fear card`}>
           {fear.fearPool}<span class="status-of">/{fear.fearPoolMax}</span>
@@ -41,7 +42,7 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
       </span>
 
       <span class="status-group" aria-label="Blight">
-        <Piece src="/img/pieces/piece_blight.png" title={`Blight left on the blight card: ${blight.blightRemainingOnCard}`}>{blight.blightRemainingOnCard}</Piece>
+        <Piece class="blight" src="/img/pieces/piece_blight.png" title={`Blight left on the blight card: ${blight.blightRemainingOnCard}`}>{blight.blightRemainingOnCard}</Piece>
         <button type="button" class="status-card blight-thumb" onClick={() => setOpen('blight')}
           title={blight.flipped ? `Blight card: ${blight.flipped.name} (click to read it)` : 'Blight card: Healthy Island (click to read it)'}>
           {blight.flipped ? <BlightCard card={blight.flipped} /> : <HealthyBlightCard />}
@@ -56,6 +57,13 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
       )}
 
       <span class="status-group invader-slots" aria-label="Invader cards">
+        {SHOW_DISCARD_PILE && <span class="inv-slot">
+          <span class="inv-name">Discard</span>
+          <span class="inv-cards discard" title={lastDiscard ? `Discarded: ${invaders.discards.map(invaderCardName).join(', ')}` : 'No invader cards discarded yet'}>
+            {lastDiscard ? <Discarded card={lastDiscard} /> : <span class="status-invader empty sideways" />}
+            {invaders.discards.length > 1 && <span class="status-count">{invaders.discards.length}</span>}
+          </span>
+        </span>}
         {invaders.slots.map(slot => (
           <span key={slot.label} class="inv-slot">
             <span class="inv-name">{slot.label}</span>
@@ -66,13 +74,6 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
             </span>
           </span>
         ))}
-        <span class="inv-slot">
-          <span class="inv-name">Discard</span>
-          <span class="inv-cards discard" title={lastDiscard ? `Discarded: ${invaders.discards.map(invaderCardName).join(', ')}` : 'No invader cards discarded yet'}>
-            {lastDiscard ? <Discarded card={lastDiscard} /> : <span class="status-invader empty sideways" />}
-            {invaders.discards.length > 1 && <span class="status-count">{invaders.discards.length}</span>}
-          </span>
-        </span>
         <span class="inv-slot">
           <span class="inv-name">Deck</span>
           <span class="inv-cards" title={`${invaders.unrevealedCount} invader ${invaders.unrevealedCount === 1 ? 'card' : 'cards'} not yet revealed`}>
@@ -99,9 +100,9 @@ export function StatusBar({ view, adversary, children }: { view: GameView; adver
 }
 
 /** A game piece with a number on it. */
-function Piece({ src, title, children }: { src: string; title: string; children: ComponentChildren }) {
+function Piece({ src, title, class: cls, children }: { src: string; title: string; class?: string; children: ComponentChildren }) {
   return (
-    <span class="status-piece" title={title}>
+    <span class={cls ? `status-piece ${cls}` : 'status-piece'} title={title}>
       <img src={src} alt="" />
       <span class="status-piece-count" aria-label={title}>{children}</span>
     </span>

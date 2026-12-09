@@ -1,7 +1,14 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-/** A hamburger button that opens a list of buttons. It closes when something is chosen, on Escape, or on a click elsewhere. */
-export function Menu({ items }: { items: readonly ({ label: string; title?: string; disabled?: boolean; onSelect(): void } | 'separator')[] }) {
+/** A button in the menu, a line between groups, or a line of text (not a button). */
+export type MenuItem = { label: string; title?: string; disabled?: boolean; onSelect(): void } | 'separator' | { info: ComponentChildren; key: string; title?: string };
+
+/**
+ * A hamburger button that opens a list of buttons, above everything else on the page (as card tooltips are). It closes when something is chosen,
+ * on Escape, or on a click elsewhere.
+ */
+export function Menu({ items }: { items: readonly MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -21,6 +28,8 @@ export function Menu({ items }: { items: readonly ({ label: string; title?: stri
         <ul class="menu-list" role="menu">
           {items.map((item, i) => item === 'separator'
             ? <li key={`separator${i}`} role="separator" class="menu-separator" />
+            : 'info' in item
+            ? <li key={item.key} role="none" class="menu-info" title={item.title}>{item.info}</li>
             : (
               <li key={item.label} role="none">
                 <button type="button" role="menuitem" title={item.title} disabled={item.disabled} onClick={() => { setOpen(false); item.onSelect(); }}>{item.label}</button>

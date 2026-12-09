@@ -356,9 +356,13 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       {forgetting && <Zone zone="forget" count={0} wanted={false} ignoreClick={ignoreClick}>{null}</Zone>}
       {info && info.specialRules.length > 0 && (
         <dialog class="rules-dialog" ref={rulesDialog} onClick={e => { if (e.target === rulesDialog.current) rulesDialog.current?.close(); }}>
-          <h2>{spirit.name}: special rules</h2>
+          <form method="dialog" class="log-head">
+            <h2>{spirit.name}: special rules</h2>
+            <button type="submit" class="dialog-close" aria-label="Close" title="Close">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+          </form>
           {info.specialRules.map(r => <p key={r.title}><strong>{r.title}.</strong> {r.description}</p>)}
-          <form method="dialog"><button type="submit">Close</button></form>
         </dialog>
       )}
       {peeking && <PeekPopover at={peeking}>{peeking.content}</PeekPopover>}

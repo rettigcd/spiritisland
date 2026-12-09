@@ -3,6 +3,8 @@ import type { OptionView } from './api/model';
 
 const DECKS = ['Minor', 'Major'] as const;
 const DECK_W = 80, DECK_H = 108;
+/** On a phone-sized screen (the narrow layout in style.css) the decks are drawn 40% smaller (`.deck` is scaled there), to leave room for the island. */
+const NARROW = '(max-width: 900px)', NARROW_SCALE = 0.6;
 const DRAG_PX = 5; // a press that moves less than this is a click
 const KEY = 'deckPlaces';
 
@@ -27,6 +29,15 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
   const [places, setPlaces] = useState(savedPlaces);
   const [ghost, setGhost] = useState<{ x: number; y: number; deck: string } | null>(null);
   const optionOf = (deck: string) => options.find(o => o.target.kind === 'deck' && o.target.deck === deck);
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  useEffect(() => {
+    const query = window.matchMedia(NARROW);
+    const onChange = () => setNarrow(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  const scale = narrow ? NARROW_SCALE : 1;
+  const deckW = DECK_W * scale, deckH = DECK_H * scale; // the room a deck takes, as drawn
 
   useLayoutEffect(() => {
     const el = area.current;
@@ -40,8 +51,8 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
 
   const placeOf = (deck: string): Place => {
     const index = DECKS.indexOf(deck as typeof DECKS[number]);
-    const place = places[deck] ?? { left: 12 + index * (DECK_W + 10), top: size.height - DECK_H - 16 };
-    return { left: clamp(place.left, 0, size.width - DECK_W), top: clamp(place.top, 0, size.height - DECK_H) }; // (always inside the box, as it is resized)
+    const place = places[deck] ?? { left: 12 + index * (deckW + 10), top: size.height - deckH - 16 };
+    return { left: clamp(place.left, 0, size.width - deckW), top: clamp(place.top, 0, size.height - deckH) }; // (always inside the box, as it is resized)
   };
 
   /** Picks the deck up and puts it down somewhere else in the island's box. */
@@ -53,8 +64,8 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
     let next: Place | null = null;
     const onMove = (ev: PointerEvent) => {
       next = {
-        left: clamp(start.left + ev.clientX - start.x, 0, size.width - DECK_W),
-        top: clamp(start.top + ev.clientY - start.y, 0, size.height - DECK_H),
+        left: clamp(start.left + ev.clientX - start.x, 0, size.width - deckW),
+        top: clamp(start.top + ev.clientY - start.y, 0, size.height - deckH),
       };
       setPlaces(p => ({ ...p, [deck]: next! }));
     };

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { TableExtra } from './table';
 
@@ -9,12 +10,17 @@ const PHASES: { step: string; name: string; icon?: string }[] = [
   { step: 'TimePasses', name: 'Time Passes' },
 ];
 
+/** The round's number in front of its phases. */
+function PhaseRow({ round, children }: { round: number; children: ComponentChildren }) {
+  return <div class="phase-row"><span class="phase-round">Round {round}</span>{children}</div>;
+}
+
 /** The round's phases for a solo game: the same bar as at a table, with a single line (the player's) in the current phase. */
-export function SoloPhaseBar({ phase }: { phase: string }) {
+export function SoloPhaseBar({ phase, round }: { phase: string; round: number }) {
   const step = phase === 'Init' ? 'Growth' : phase === 'FastOrSlow' ? 'Fast' : phase;
   return (
     <div class="table-bar">
-      <ol class="phase-bar" data-step={step} aria-label="The round's phases">
+      <PhaseRow round={round}><ol class="phase-bar" data-step={step} aria-label="The round's phases">
         {PHASES.map(p => {
           const current = step === p.step;
           return (
@@ -24,7 +30,7 @@ export function SoloPhaseBar({ phase }: { phase: string }) {
             </li>
           );
         })}
-      </ol>
+      </ol></PhaseRow>
     </div>
   );
 }
@@ -34,7 +40,7 @@ export function SoloPhaseBar({ phase }: { phase: string }) {
  * spirit, and the side channel: the questions other spirits' actions left for this seat (or, once a spirit has taken too long, for the spirit it
  * would have asked).
  */
-export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: boolean; onLeave(): void }) {
+export function TableBar({ extra, busy, onLeave, round }: { extra: TableExtra; busy: boolean; onLeave(): void; round: number }) {
   const table = extra.table;
   const [overDismissed, setOverDismissed] = useState(false); // the player chose to look at the island after the game ended
   // one tick a second while this seat's action waits for another spirit: the time until it may answer for that spirit counts down
@@ -71,7 +77,7 @@ export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: bo
         </section>
       )}
       {/* Everybody is in the same phase: its section has a line for each player, in the middle while they are busy and to the right once done. */}
-      <ol class="phase-bar" data-step={table.step} aria-label="The round's phases">
+      <PhaseRow round={round}><ol class="phase-bar" data-step={table.step} aria-label="The round's phases">
         {PHASES.map(phase => {
           const current = !table.result && (table.step === phase.step || (table.step === 'Init' && phase.step === 'Growth'));
           return (
@@ -90,7 +96,7 @@ export function TableBar({ extra, busy, onLeave }: { extra: TableExtra; busy: bo
             </li>
           );
         })}
-      </ol>
+      </ol></PhaseRow>
       {extra.handedOver && (
         <section class="panel claim-link" role="status">
           <h2>{extra.handedOver.leaving ? 'Your seat is free' : `${table.seats[extra.handedOver.seat]?.spirit ?? 'The seat'} is free`}</h2>
