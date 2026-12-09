@@ -1,4 +1,6 @@
 import { spiritImageUrl } from './spiritImage';
+import { AdversaryRules, flagUrl } from './adversary';
+import { SpiritPicker } from './SpiritPicker';
 import { useEffect, useState } from 'preact/hooks';
 import { createLobby, getSetupOptions, listGames } from './api/client';
 import type { GameSummary, NewGameRequest, SetupOptions } from './api/model';
@@ -29,6 +31,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
 
   const [recent, setRecent] = useState<string[]>(recentSpirits);
   const [spirit, setSpirit] = useState('');
+  const [aspects, setAspects] = useState<string[]>([]);
   const [board, setBoard] = useState('');
   const [adversary, setAdversary] = useState('');
   const [level, setLevel] = useState(0);
@@ -69,7 +72,10 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
 
   useFavicon(spirit || null); // the tab shows the spirit being picked
   const levels = options?.adversaries[adversary] ?? [];
-  const spiritChoices = [...recent.filter(s => options?.spirits.includes(s)), ...(options?.spirits ?? []).filter(s => !recent.includes(s))];
+  const adversaryInfo = adversary ? options?.adversaryInfo[adversary] : undefined;
+  const levelTitle = (l: number) => adversaryInfo?.levels.find(x => x.level === l)?.title;
+  const chooseSpirit = (next: string) => { if (next !== spirit) setAspects([]); setSpirit(next); };
+  const spiritAspects = spirit ? options?.aspects[spirit] : undefined;
 
   const submit = (e: Event) => {
     e.preventDefault();
@@ -84,6 +90,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
       adversary: adversary || undefined,
       adversaryLevel: adversary ? level : 0,
       commandTheBeasts: beasts,
+      aspects: aspects.length > 0 ? aspects : undefined,
     });
   };
 
@@ -99,14 +106,27 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
 
       {tab === 'solo' && <form class="panel" onSubmit={submit}>
         <h2>New game</h2>
-        <label>Spirit
-          <select value={spirit} required onChange={e => setSpirit(e.currentTarget.value)}>
-            <option value="" disabled>(choose a spirit)</option>
-            {/* The spirits played last come first, marked, so the one played all the time is easy to find. */}
-            {spiritChoices.map(s => <option key={s} value={s}>{recent.includes(s) ? `${s} (recent)` : s}</option>)}
-          </select>
-        </label>
+        <div class="field">
+          <span class="field-label">Spirit</span>
+          {/* The spirits played last come first, in a row of their own, so the one played all the time is easy to find. */}
+          <SpiritPicker spirits={options?.spirits ?? []} recent={recent} value={spirit} onChange={chooseSpirit} />
+        </div>
         {spirit && <img key={spirit} class="spirit-preview" src={spiritImageUrl(spirit)} alt={spirit} onError={e => { e.currentTarget.style.display = 'none'; }} />}
+        {spiritAspects && (
+          <div class="aspects" role="group" aria-label="Aspects">
+            <span class="field-label">Aspects <span class="muted">(optional)</span></span>
+            {spiritAspects.map(a => {
+              const clash = aspects.find(c => options?.aspectConflicts[spirit]?.[a]?.includes(c)); // both replace the same thing
+              return (
+                <label key={a} title={clash ? `Cannot be taken with ${clash}` : undefined}>
+                  <input type="checkbox" checked={aspects.includes(a)} disabled={!!clash}
+                    onChange={e => setAspects(e.currentTarget.checked ? [...aspects, a] : aspects.filter(c => c !== a))} />
+                  {a}
+                </label>
+              );
+            })}
+          </div>
+        )}
         <label>Board
           <select value={board} onChange={e => setBoard(e.currentTarget.value)}>
             <option value="">(random)</option>
@@ -120,11 +140,19 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
           </select>
         </label>
         {adversary && (
-          <label>Level
-            <select value={level} onChange={e => setLevel(Number(e.currentTarget.value))}>
-              {levels.map(l => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
+          <>
+            <label>Level
+              <select value={level} onChange={e => setLevel(Number(e.currentTarget.value))}>
+                {levels.map(l => <option key={l} value={l}>{l}{levelTitle(l) ? ` - ${levelTitle(l)}` : ''}</option>)}
+              </select>
+            </label>
+            {adversaryInfo && (
+              <div class="setup-rules" aria-label={`${adversary}'s rules at level ${level}`}>
+                <img class="setup-flag" src={flagUrl(adversary)} alt="" />
+                <AdversaryRules lossCondition={adversaryInfo.lossCondition} levels={adversaryInfo.levels} upTo={level} />
+              </div>
+            )}
+          </>
         )}
         <label>Seed (blank for a random game)
           <input type="number" value={seed} onInput={e => setSeed(e.currentTarget.value)} />
@@ -132,7 +160,7 @@ export function Lobby({ busy, error, onStart, onOpen }: Props) {
         <label class="check">Command the Beasts
           <input type="checkbox" checked={beasts} onChange={e => setBeasts(e.currentTarget.checked)} />
         </label>
-        <button type="submit" disabled={busy || !options}>{busy ? 'Starting...' : 'Start'}</button>
+        <button type="submit" disabled={busy || !options || !spirit} title={spirit ? undefined : 'Choose a spirit first'}>{busy ? 'Starting...' : 'Start'}</button>
       </form>}
 
       {tab === 'multi' && <form class="panel" onSubmit={e => void host(e)}>

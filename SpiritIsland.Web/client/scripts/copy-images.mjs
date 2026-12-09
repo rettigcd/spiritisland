@@ -76,6 +76,7 @@ const FOLDERS = {
   presence_track: 80, // presence track slots, 60x80 (a few are larger)
   terrain: undefined, // the land pictures, repeated across each land
   spirits: undefined, // the spirits' pictures, JPEGs about 600 pixels wide
+  flags: undefined, // the adversaries' flags, 234x148
 };
 
 for (const [folder, max] of Object.entries(FOLDERS))
@@ -115,11 +116,14 @@ const TERROR_COLOURS = [[47, 1, .4], [13, 1, .4], [0, 1, .3]];
 TERROR_COLOURS.forEach(([h, s, l], i) => derive('textures/texture_smoke.png', `derived/fear_smoke_${i + 1}.png`, png => colorize(shrink(png, 544), h, s, l)));
 derive('icons/icon_terror_level_one.png', 'derived/icon_terror_level_one_tinted.png', png => colorize(shrink(png, MAX_SIZE), ...TERROR_COLOURS[0]));
 
-// The font the desktop apps draw a card's cost in (ResourceImages.UseGameFont), from where they load it.
-const fontSource = join(here, '..', '..', '..', 'SpiritIsland.Utilities', 'leaguegothic-regular-webfont.ttf');
-const fontDest = join(target, 'fonts', 'leaguegothic-regular-webfont.ttf');
-if (existsSync(fontDest) && statSync(fontDest).mtimeMs >= statSync(fontSource).mtimeMs) current++;
-else { mkdirSync(dirname(fontDest), { recursive: true }); copyFileSync(fontSource, fontDest); made++; }
+// The fonts the desktop apps draw with, from where they load them: a card's cost (ResourceImages.UseGameFont) and an invader
+// card's letters (UseInvaderFont).
+for (const font of ['leaguegothic-regular-webfont.ttf', 'playsir-regular.otf']) {
+  const fontSource = join(here, '..', '..', '..', 'SpiritIsland.Utilities', font);
+  const fontDest = join(target, 'fonts', font);
+  if (existsSync(fontDest) && statSync(fontDest).mtimeMs >= statSync(fontSource).mtimeMs) current++;
+  else { mkdirSync(dirname(fontDest), { recursive: true }); copyFileSync(fontSource, fontDest); made++; }
+}
 
 // The spirits with a presence picture of their own, by resource name (presence_<name>.png); the others get the red one, turned.
 const ownPresence = readdirSync(join(artwork, 'presence_tokens'))

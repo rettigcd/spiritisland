@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LogLineView, LogNoticeView } from './api/model';
-import { BlightCard, FearCard } from './bigCards';
+import { BlightCard, CommandBeastsCard, FearCard } from './bigCards';
 
 const keyOf = (n: LogNoticeView) => `${n.title}
 ${n.body}`;
@@ -59,6 +59,7 @@ export function NoticeDialog({ notice, waiting, onAcknowledge }: { notice: LogNo
   });
   const card = notice.fear ? <div class="notice-card fear"><FearCard card={notice.fear} /></div>
     : notice.blight ? <div class="notice-card blight"><BlightCard card={notice.blight} /></div>
+    : notice.commandTheBeasts ? <div class="notice-card beasts"><CommandBeastsCard stage={notice.commandTheBeasts} /></div>
     : null;
   return (
     <dialog ref={dialog} class={`notice-dialog${card ? ' with-card' : ''}`} aria-label={notice.title} onCancel={e => e.preventDefault()}>

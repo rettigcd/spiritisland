@@ -8,12 +8,13 @@ namespace SpiritIsland.Web.View;
 public static class StaticViewBuilder {
 
 	/// <param name="commandTheBeasts">What the game was configured with (the game itself does not say).</param>
-	public static StaticView Build( GameState gs, bool commandTheBeasts = false ) {
+	/// <param name="aspects">The aspects the game was configured with (the game itself does not say).</param>
+	public static StaticView Build( GameState gs, bool commandTheBeasts = false, string[]? aspects = null ) {
 		ActionScope.Initialize( gs.RootScope ); // engine state is read through the AsyncLocal scope
 		var screen = ScreenCoordinates.For( gs ); // the engine's y points up, a screen's down
 		var content = new StaticView(
 			StaticVersion: "",
-			new SetupView( [.. gs.Island.Boards.Select( b => b.Name )], AdversaryOf( gs ), gs.ShuffleNumber, commandTheBeasts ),
+			new SetupView( [.. gs.Island.Boards.Select( b => b.Name )], AdversaryOf( gs ), gs.ShuffleNumber, commandTheBeasts, aspects is { Length: > 0 } ? aspects : null ),
 			Bounds( screen.World ),
 			[.. gs.Spaces_Unfiltered.Select( s => GeometryOf( s, screen ) )],
 			[.. gs.Spirits.Select( SpiritOf )] );
@@ -26,7 +27,8 @@ public static class StaticViewBuilder {
 
 	static AdversaryView? AdversaryOf( GameState gs )
 		=> gs.Adversary is { Level: var level } adversary && adversary.Builder is not NullAdversaryBuilder
-			? new AdversaryView( adversary.Name, level, adversary.Describe() ) : null;
+			? new AdversaryView( adversary.Name, level, adversary.Describe(), adversary.Builder.LossCondition?.Description,
+				[.. adversary.Builder.Levels.Take( level + 1 ).Select( Oracle.GameSetup.LevelOf )] ) : null;
 
 	static SpaceGeometry GeometryOf( Space space, ScreenCoordinates screen ) {
 		SpaceLayout layout = space.SpaceSpec.Layout;

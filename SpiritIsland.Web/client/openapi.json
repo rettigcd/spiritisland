@@ -1008,6 +1008,60 @@
   },
   "components": {
     "schemas": {
+      "AdversaryInfoView": {
+        "required": [
+          "lossCondition",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "lossCondition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdversaryLevelView"
+            }
+          }
+        }
+      },
+      "AdversaryLevelView": {
+        "required": [
+          "level",
+          "difficulty",
+          "title",
+          "description",
+          "fearCards"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "difficulty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fearCards": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
       "AdversaryView": {
         "required": [
           "name",
@@ -1025,6 +1079,21 @@
           },
           "rules": {
             "type": "string"
+          },
+          "lossCondition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "levels": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AdversaryLevelView"
+            }
           }
         }
       },
@@ -1095,6 +1164,16 @@
           "blightRemainingOnCard": {
             "type": "integer",
             "format": "int32"
+          },
+          "flipped": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlightCardView"
+              }
+            ]
           }
         }
       },
@@ -1600,35 +1679,70 @@
           }
         }
       },
-      "InvadersView": {
+      "InvaderCardView": {
         "required": [
-          "build",
-          "ravage",
-          "discards",
-          "unrevealedCount"
+          "code",
+          "stage"
         ],
         "type": "object",
         "properties": {
-          "build": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "code": {
+            "type": "string"
           },
-          "ravage": {
+          "stage": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "InvaderSlotView": {
+        "required": [
+          "label",
+          "cards"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "cards": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/InvaderCardView"
+            }
+          }
+        }
+      },
+      "InvadersView": {
+        "required": [
+          "slots",
+          "discards",
+          "unrevealedCount",
+          "nextStage"
+        ],
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvaderSlotView"
             }
           },
           "discards": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/InvaderCardView"
             }
           },
           "unrevealedCount": {
             "type": "integer",
+            "format": "int32"
+          },
+          "nextStage": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -1897,6 +2011,13 @@
                 "$ref": "#/components/schemas/BlightCardView"
               }
             ]
+          },
+          "commandTheBeasts": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -2001,6 +2122,15 @@
           "commandTheBeasts": {
             "type": "boolean",
             "default": false
+          },
+          "aspects": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2339,7 +2469,8 @@
           "boards",
           "adversaries",
           "aspects",
-          "aspectConflicts"
+          "aspectConflicts",
+          "adversaryInfo"
         ],
         "type": "object",
         "properties": {
@@ -2385,6 +2516,12 @@
                 }
               }
             }
+          },
+          "adversaryInfo": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AdversaryInfoView"
+            }
           }
         }
       },
@@ -2419,6 +2556,15 @@
           "commandTheBeasts": {
             "type": "boolean",
             "default": false
+          },
+          "aspects": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -360,11 +360,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdversaryInfoView: {
+            lossCondition: null | string;
+            levels: components["schemas"]["AdversaryLevelView"][];
+        };
+        AdversaryLevelView: {
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            difficulty: number;
+            title: string;
+            description: string;
+            fearCards: number[];
+        };
         AdversaryView: {
             name: string;
             /** Format: int32 */
             level: number;
             rules: string;
+            lossCondition?: null | string;
+            levels?: null | components["schemas"]["AdversaryLevelView"][];
         };
         AnswerRequest: {
             /** Format: int32 */
@@ -384,6 +399,7 @@ export interface components {
             blightedIslandEffect: null | string;
             /** Format: int32 */
             blightRemainingOnCard: number;
+            flipped?: null | components["schemas"]["BlightCardView"];
         };
         BoardTakenView: {
             error: string;
@@ -517,12 +533,22 @@ export interface components {
             name: string;
             tierStatus: string[];
         };
+        InvaderCardView: {
+            code: string;
+            /** Format: int32 */
+            stage: number;
+        };
+        InvaderSlotView: {
+            label: string;
+            cards: components["schemas"]["InvaderCardView"][];
+        };
         InvadersView: {
-            build: string[];
-            ravage: string[];
-            discards: string[];
+            slots: components["schemas"]["InvaderSlotView"][];
+            discards: components["schemas"]["InvaderCardView"][];
             /** Format: int32 */
             unrevealedCount: number;
+            /** Format: int32 */
+            nextStage: null | number;
         };
         JoinedView: {
             /** Format: int32 */
@@ -589,6 +615,8 @@ export interface components {
             body: string;
             fear?: null | components["schemas"]["FearCardView"];
             blight?: null | components["schemas"]["BlightCardView"];
+            /** Format: int32 */
+            commandTheBeasts?: null | number;
         };
         MenuAct: {
             id: string;
@@ -615,6 +643,7 @@ export interface components {
             adversaryLevel: number;
             /** @default false */
             commandTheBeasts: boolean;
+            aspects?: null | string[];
         };
         OptionTarget: {
             kind: string;
@@ -713,6 +742,9 @@ export interface components {
                     [key: string]: string[];
                 };
             };
+            adversaryInfo: {
+                [key: string]: components["schemas"]["AdversaryInfoView"];
+            };
         };
         SetupView: {
             boards: string[];
@@ -721,6 +753,7 @@ export interface components {
             seed: number;
             /** @default false */
             commandTheBeasts: boolean;
+            aspects?: null | string[];
         };
         SlotView: {
             id: string;

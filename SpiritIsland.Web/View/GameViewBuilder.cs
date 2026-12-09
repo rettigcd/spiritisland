@@ -41,17 +41,21 @@ public static class GameViewBuilder {
 			card.CardFlipped,
 			card.CardFlipped ? card.Name : null,
 			card.CardFlipped ? card.Description : null,
-			(int)card.Memento ); // the only public accessor of the count
+			(int)card.Memento, // the only public accessor of the count
+			card.CardFlipped ? LogFilter.BlightOf( card ) : null );
 	}
 
 	static InvadersView InvadersOf( GameState gs ) {
 		InvaderDeck deck = gs.InvaderDeck;
+		InvaderCard? next = deck.Explore.Cards.FirstOrDefault() ?? deck.UnrevealedCards.FirstOrDefault();
 		return new InvadersView(
-			Texts( deck.Build.Cards ), Texts( deck.Ravage.Cards ), Texts( deck.Discards ),
+			[.. deck.ActiveSlots.Where( slot => slot != deck.Explore ).Select( slot => new InvaderSlotView( slot.Label, Cards( slot.Cards ) ) )],
+			Cards( deck.Discards ),
 			// order and contents are hidden. The card in the Explore slot is not flipped until the Invader Phase's Explore step,
-			// so it is counted with the deck, not shown.
-			deck.UnrevealedCards.Count + deck.Explore.Cards.Count );
-		static string[] Texts( IEnumerable<InvaderCard> cards ) => [.. cards.Select( c => ((IOption)c).Text )];
+			// so it is counted with the deck, not shown. Only its stage, printed on its back, is.
+			deck.UnrevealedCards.Count + deck.Explore.Cards.Count,
+			next?.InvaderStage );
+		static InvaderCardView[] Cards( IEnumerable<InvaderCard> cards ) => [.. cards.Select( c => new InvaderCardView( c.Code, c.InvaderStage ) )];
 	}
 
 	static SpiritView SpiritOf( Spirit s, bool hidden = false ) => new(

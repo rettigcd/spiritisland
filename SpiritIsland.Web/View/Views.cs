@@ -1,4 +1,4 @@
-namespace SpiritIsland.Web.View;
+﻿namespace SpiritIsland.Web.View;
 
 // Plain records only - no web types - so the projection can move into a library if the engine ever runs in the browser.
 
@@ -25,7 +25,8 @@ public record LogLineView( string Kind, string Text, LogMoveView? Move = null, L
 /// <param name="Title">The notice in words, with <paramref name="Body"/>; a client that can draw <paramref name="Fear"/> or <paramref name="Blight"/> shows the card instead.</param>
 /// <param name="Fear">Set when the notice is a fear card being revealed.</param>
 /// <param name="Blight">Set when the notice is the island being blighted.</param>
-public record LogNoticeView( string Title, string Body, FearCardView? Fear = null, BlightCardView? Blight = null );
+/// <param name="CommandTheBeasts">Set when the notice is a Command the Beasts card coming into play: its stage (2 or 3).</param>
+public record LogNoticeView( string Title, string Body, FearCardView? Fear = null, BlightCardView? Blight = null, int? CommandTheBeasts = null );
 
 /// <summary> A fear card, to draw as the card (as the desktop apps do). </summary>
 /// <param name="Levels">What the card does at terror level 1, 2 and 3.</param>
@@ -63,16 +64,26 @@ public record GameView(
 public record FearView( int TerrorLevel, int FearPool, int FearPoolMax, int FacedownCardsRemaining, int EarnedCardsPending, int CardsToNextTerrorLevel );
 
 /// <param name="Card">Null until the card flips: it is set up healthy side up without looking at the back.</param>
-public record BlightView( bool CardFlipped, string? Card, string? BlightedIslandEffect, int BlightRemainingOnCard );
+/// <param name="Flipped">The flipped card, drawn as a card; null while the island is healthy.</param>
+public record BlightView( bool CardFlipped, string? Card, string? BlightedIslandEffect, int BlightRemainingOnCard, BlightCardView? Flipped = null );
 
 /// <summary>
-/// Invader cards by their text, in the order of their slot. The deck's order and contents stay hidden.
+/// The invader slots with their cards, and the discard pile. The deck's order and contents stay hidden.
 /// There is no Explore slot: the card is flipped in the Invader Phase's Explore step and moves to Build as the cards advance at
 /// the end of that phase, so a player first sees it as the Build card (and the log says what was explored). The engine draws the
 /// next card into the Explore slot as soon as the cards advance, so that card is not sent.
 /// </summary>
+/// <param name="Slots">In the order the cards pass through them, last first: Ravage, then Build (England's High Immigration comes before Ravage).</param>
+/// <param name="Discards">The cards that have been through every slot, oldest first.</param>
 /// <param name="UnrevealedCount">The cards no player has seen: the deck, and the card waiting to be flipped for Explore.</param>
-public record InvadersView( string[] Build, string[] Ravage, string[] Discards, int UnrevealedCount );
+/// <param name="NextStage">The stage of the next card to be explored, printed on its back (null when the deck is used up).</param>
+public record InvadersView( InvaderSlotView[] Slots, InvaderCardView[] Discards, int UnrevealedCount, int? NextStage );
+
+/// <param name="Label">The slot's name: "Ravage", "Build", "High Immigration".</param>
+public record InvaderSlotView( string Label, InvaderCardView[] Cards );
+
+/// <param name="Code">The card's text: "M", "J+S", "Coastal", or "2W" for a stage 2 card that triggers escalation.</param>
+public record InvaderCardView( string Code, int Stage );
 
 /// <param name="Id">The spirit's name.</param>
 /// <param name="Elements">A one-line summary of the elements this turn.</param>
@@ -155,7 +166,18 @@ public record ResultView( string Outcome, string Cause );
 /// <summary> Setup choices for a new game. </summary>
 /// <param name="Aspects">Each spirit that has aspects, with their names (a spirit without aspects is not listed).</param>
 /// <param name="AspectConflicts">The aspects that cannot be taken together.</param>
-public record SetupOptions( string[] Spirits, string[] Boards, Dictionary<string, int[]> Adversaries, Dictionary<string, string[]> Aspects, Dictionary<string, Dictionary<string, string[]>> AspectConflicts );
+/// <param name="AdversaryInfo">Each adversary's rules: its loss condition and what each level adds.</param>
+public record SetupOptions( string[] Spirits, string[] Boards, Dictionary<string, int[]> Adversaries, Dictionary<string, string[]> Aspects, Dictionary<string, Dictionary<string, string[]>> AspectConflicts, Dictionary<string, AdversaryInfoView> AdversaryInfo );
+
+/// <summary> An adversary's rules. Playing at a level means its escalation (level 0) and every level up to it apply. </summary>
+/// <param name="LossCondition">An extra way to lose, if the adversary has one.</param>
+public record AdversaryInfoView( string? LossCondition, AdversaryLevelView[] Levels );
+
+/// <param name="Level">0 is the escalation, which applies at every level.</param>
+/// <param name="Difficulty">The game's difficulty when this is the highest level played.</param>
+/// <param name="Title">The rule's name, such as "Indentured Servants".</param>
+/// <param name="FearCards">The fear cards at terror level 1, 2 and 3 when this is the highest level played.</param>
+public record AdversaryLevelView( int Level, int Difficulty, string Title, string Description, int[] FearCards );
 
 /// <summary> The oracle call: the checkpoint the client built on and the picks it has made since. </summary>
 public record DecideRequest( int CheckpointVersion, string[] Picks );
@@ -171,10 +193,13 @@ public record StaticView( string StaticVersion, SetupView Setup, BoundsView Worl
 
 /// <param name="Seed">The game's number (its shuffle number): starting a game with the same spirit, board, adversary and seed plays the same game again.</param>
 /// <param name="CommandTheBeasts">Whether the game was set up with Command the Beasts (so a replay can be set up the same).</param>
-public record SetupView( string[] Boards, AdversaryView? Adversary, int Seed, bool CommandTheBeasts = false );
+/// <param name="Aspects">The aspects the game was set up with (so a replay can be set up the same).</param>
+public record SetupView( string[] Boards, AdversaryView? Adversary, int Seed, bool CommandTheBeasts = false, string[]? Aspects = null );
 
 /// <param name="Rules"> The adversary's rules at this level, as text. </param>
-public record AdversaryView( string Name, int Level, string Rules );
+/// <param name="LossCondition">An extra way to lose, if the adversary has one.</param>
+/// <param name="Levels">The rules in play: the escalation (level 0) and each level up to the one played.</param>
+public record AdversaryView( string Name, int Level, string Rules, string? LossCondition = null, AdversaryLevelView[]? Levels = null );
 
 /// <summary> A rectangle in board coordinates. </summary>
 public record BoundsView( double X, double Y, double Width, double Height );

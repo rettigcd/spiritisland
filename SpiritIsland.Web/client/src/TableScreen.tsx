@@ -5,6 +5,9 @@ import type { LobbyView, SetupOptions } from './api/model';
 import { watchChanges } from './api/events';
 import { badgeUrl } from './images';
 import { TablePlay } from './TablePlay';
+import { AdversaryRules, flagUrl } from './adversary';
+import { SpiritPicker } from './SpiritPicker';
+import { recentSpirits } from './recent';
 import { claimSeat } from './api/client';
 import { forgetSeat, hideSeatToken, holdSeat, leaveTableScreen, moveSeat, parseTableHash, playSeatInThisTab, SEAT_CHANGED, seatAt, seatLink, seatsAt, tableLink } from './tables';
 
@@ -143,6 +146,15 @@ export function TableScreen({ tableId }: { tableId: string }) {
   const free = lobby.seats.some(s => !s.claimed);
   const settings = lobby.settings;
   const levels = settings.adversary ? options?.adversaries[settings.adversary] ?? [] : [];
+  const adversaryInfo = settings.adversary ? options?.adversaryInfo[settings.adversary] : undefined;
+  const levelTitle = (l: number) => adversaryInfo?.levels.find(x => x.level === l)?.title;
+  // the adversary's rules at the level chosen: for everybody, since they are about to play it
+  const rules = settings.adversary && adversaryInfo && (
+    <div class="setup-rules" aria-label={`${settings.adversary}'s rules at level ${settings.adversaryLevel ?? 0}`}>
+      <img class="setup-flag" src={flagUrl(settings.adversary)} alt="" />
+      <AdversaryRules lossCondition={adversaryInfo.lossCondition} levels={adversaryInfo.levels} upTo={settings.adversaryLevel ?? 0} />
+    </div>
+  );
   const myChoice = mine === null ? undefined : lobby.seats[mine]?.spirit;
   const myBoardChoice = mine === null ? undefined : lobby.seats[mine]?.board;
   const takenBoards = new Set(lobby.seats.filter((_, i) => i !== mine).map(s => s.board).filter((x): x is string => !!x && x !== RANDOM));
@@ -180,13 +192,14 @@ export function TableScreen({ tableId }: { tableId: string }) {
         {!(isCreator && !lobby.started) && (
           <dl class="settings-shown">
             <dt>Adversary</dt>
-            <dd>{settings.adversary ? `${settings.adversary}, level ${settings.adversaryLevel ?? 0}` : '(none)'}</dd>
+            <dd>{settings.adversary ? `${settings.adversary}, level ${settings.adversaryLevel ?? 0}${levelTitle(settings.adversaryLevel ?? 0) ? ` (${levelTitle(settings.adversaryLevel ?? 0)})` : ''}` : '(none)'}</dd>
             <dt>Command the Beasts</dt>
             <dd>{settings.commandTheBeasts ? 'Yes' : 'No'}</dd>
             <dt>Seed</dt>
             <dd>{settings.seed ?? 'random'}</dd>
           </dl>
         )}
+        {!(isCreator && !lobby.started) && !lobby.started && rules}
         {isCreator && !lobby.started && (
           <>
             <label>Adversary
@@ -198,10 +211,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
             {settings.adversary && (
               <label>Level
                 <select value={settings.adversaryLevel ?? 0} disabled={busy} onChange={e => change({ adversaryLevel: Number(e.currentTarget.value) })}>
-                  {levels.map(l => <option key={l} value={l}>{l}</option>)}
+                  {levels.map(l => <option key={l} value={l}>{l}{levelTitle(l) ? ` - ${levelTitle(l)}` : ''}</option>)}
                 </select>
               </label>
             )}
+            {rules}
             <label>Command the Beasts
               <input type="checkbox" checked={settings.commandTheBeasts ?? false} disabled={busy}
                 onChange={e => change({ commandTheBeasts: e.currentTarget.checked })} />
@@ -238,7 +252,7 @@ export function TableScreen({ tableId }: { tableId: string }) {
             const content = (
               <>
                 {s.claimed && (s.spirit && s.spirit !== RANDOM
-                  ? <img class="seat-spirit" src={badgeUrl(s.spirit)} alt={s.spirit} draggable={false} />
+                  ? <img class="seat-spirit" src={badgeUrl(s.spirit)} alt={s.spirit} title={s.spirit} draggable={false} />
                   : <span class="seat-spirit none" role="img" aria-label={s.spirit ? 'Random spirit' : 'no spirit yet'}>{s.spirit ? '?' : ''}</span>)}
                 <span class="seat-name">
                   {s.claimed ? <b>{s.name}</b> : <span class="muted">(free)</span>}
@@ -288,17 +302,11 @@ export function TableScreen({ tableId }: { tableId: string }) {
       {mine !== null && !lobby.started && held && (
         <section class="panel">
           <h2>Your spirit and board</h2>
-          <label>Spirit
-            <select value={myChoice ?? ''} disabled={busy}
-              onChange={e => void act(() => chooseLobbySpirit(tableId, held.token, e.currentTarget.value || null))}>
-              <option value="">(choose a spirit)</option>
-              <option value={RANDOM}>Random</option>
-              {(options?.spirits ?? []).map(s => {
-                const takenByOther = taken.has(s) && myChoice !== s;
-                return <option key={s} value={s} disabled={takenByOther}>{s}{takenByOther ? ' (taken)' : ''}</option>;
-              })}
-            </select>
-          </label>
+          <div class="field">
+            <span class="field-label">Spirit</span>
+            <SpiritPicker spirits={options?.spirits ?? []} recent={recentSpirits()} value={myChoice ?? ''} taken={taken} random={RANDOM} disabled={busy}
+              onChange={s => void act(() => chooseLobbySpirit(tableId, held.token, s || null))} />
+          </div>
           {myChoice && options?.aspects[myChoice] && (
             <div class="aspects" role="group" aria-label="Aspects">
               {options.aspects[myChoice]!.map(a => {

@@ -99,11 +99,20 @@ public class GameView_Tests( GamesFactory factory ) : IClassFixture<GamesFactory
 		// the card waiting in the Explore slot has not been flipped yet, so it is counted with the deck and not shown
 		view.Invaders.UnrevealedCount.ShouldBe( deck.UnrevealedCards.Count + deck.Explore.Cards.Count );
 		deck.Explore.Cards.ShouldNotBeEmpty( "the engine has drawn the next Explore card, which is what must stay hidden" );
-		view.Invaders.Build.ShouldBe( deck.Build.Cards.Select( c => ((IOption)c).Text ) );
-		view.Invaders.Ravage.ShouldBe( deck.Ravage.Cards.Select( c => ((IOption)c).Text ) );
+		view.Invaders.Slots.Select( s => s.Label ).ShouldBe( ["Ravage", "Build"] );
+		view.Invaders.Slots[1].Cards.Select( c => c.Code ).ShouldBe( deck.Build.Cards.Select( c => c.Code ) );
+		view.Invaders.Slots[0].Cards.Select( c => c.Code ).ShouldBe( deck.Ravage.Cards.Select( c => c.Code ) );
+		// only the stage printed on the next card's back is shown
+		view.Invaders.NextStage.ShouldBe( deck.Explore.Cards[0].InvaderStage );
 		// nothing in the view is a list the length of the deck that could be its order
-		typeof( InvadersView ).GetProperties().Where( p => p.PropertyType == typeof( string[] ) ).Select( p => p.Name )
-			.ShouldBe( ["Build", "Ravage", "Discards"] );
+		typeof( InvadersView ).GetProperties().Where( p => p.PropertyType.IsArray ).Select( p => p.Name )
+			.ShouldBe( ["Slots", "Discards"] );
+	}
+
+	[Fact]
+	public void England_ShowsItsHighImmigrationSlot() {
+		var (_, view) = NewGame( River with { Adversary = "England", AdversaryLevel = 3 } );
+		view.Invaders.Slots.Select( s => s.Label ).ShouldBe( ["High Immigration", "Ravage", "Build"] );
 	}
 
 	[Fact]

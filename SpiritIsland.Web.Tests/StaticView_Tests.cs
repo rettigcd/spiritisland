@@ -122,6 +122,8 @@ public class StaticView_Tests( GamesFactory factory ) : IClassFixture<GamesFacto
 		withAdversary.Setup.Adversary.Name.ShouldBe( "England" );
 		withAdversary.Setup.Adversary.Level.ShouldBe( 2 );
 		withAdversary.Setup.Adversary.Rules.ShouldNotBeNullOrEmpty();
+		// the escalation and each level up to the one played
+		withAdversary.Setup.Adversary.Levels!.Select( l => l.Level ).ShouldBe( [0, 1, 2] );
 	}
 
 	[Theory]

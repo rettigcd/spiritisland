@@ -26,7 +26,7 @@ public static class LogFilter {
 		FearCardRevealed { Card: { ActivatedTerrorLevel: int level } card } => new( $"Fear card: {card.Text} (Terror Level {level})", Clean( card.GetDescription( level ) ), Fear: FearOf( card ) ),
 		FearCardRevealed fear => new( $"Fear card: {fear.Card.Text}", Clean( fear.GetInstructions() ), Fear: FearOf( fear.Card ) ),
 		IslandBlighted blighted => new( $"The island is blighted: {blighted.Card.Name}", Clean( blighted.Card.Immediately.Description ), Blight: BlightOf( blighted.Card ) ),
-		CommandBeasts beasts => new( "Command the Beasts", Clean( $"{beasts.Title}: {beasts.Desciption}" ) ),
+		CommandBeasts beasts => new( "Command the Beasts", Clean( $"{beasts.Title}: {beasts.Desciption}" ), CommandTheBeasts: beasts.Title == CommandBeasts.Stage3 ? 3 : 2 ),
 		_ => null,
 	};
 

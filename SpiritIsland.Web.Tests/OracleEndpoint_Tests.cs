@@ -40,6 +40,28 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 		options!.Spirits.ShouldContain( RiverSurges.Name );
 		options.Boards.ShouldContain( "A" );
 		options.Adversaries.ShouldNotBeEmpty();
+		// each adversary's levels come with their rules, so they can be read before choosing
+		AdversaryInfoView france = options.AdversaryInfo["France"];
+		france.Levels.Select( l => l.Level ).ShouldBe( options.Adversaries["France"] );
+		france.Levels.ShouldAllBe( l => l.Title != "" );
+		france.LossCondition.ShouldNotBeNullOrEmpty();
+	}
+
+	[Fact]
+	public async Task NewGame_WithAspects_KeepsThemForAReplay() {
+		var player = new Player( factory );
+		OracleResponse first = await player.NewAsync( new( "Lightning's Swift Strike", "A", 3, Aspects: ["Wind"] ) );
+
+		StaticView setup = ( await factory.CreateClient().GetFromJsonAsync<StaticView>( $"/api/games/{first.GameId}/static" ) )!;
+		setup.Setup.Aspects.ShouldBe( ["Wind"] );
+	}
+
+	[Theory]
+	[InlineData( "No Such Aspect" )]
+	[InlineData( "Pandemonium", "Sparking" )]
+	public async Task NewGame_WithAnAspectItCannotHave_IsRefused( params string[] aspects ) {
+		var response = await factory.CreateClient().PostAsJsonAsync( "/api/games", new NewGameRequest( "Lightning's Swift Strike", "A", 3, Aspects: aspects ) );
+		response.StatusCode.ShouldBe( System.Net.HttpStatusCode.BadRequest );
 	}
 
 	[Fact]

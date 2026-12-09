@@ -53,6 +53,17 @@ async function setSelect(page, label, value) {
   }, label, value);
   if (!ok) throw new Error(`no select "${label}"`);
 }
+/** Picks a spirit by its badge in the spirit grid, opening the grid first if it is closed. */
+async function pickSpirit(page, name) {
+  await page.waitForSelector('.spirit-picker button.spirit-chosen');
+  if (!await page.$('.spirit-picker .spirit-grid')) await page.click('.spirit-picker button.spirit-chosen');
+  const ok = await page.evaluate(n => {
+    const b = [...document.querySelectorAll('.spirit-picker button.spirit-tile')].find(x => x.title === n && !x.disabled);
+    b?.click();
+    return !!b;
+  }, name);
+  if (!ok) throw new Error(`no spirit "${name}" to pick`);
+}
 /** Waits for a condition in the page, and says which wait it was when it times out. */
 async function waitFor(page, what, fn, timeout = 15000) {
   try { await page.waitForFunction(fn, { timeout }); }
@@ -109,11 +120,9 @@ try {
   // Ann's screen must show Bo without being touched: that is the event stream
   await waitFor(ann, "Ann's screen to show Bo (the event stream)", () => document.body.innerText.includes('Bo'));
 
-  await ann.waitForFunction(() => [...document.querySelectorAll('select')].some(s => s.textContent.includes('Random')));
-  await setSelect(ann, 'Spirit', 'River Surges in Sunlight');
-  await bo.waitForFunction(() => [...document.querySelectorAll('select')].some(s => s.textContent.includes('Random')));
-  await setSelect(bo, 'Spirit', 'Vital Strength of the Earth');
-  await waitFor(ann, "Ann's screen to show Bo's spirit (the event stream)", () => document.body.innerText.includes('Vital Strength of the Earth'));
+  await pickSpirit(ann, 'River Surges in Sunlight');
+  await pickSpirit(bo, 'Vital Strength of the Earth');
+  await waitFor(ann, "Ann's screen to show Bo's spirit (the event stream)", () => !!document.querySelector('img.seat-spirit[alt="Vital Strength of the Earth"]'));
   await shot(ann, 'lobby');
   await setSelect(ann, 'Board', 'A');
   // Bo asks for the board Ann has (as if their page had not caught up): refused, with the free boards to choose from

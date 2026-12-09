@@ -107,12 +107,13 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
     void actions.start({
       spirit: response.view.viewerSpiritId, board: setup.boards[0] ?? 'A', seed: setup.seed,
       adversary: setup.adversary?.name, adversaryLevel: setup.adversary?.level ?? 0, commandTheBeasts: setup.commandTheBeasts,
+      aspects: setup.aspects ?? undefined,
     });
   };
 
   return (
     <div class="game">
-      <StatusBar view={response.view}>
+      <StatusBar view={response.view} adversary={setup?.adversary}>
         <span class="muted" title="The game's number and its seed: starting a game with the same spirit, board, adversary and seed plays it again">
           Game {response.gameId}{setup ? <> / Seed <strong>{setup.seed}</strong></> : null}
         </span>

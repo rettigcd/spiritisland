@@ -1,8 +1,11 @@
+using SpiritIsland.Web.View;
+
 namespace SpiritIsland.Web.Oracle;
 
 /// <summary> What may be chosen when starting a game. </summary>
 /// <param name="Seed">Null picks a random one.</param>
-public record NewGameRequest( string Spirit, string Board, int? Seed = null, string? Adversary = null, int AdversaryLevel = 0, bool CommandTheBeasts = false );
+/// <param name="Aspects">The spirit's aspects to play with (see <see cref="SetupOptions.Aspects"/>); none if null.</param>
+public record NewGameRequest( string Spirit, string Board, int? Seed = null, string? Adversary = null, int AdversaryLevel = 0, bool CommandTheBeasts = false, string[]? Aspects = null );
 
 /// <summary> The expansions available, and the setup choices they expose. </summary>
 public static class GameSetup {
@@ -24,6 +27,16 @@ public static class GameSetup {
 		name => name,
 		name => Builder.GetAdversaryBuilder( name ).Levels.Select( l => l.Level ).ToArray()
 	);
+
+	/// <summary> Each adversary's loss condition and levels, for choosing one. </summary>
+	public static Dictionary<string, AdversaryInfoView> AdversaryInfo => Builder.AdversaryNames.ToDictionary(
+		name => name,
+		name => {
+			IAdversaryBuilder adversary = Builder.GetAdversaryBuilder( name );
+			return new AdversaryInfoView( adversary.LossCondition?.Description, [.. adversary.Levels.Select( LevelOf )] );
+		} );
+
+	public static AdversaryLevelView LevelOf( AdversaryLevel level ) => new( level.Level, level.Difficulty, level.Title, level.Description, level.FearCards );
 
 	/// <summary> The aspects each spirit can take (only spirits that have some). </summary>
 	public static Dictionary<string, string[]> Aspects => Builder.AspectNames
@@ -53,6 +66,19 @@ public static class GameSetup {
 			.ConfigSpirits( req.Spirit )
 			.ConfigBoards( req.Board )
 			.ConfigCommandBeasts( req.CommandTheBeasts );
+
+		string[] aspects = [.. (req.Aspects ?? []).Distinct()];
+		if( aspects.Length > 0 ) {
+			string[] available = Aspects.GetValueOrDefault( req.Spirit ) ?? [];
+			foreach( string aspect in aspects )
+				if( !available.Contains( aspect ) )
+					throw new ArgumentException( $"{req.Spirit} has no aspect '{aspect}'. Options: {string.Join( ", ", available )}" );
+			for( int i = 0; i < aspects.Length; ++i )
+				for( int j = i + 1; j < aspects.Length; ++j )
+					if( Clash( req.Spirit, aspects[i], aspects[j] ) )
+						throw new ArgumentException( $"{aspects[i]} and {aspects[j]} cannot be taken together." );
+			cfg.ConfigAspects( [.. aspects.Select( a => new AspectConfigKey( req.Spirit, a ) )] );
+		}
 
 		if( !string.IsNullOrEmpty( req.Adversary ) ) {
 			if( !Adversaries.TryGetValue( req.Adversary, out int[]? levels ) )

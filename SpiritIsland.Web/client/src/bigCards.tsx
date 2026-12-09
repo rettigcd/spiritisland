@@ -56,3 +56,41 @@ export function BlightCard({ card }: { card: BlightCardView }) {
     </div>
   );
 }
+
+/** The side a blight card is set up on (BlightCardBuilder.BuildHealthy): what is on its back stays hidden until it flips. */
+export function HealthyBlightCard() {
+  return (
+    <div class="blight-card healthy" role="img" aria-label="Blight card: Healthy Island">
+      <div class="blight-card-title">Healthy Island</div>
+      <div class="blight-card-body">
+        <div class="blight-card-rules">
+          <strong><CardText text="2 Blight per player" /></strong>
+          <span><CardText text="Any Blight removed from the board returns here." /></span>
+          <span><CardText text="If there is ever NO Blight here, flip this card." /></span>
+        </div>
+      </div>
+      <div class="blight-card-edge" />
+    </div>
+  );
+}
+
+/**
+ * A Command the Beasts card (CmdBeastBuilder), on its 320x200 layout in units of --u: what it lets the spirits do with the beasts, once, in the
+ * Fast phase after it comes into play.
+ */
+export function CommandBeastsCard({ stage }: { stage: number }) {
+  return (
+    <div class="beasts-card" role="img" aria-label={`Command the Beasts, stage ${stage === 3 ? 'III' : 'II'}`}>
+      <div class="beasts-card-inner" />
+      <img class="beasts-card-beast big" src="/img/icons/icon_beast.png" alt="" />
+      <div class="beasts-card-title">Command Beasts</div>
+      <div class="beasts-card-stage">Stage {stage === 3 ? 'III' : 'II'}</div>
+      <div class="beasts-card-use">Use during Fast phase to choose for each <img class="beasts-card-beast" src="/img/icons/icon_beast.png" alt="beast" />:</div>
+      <ul class="beasts-card-choices">
+        <li><CardText text="1 Damage." /></li>
+        <li><CardText text="1 Fear if Invaders are present." /></li>
+        <li><CardText text="Push that." /></li>
+      </ul>
+    </div>
+  );
+}
