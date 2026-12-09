@@ -136,6 +136,8 @@ Watch for: option targets and other union-like records. Model them as one record
 
 ## Still open
 
+What the WinForms and MAUI apps have that the web client lacks is listed, by usefulness and difficulty, in `WebClient-Gaps.md`.
+
 **Engine and oracle**
 - **The engine fixes are on `web`, not `main`.** They reach `main` when `web` is merged.
 - **Every-spirit coverage is shallow.** `EverySpirit_Tests` plays each spirit for 100 random picks and fails on any engine error (its `KnownFailures` list is empty; add a spirit there only while a known engine bug stops it). It only finds failures reachable early. Late-game saves (many tokens, blight cascades) and games played to the end are untested, as is the oracle's cost late in a game (`OracleCost_Tests` measured about 7 ms a request in rounds 1-4).
