@@ -36,6 +36,7 @@ public static class GameRunner {
 			}
 		} catch( Exception ex ) {
 			error ??= Describe( ex );
+			trace?.Invoke( "    EXCEPTION (outside the engine, e.g. in the policy): " + ex );
 		}
 		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
