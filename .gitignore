@@ -18,3 +18,6 @@ SpiritIsland.Web/client/src/presenceImages.json
 
 # Whole power cards drawn by SpiritIsland.ArtGen ("cards" command), for viewing only.
 /artwork-preview/
+
+# Self-play runner output (one CSV row per game), when run from the repo.
+selfplay-*.csv
