@@ -228,3 +228,8 @@ Step 4: `mc:20:rules` (twice the rollouts) on the 96 benchmark games, compared w
 
 Decision: budget still pays but slowly, so better rollouts stay the main lever (`mc:10:rules2` is running), with UCT still not needed yet. The "choices that mattered" figure rises with budget (less noise), so step 3 must compare spirits at one fixed policy and budget.
 One engine error appeared: River #24, "SI01: Disposing Spirit_Power but .Current is Invader". It ran on the build from before today's fixes; a replay on the current build is running.
+
+## 2026-12-10 18:06
+
+Fixed the engine error `mc:20:rules` hit (River #24, "SI01: Disposing Spirit_Power but .Current is Invader"). Manifest Incarnation makes the invaders Ravage. When a stopper skipped that Ravage, `RavageBehavior.Exec` returned without disposing its Invader scope, so the power's scope failed to dispose. The scope is now disposed however the Ravage ends. Habsburg's Migratory Herders never disposed its scope at all; it now does.
+The replay finishes as a normal defeat. All 1905 engine tests pass, including the new `RavageScope_Tests`, which fails without the fix.
