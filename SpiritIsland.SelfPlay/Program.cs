@@ -38,7 +38,7 @@ int threads = int.Parse( opts.GetValueOrDefault( "threads", Environment.Processo
 
 if( opts.ContainsKey( "openings" ) ) { // step 5: beam search over round-1 openings, rollouts by --policy
 	int Opt( string key, int dflt ) => int.Parse( opts.GetValueOrDefault( key, dflt.ToString( CultureInfo.InvariantCulture ) ), CultureInfo.InvariantCulture );
-	var search = new OpeningSearch( Opt( "rollouts", 8 ), Opt( "beam", 4 ), Opt( "final", 64 ), policy );
+	var search = new OpeningSearch( Opt( "rollouts", 8 ), Opt( "beam", 4 ), Opt( "final", 64 ), policy, Opt( "opening-rounds", 1 ) );
 	return OpeningsRun.Run( setups, seeds, search, threads, opts.GetValueOrDefault( "out", $"openings-{DateTime.Now:yyyyMMdd-HHmmss}.csv" ) );
 }
 var timeout = TimeSpan.FromSeconds( double.Parse( opts.GetValueOrDefault( "timeout", "300" ), CultureInfo.InvariantCulture ) );
@@ -97,6 +97,7 @@ static class Args {
 		    --rollouts <n>               per option, while searching              [8]
 		    --beam <n>                   lines kept at each opening decision      [4]
 		    --final <n>                  fresh rollouts scoring each finalist     [64]
+		    --opening-rounds <n>         rounds the opening covers                [1]
 		""";
 
 	public static Dictionary<string, string> Parse( string[] args ) {

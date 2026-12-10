@@ -15,22 +15,30 @@ namespace SpiritIsland.SelfPlay;
 /// best of many noisy scores favours the lucky ones, and fresh samples remove that bias.
 /// </para>
 /// </summary>
-public sealed partial class OpeningSearch( int rollouts, int beam, int finalRollouts, string rolloutPolicy ) {
+public sealed partial class OpeningSearch( int rollouts, int beam, int finalRollouts, string rolloutPolicy, int rounds = 1 ) {
 
 	public int Rollouts { get; } = rollouts;
 	public int Beam { get; } = beam;
 	public int FinalRollouts { get; } = finalRollouts;
 	public string RolloutPolicy { get; } = rolloutPolicy;
+	/// <summary> How many rounds the opening covers. </summary>
+	public int Rounds { get; } = rounds;
 
-	/// <summary> The choices that make an opening: round 1's growth, presence placement and card plays. </summary>
-	public static bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber == 1 && (
+	/// <summary> The choices that make an opening: growth, presence placement and card plays in the first <see cref="Rounds"/> rounds. </summary>
+	public bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber <= Rounds && (
 		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" ) );
 
-	/// <summary> An opening pick with the land taken out ("2 energy => A4" is "2 energy"): lands differ from game to game. </summary>
-	public static string Abstract( string pick ) => LandPart().Replace( pick, "" );
+	/// <summary>
+	/// An opening pick with the land taken out ("2 energy => A4" is "2 energy"; lands differ from game to game) and without the
+	/// " [2]" that tells apart options with the same text.
+	/// </summary>
+	public static string Abstract( string pick ) => Duplicate().Replace( LandPart().Replace( pick, "" ), "" );
 
 	[GeneratedRegex( @" => \S+$" )]
 	private static partial Regex LandPart();
+
+	[GeneratedRegex( @" \[\d+\]$" )]
+	private static partial Regex Duplicate();
 
 	sealed record Line( string Save, string[] Picks, double Mean );
 
@@ -84,11 +92,11 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	/// Plays the non-opening decisions with <paramref name="filler"/> until the next opening decision (or, with
 	/// <paramref name="playOpenings"/>, plays those too, recording them, until round 1 is over).
 	/// </summary>
-	static void AdvanceToOpening( AgentGame game, IPolicy filler, List<string> openingPicks, bool playOpenings = false ) {
+	void AdvanceToOpening( AgentGame game, IPolicy filler, List<string> openingPicks, bool playOpenings = false ) {
 		for( int k = 0; k < GameRunner.MaxDecisions && game.GetDecision() is { } d; ++k ) {
 			bool opening = IsOpening( game.GameState, d );
 			if( opening && !playOpenings ) return;
-			if( !opening && game.GameState.RoundNumber > 1 ) return;
+			if( !opening && game.GameState.RoundNumber > Rounds ) return;
 			string pick = filler.Choose( game, d );
 			if( opening ) openingPicks.Add( pick );
 			game.Select( d.Version, pick );
@@ -117,7 +125,7 @@ public static class OpeningsRun {
 		var sw = System.Diagnostics.Stopwatch.StartNew();
 		using var csv = new StreamWriter( outPath );
 		csv.WriteLine( Header );
-		Console.WriteLine( $"{total} openings searches, rollouts {search.Rollouts}/option, beam {search.Beam}, final {search.FinalRollouts}, policy '{search.RolloutPolicy}', {threads} at a time -> {Path.GetFullPath( outPath )}" );
+		Console.WriteLine( $"{total} openings searches ({search.Rounds} round(s)), rollouts {search.Rollouts}/option, beam {search.Beam}, final {search.FinalRollouts}, policy '{search.RolloutPolicy}', {threads} at a time -> {Path.GetFullPath( outPath )}" );
 		var workers = Enumerable.Range( 0, threads ).Select( _ => new Thread( () => {
 			while( jobs.TryDequeue( out var job ) ) {
 				IReadOnlyList<OpeningResult> lines;
@@ -138,6 +146,7 @@ public static class OpeningsRun {
 		workers.ForEach( w => w.Start() );
 		workers.ForEach( w => w.Join() );
 
+		static string Abstract( string pick ) => OpeningSearch.Abstract( pick );
 		foreach( var spirit in found.GroupBy( f => f.Setup.Label ).OrderBy( g => g.Key ) ) {
 			Console.WriteLine( spirit.Key );
 			var gains = new List<double>();
@@ -147,11 +156,15 @@ public static class OpeningsRun {
 				double gain = best.Cards - own.Cards, se = Math.Sqrt( best.Se * best.Se + own.Se * own.Se ) / 10_000;
 				gains.Add( gain );
 				if( gain > 2 * se ) ++clear;
-				Console.WriteLine( $"  #{seed,-3} best {best.Cards,5:0.00}+-{best.Se / 10_000:0.00} (wins {best.Wins}/{best.Rollouts})  own {own.Cards,5:0.00}+-{own.Se / 10_000:0.00}  {(best.IsOwn ? "(own is best)" : string.Join( " | ", best.Picks.Select( OpeningSearch.Abstract ) ))}" );
+				Console.WriteLine( $"  #{seed,-3} best {best.Cards,5:0.00}+-{best.Se / 10_000:0.00} (wins {best.Wins}/{best.Rollouts})  own {own.Cards,5:0.00}+-{own.Se / 10_000:0.00}  {(best.IsOwn ? "(own is best)" : string.Join( " | ", best.Picks.Select( Abstract ) ))}" );
 			}
 			Console.WriteLine( $"  best opening beats the policy's own by {gains.Average():0.00} invader cards on average; clearly (2 SE) in {clear} of {gains.Count} games" );
-			var growth = spirit.Select( f => f.Lines[0].Picks.FirstOrDefault() ).Where( p => p is not null ).GroupBy( p => p! ).OrderByDescending( g => g.Count() );
-			Console.WriteLine( "  best lines' growth: " + string.Join( "; ", growth.Select( g => $"{g.Count()}x {g.Key}" ) ) );
+			// What the best lines chose, pick by pick (lands taken out): growth, then each presence's track, then cards.
+			var bestLines = spirit.Select( f => f.Lines[0].Picks.Select( Abstract ).ToArray() ).ToArray();
+			for( int i = 0; i < bestLines.Max( b => b.Length ); ++i ) {
+				var choices = bestLines.Where( b => i < b.Length ).GroupBy( b => b[i] ).OrderByDescending( g => g.Count() );
+				Console.WriteLine( $"  pick {i + 1,2}: " + string.Join( "; ", choices.Select( g => $"{g.Count()}x {g.Key}" ) ) );
+			}
 		}
 		Console.WriteLine( $"{found.Count} of {total} searches in {sw.Elapsed:hh\\:mm\\:ss}" );
 		return 0;
