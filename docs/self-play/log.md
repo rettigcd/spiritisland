@@ -35,3 +35,24 @@ weighting of our own. Its defeat formula already measures how long it took to lo
 Blight as tie-breakers, and being the designers' rule it needs no defending. Our additions: fear earned as a further tie-breaker
 (the official score ignores it), and inside the search a win always outranks a loss, which the official score does not
 guarantee at low difficulty. The runner reports the official score unaltered.
+
+## 2026-12-10 16:28
+
+Step 1 done: the self-play runner, `SpiritIsland.SelfPlay`, and the official score in the engine (`GameScore`).
+
+Decisions made while building it:
+
+- **A new console project, not a mode of the MCP server.** The MCP server's stdout carries its protocol and it is often left
+  running (locking its `bin`); a separate exe keeps volume runs out of its way. It references `SpiritIsland.Mcp` for `AgentGame`
+  rather than moving the harness, which would have churned the MCP server for no gain.
+- **`IPolicy` lives in the runner project for now.** It moves next to `AgentGame` only when a second host (a live seat) needs it.
+- **The agent seed equals the game seed,** so one number in a CSV row reproduces a game (`--replay --seed n`).
+- **Score in the engine** (`SpiritIsland/Core/GameScore.cs`), as the plan asked. "Per X" is integer division (rounded down).
+  Difficulty is the top active adversary level's; no adversary is 0.
+- **Fear progress is recorded as fear cards earned plus fear left in the pool,** rather than one blended number.
+- **Hangs and crashes become rows, not a stopped run:** a per-game timeout (`Timeout` row, task abandoned), a 20,000-decision cap,
+  and engine exceptions read from the game log into an `error` column.
+
+First numbers (River Surges in Sunlight, board A, no adversary, random, seeds 1-200): 0 wins, mean score 2.1 (sd 2.1), mean
+3.5 rounds, almost no fear; 45% of games end with River destroyed, the rest Blighted Island. 56 ms per game, 200 games in about
+a second on 16 threads; 25 decisions per game, 6.5 options each.

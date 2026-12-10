@@ -42,7 +42,23 @@ repo today.
 - **`GameOverLogEntry`** (`SpiritIsland/Core/GameOverLogEntry.cs`) - `Result` (win/loss) and `Cause` (which condition fired).
 - **Replays are deterministic**, and tested: `SameSeedAndChoices_ReproduceSameGame` in `SpiritIsland.Tests/Mcp/AgentGame_Tests.cs`.
   A crash in a volume run therefore reduces to a (game seed, agent seed) pair that reproduces in the debugger.
-- **Nothing runs games in volume today.** `RandomAgent` is exercised on about two seeds in `AgentGame_Tests`, as a smoke test.
+- **`GameScore`** (`SpiritIsland/Core/GameScore.cs`) - the official optional score and its parts, computed from a `GameState`.
+  In the engine, not the runner, so the web and desktop game-over screens can show it too (not wired up there yet).
+- **The self-play runner, `SpiritIsland.SelfPlay`** (console app, references `SpiritIsland.Mcp` for `AgentGame`). Usage:
+  `dotnet run --project SpiritIsland.SelfPlay -c Release -- --help`. A matrix of `--spirits` x `--boards` x `--adversaries`
+  (e.g. `none;England:0-2`) x `--seeds 1-500`, one CSV row per game, a five-line summary per setup on the console. `--replay`
+  plays one seed with every decision printed. `--list` names the spirits, boards and adversaries. Tests:
+  `SpiritIsland.Tests/SelfPlay/SelfPlay_Tests.cs`.
+  - **Policy seam:** `IPolicy.Choose(game, decision)` returns one option string; `Policies.Create(name, agentSeed)` makes one per
+    game. Only `random` exists so far (same choices as `RandomAgent` for the same seed).
+  - **The agent seed is the game seed** (`GameRunner.AgentSeedFor`), so a CSV row's `gameSeed` alone reproduces the game.
+  - **Parallelism:** one `Task.Run` per game (ActionScope is AsyncLocal), at most `--threads` at once. A game past `--timeout`
+    (default 300 s) is recorded as `Timeout` and abandoned, since its task cannot be stopped; more than 20,000 decisions is an
+    `Error`. Engine exceptions are caught from the game log (`ExceptionEntry`) into the `error` column.
+  - **Columns:** seeds, policy, setup, difficulty, result (`Victory`/`Defeat`/`Error`/`Timeout`), cause, official score and its
+    parts, fear cards earned, fear in the pool, terror level, rounds, decisions asked, options offered (summed, so options per
+    decision is the mean branching factor), ms, error.
+  - **Building while the MCP server runs:** it locks `SpiritIsland.Mcp/bin`, so build with `-o <elsewhere>`.
 
 ## Design (author's decisions)
 
@@ -94,14 +110,9 @@ repo today.
 
 ## Next steps
 
-1. **Self-play runner, solo.** Loop over a matrix of spirit, board, adversary and level by seed range; run a policy; write one row
-   per game (seeds, setup, difficulty, win/loss, `Cause`, official score, its parts - invader cards drawn and remaining, living
-   Dahan, Blight on the island - fear earned, terror level, rounds, decisions asked, elapsed, exception); print a five-line summary
-   per setup: mean official score with its spread, mean rounds and fear earned, the `Cause` breakdown, and win rate with a Wilson
-   interval (expected 0% for random). The score calculation goes in the engine or a shared helper, not the runner, so the web and
-   desktop game-over screens can show it too. `RandomAgent` as the only policy, to get the baseline. Parallel across cores - games
-   are independent.
-2. **Baseline measurement.** From step 1's output: cost of one game, decisions per game, decisions per round, and how the official
+Steps keep their numbers as they finish, so the log's references to them stay valid (step 1, the runner, is done).
+
+2. **Baseline measurement.** From the runner's output: cost of one game, decisions per game, decisions per round, and how the official
    score and fear spread per setup. These numbers decide whether search is affordable and whether the score varies enough to rank
    options - if most random games score the same, the tie-breakers carry more weight than planned. Then the rule-based baseline,
    measured the same way on the same seeds.
@@ -117,7 +128,7 @@ repo today.
    the step 3 simplicity numbers.
 7. **Deferred, goal 1:** multi-spirit `AgentGame`, then a bot in a live seat.
 
-Steps 1 to 3 stand alone and are worth having whatever happens to the search.
+Steps 2 and 3 stand alone and are worth having whatever happens to the search.
 
 ## Open questions
 

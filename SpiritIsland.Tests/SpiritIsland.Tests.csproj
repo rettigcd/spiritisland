@@ -35,6 +35,7 @@
     <ProjectReference Include="..\SpiritIsland.Maui\SpiritIsland.Maui.csproj" />
     <ProjectReference Include="..\SpiritIsland.Mcp\SpiritIsland.Mcp.csproj" />
     <ProjectReference Include="..\SpiritIsland.NatureIncarnate\SpiritIsland.NatureIncarnate.csproj" />
+    <ProjectReference Include="..\SpiritIsland.SelfPlay\SpiritIsland.SelfPlay.csproj" />
     <ProjectReference Include="..\SpiritIsland\SpiritIsland.csproj" />
     <ProjectReference Include="..\SpiritIsland.Utilities\SpiritIsland.Utilities.csproj" />
   </ItemGroup>

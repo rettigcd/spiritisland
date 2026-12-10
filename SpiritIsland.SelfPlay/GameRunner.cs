@@ -1,0 +1,102 @@
+using System.Diagnostics;
+using SpiritIsland.Agent;
+using SpiritIsland.Log;
+
+namespace SpiritIsland.SelfPlay;
+
+/// <summary> Plays games headlessly with a policy and records one <see cref="GameRecord"/> each. </summary>
+public static class GameRunner {
+
+	public const int MaxDecisions = 20_000;
+
+	/// <summary>
+	/// Plays one game to the end on the calling thread. ActionScope is ambient (AsyncLocal), so call this from its own
+	/// task - <see cref="RunAll"/> does - never from two games interleaved on one context.
+	/// </summary>
+	/// <param name="trace">If given, receives each decision and the choice made (for replaying one seed verbosely).</param>
+	public static GameRecord PlayOne( Setup setup, string policyName, int gameSeed, int agentSeed, Action<string>? trace = null ) {
+		var sw = Stopwatch.StartNew();
+		int decisions = 0, options = 0;
+		string? error = null;
+		AgentGame? game = null;
+		try {
+			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
+			game.GameState.NewLogEntry += e => {
+				if( e is ExceptionEntry ex ) error ??= ex.Ex.GetType().Name + ": " + ex.Ex.Message + " @ " + FirstFrame( ex.Ex );
+				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
+			};
+			IPolicy policy = Policies.Create( policyName, agentSeed );
+			while( game.GetDecision() is { } d ) {
+				if( ++decisions > MaxDecisions ) { error = $"Not finished after {MaxDecisions} decisions."; break; }
+				options += d.Options.Length;
+				string choice = policy.Choose( game, d );
+				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
+				game.Select( d.Version, choice );
+			}
+		} catch( Exception ex ) {
+			error ??= ex.GetType().Name + ": " + ex.Message + " @ " + FirstFrame( ex );
+		}
+		return Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
+	}
+
+	static GameRecord Record( Setup setup, string policy, int gameSeed, int agentSeed, AgentGame? game, int decisions, int options, long ms, string? error ) {
+		GameState? gs = game?.GameState;
+		if( gs is null )
+			return new GameRecord( setup, policy, gameSeed, agentSeed, "Error", "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, decisions, options, ms, error );
+
+		ActionScope.Initialize( gs.RootScope ); // state is read through the ambient scope
+		GameOverLogEntry? over = gs.Result;
+		string result = over is null || over.Result == GameOverResult.None ? "Error" : over.Result.ToString();
+		if( over is null && error is null ) error = "Engine stopped without a result.";
+		GameScore score = GameScore.Of( gs );
+		Fear fear = gs.Fear;
+		return new GameRecord( setup, policy, gameSeed, agentSeed, result, over?.Cause ?? "",
+			score.Difficulty, score.Total, score.InvaderCardsInDeck, score.InvaderCardsOut, score.Dahan, score.Blight,
+			fear.ResolvedCardCount + fear.ActivatedCards.Count, fear.EarnedFear, fear.TerrorLevel,
+			gs.RoundNumber, decisions, options, ms, error );
+	}
+
+	static string FirstFrame( Exception ex ) {
+		string? line = ex.StackTrace?.Split( '\n' ).Select( l => l.Trim() ).FirstOrDefault( l => l.Length > 0 );
+		return line ?? "(no stack)";
+	}
+
+	/// <summary>
+	/// Plays every (setup, seed) pair, several at once, and hands each record to <paramref name="onRecord"/> as it
+	/// finishes (from one thread at a time). A game that runs past <paramref name="timeout"/> is recorded as a Timeout
+	/// and abandoned: its task cannot be stopped, but it holds no lock and nothing else waits on it.
+	/// </summary>
+	public static async Task RunAll( IReadOnlyList<Setup> setups, IReadOnlyList<int> seeds, string policy, int threads,
+		TimeSpan timeout, Action<GameRecord> onRecord, CancellationToken cancel = default ) {
+
+		var gate = new SemaphoreSlim( threads );
+		var sink = new object();
+		var running = new List<Task>();
+		foreach( Setup setup in setups )
+			foreach( int seed in seeds ) {
+				await gate.WaitAsync( cancel );
+				if( cancel.IsCancellationRequested ) break;
+				running.Add( Task.Run( async () => {
+					try {
+						Task<GameRecord> play = Task.Run( () => PlayOne( setup, policy, seed, AgentSeedFor( seed ) ) );
+						GameRecord rec;
+						try {
+							rec = await play.WaitAsync( timeout, cancel );
+						} catch( TimeoutException ) {
+							rec = new GameRecord( setup, policy, seed, AgentSeedFor( seed ), "Timeout", "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+								(long)timeout.TotalMilliseconds, $"Still running after {timeout.TotalSeconds:0}s" );
+						}
+						lock( sink ) onRecord( rec );
+					} catch( OperationCanceledException ) {
+					} finally {
+						gate.Release();
+					}
+				}, CancellationToken.None ) );
+				running.RemoveAll( t => t.IsCompleted );
+			}
+		await Task.WhenAll( running );
+	}
+
+	/// <summary> The agent's seed is derived from the game seed, so a (game seed) alone reproduces a game. </summary>
+	public static int AgentSeedFor( int gameSeed ) => gameSeed;
+}
