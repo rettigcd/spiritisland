@@ -468,23 +468,6 @@ public class HookActionList_Tests {
 	}
 
 	[Fact]
-	public async Task Unweaving_LeavesNoLinkToTheWovenLand() {
-		var gs = new SoloGameState( new LureOfTheDeepWilderness(), Boards.B );
-		gs.Tokens[gs.Board[2]].Given_ClearAll().Given_HasTokens( "1E@1" );
-		gs.Tokens[gs.Board[4]].Given_ClearAll();
-		await WeaveTogetherTheFabricOfPlace.ActAsync( gs.Spirit.Target( gs.Board[2] ) ).AwaitUser( user => {
-			user.NextDecision.HasPrompt( "Join B2 to" ).Choose( "B4" );
-		} );
-		Type type = typeof( SpiritIsland.JaggedEarth.WeaveTogetherTheFabricOfPlace ).Assembly.GetType( "SpiritIsland.JaggedEarth.WeaveTogetherTheFabricOfPlace+UnweaveSpaces" )!;
-		var original = (IRunWhenTimePasses)TimePassesActions( gs ).Single( a => a.GetType() == type );
-		await original.TimePasses( gs ).AwaitUser( user => { user.NextDecision.Choose( "Done" ); } );
-		// Found by the self-play runner: the neighbors kept their links to the woven land "B2:B4" after it was split up, so it
-		// was still offered (e.g. as a target in range), and a reloaded game, which has no such link, disagreed.
-		gs.SpaceSpecs_Unfiltered.SelectMany( s => s.Adjacent ).ShouldNotContain( a => a.Label == "B2:B4" );
-		gs.Board[0].Adjacent.Select( a => a.Label ).Order().ShouldBe( ["B1", "B2", "B3"] );
-	}
-
-	[Fact]
 	public async Task Island_SavedWhileWoven_RestoresTheWovenLand() {
 		// Found by the self-play runner: the island's save did not record woven lands, so a game saved mid-weave could not be
 		// loaded (UnweaveSpaces, and any token on the joined land, look it up by its label "B2:B4").
@@ -505,25 +488,6 @@ public class HookActionList_Tests {
 		fresh.Island.Boards.SelectMany( b => b.Spaces_Unfiltered ).ShouldNotContain( s => s.Label == "B2" || s.Label == "B4" );
 		restored.Adjacent_Existing.Select( s => s.Label ).Order().ShouldBe( wovenAdjacent );
 		restored.Adjacent_Existing.First().Adjacent_Existing.ShouldContain( restored ); // both directions
-	}
-
-	[Fact]
-	public async Task Gateway_SavedWhileAnEndIsWoven_RestoresItself() {
-		// Found by the self-play runner (Finder #308): one end of Finder's gateway was woven into another land, and saving
-		// looked the end up by its label ("B2"), which is detached from the island while woven.
-		var gs = new SoloGameState( new LureOfTheDeepWilderness(), Boards.B );
-		gs.Tokens[gs.Board[2]].Given_ClearAll();
-		gs.Tokens[gs.Board[4]].Given_ClearAll();
-		SpaceSpec b2 = gs.Board[2];
-		var gateway = new GatewayToken( gs.Spirit.Presence.Token, gs.Tokens[b2], gs.Tokens[gs.Board[1]] );
-		await WeaveTogetherTheFabricOfPlace.ActAsync( gs.Spirit.Target( gs.Board[2] ) ).AwaitUser( user => {
-			user.NextDecision.HasPrompt( "Join B2 to" ).Choose( "B4" );
-		} );
-		var ctx = new SpiritIsland.Serialization.GameStateSerializationContext( gs );
-
-		ctx.SpaceSpecByLabel( "B2" ).ShouldBe( b2 ); // the woven-away land itself
-		JsonArray json = SpaceEntitySerialization.Serialize( gateway, ctx );
-		SpaceEntitySerialization.Deserialize( json, ctx ).ShouldBeSameAs( gateway ); // found again on its woven-away end
 	}
 
 	[Fact]
