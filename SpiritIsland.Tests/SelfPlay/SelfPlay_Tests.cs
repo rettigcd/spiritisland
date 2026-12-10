@@ -151,5 +151,14 @@ public class SelfPlay_Tests {
 		}
 	}
 
+	[Fact]
+	public void PolicyNames_MakeTheRightSearch() {
+		Policies.Create( "mc:4", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().Halving.ShouldBeFalse();
+		var sh = Policies.Create( "sh:4:rules", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>();
+		sh.Halving.ShouldBeTrue();
+		sh.RolloutPolicy.ShouldBe( "rules" );
+		Should.Throw<ArgumentException>( () => Policies.Create( "mc:4:mc", 1 ) );
+	}
+
 	#endregion
 }

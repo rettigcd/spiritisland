@@ -118,3 +118,42 @@ noise alone rarely counts) and `meanSpread` (best minus worst, in rounds survive
 
 Also: `mc:<n>:rules` plays rollouts with the rules policy instead of random (a stronger rollout policy should rank options
 better, at the cost of slower rollouts).
+
+## 2026-12-10 16:52
+
+Step 4, first measurement (`search-flat-mc.md`): `mc:10` on River, Lightning and Vital Strength, seeds 1-32, against `random`
+and `rules` on the same 96 games. It beats random in **all 96** and `rules` in 87 (worse in 9); survives 5.9 rounds against 4.1
+(random) and 4.6 (rules); earns about 8 times random's fear. **No wins.** About 100 s a game (33 ms a rollout), 12 minutes for
+the 96 on 16 cores. The official score rises with it too (1.0 random, 2.7 mc:10), so it only falls with survival among weak
+policies' early losses. Next: rules rollouts, more rollouts, and a shortlist to spend rollouts where they decide something.
+
+Seven more engine bugs fixed, each found by the runner, each with its reproducing seeds replayed to a normal end:
+- **A Circuitous and Wending Journey** (Finder, 24 games): a land with no presence gave the push quota an empty group.
+- **AsyncEvent** (Finder, 3 games): an end-of-action handler that added another threw "Collection was modified". Handlers added
+  meanwhile now run too; ones removed before their turn don't. Tests: `SpiritIsland.Tests/Core/AsyncEvent_Tests.cs`.
+- **A Pall Upon the Land** (Ocean's Hungry Grasp, 8 games): Ocean's presence in the ocean made her "on the board" with nothing
+  to pick. Decision: only presence in the board's lands in play can be destroyed by it.
+- **Dry Wood Explodes in Smoldering Splinters** (Grinning Trickster, 5 games): resolved by Let's See What Happens during Fast, it
+  tried to wait for Slow but was never in play. Decision: the "pay 1 to make it Fast" question is only asked when it was played.
+- **Replacing a damaged piece** (`Space.ReplaceHumanAsync`; Dissolve the Bonds of Kinship and others, 4 games): the new piece
+  keeps the damage (Rules Reference) and may arrive dead; it is now placed and immediately destroyed, with its fear. Tests:
+  `SpiritIsland.Tests/Core/ReplaceKeepsDamage_Tests.cs`.
+- **To Dream a Thousand Deaths** (Bringer, 3 games): a Dahan its power "destroyed" was hidden for the action and brought back
+  still dead; it now comes back undamaged, and each hidden piece keeps its own copy (the loop variable was shared).
+- **Call on Midnight's Dream** (Bringer, 6 games): offered to play the new Major after it had been the card forgotten to gain it.
+
+`engine-bugs.md` now lists the 9 still open (16 games of 14,800).
+
+## 2026-12-10 16:54
+
+Two more engine bugs fixed (reproducing seeds replayed to a normal end):
+- **Cmd.DestroyPresence** (Breath of Darkness, Towering Roots; 3 games): with no presence left the choice came back null.
+  Nothing is destroyed then.
+- **PlacePresence** (Sun Bright Whirlwind, 1 game): when nothing was actually placed it still raised `Placed` with a null, which
+  A Stiff Wind at Their Backs read. The event is now raised only for a real placement.
+
+Looked at and left open: Hearth Vigil's "countToReplace -1" is a Dahan count that had already gone negative on the land - the
+crash is where it is noticed, not where it happens; it needs its own hunt.
+
+Also added `sh:<n>[:rules]`: the same rollout budget as `mc:<n>`, spent by successive halving (each round splits its share over
+the options still in, then drops the worse half). The step 3 "mattered" test now uses each option's own rollout count.

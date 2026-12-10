@@ -14,14 +14,14 @@ public interface IPolicy {
 /// <summary> Makes a policy for one game. Policies are named on the command line. </summary>
 public static class Policies {
 
-	public static readonly string[] Names = ["random", "rules", "mc:<rollouts per option>[:rules] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)"];
+	public static readonly string[] Names = ["random", "rules", "mc:<rollouts per option>[:rules] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)", "sh:<n>[:rules] (the same budget spent by successive halving)"];
 
 	public static IPolicy Create( string name, int agentSeed ) {
 		if( name == "random" ) return new RandomPolicy( agentSeed );
 		if( name == "rules" ) return new RulesPolicy( agentSeed );
-		string[] mc = name.Split( ':' ); // mc:<rollouts per option>[:<rollout policy>]
-		if( mc[0] == "mc" && mc.Length is 2 or 3 && int.TryParse( mc[1], out int n ) && n > 0 )
-			return new FlatMonteCarloPolicy( agentSeed, n, mc.Length == 3 ? mc[2] : "random" );
+		string[] mc = name.Split( ':' ); // mc|sh:<rollouts per option>[:<rollout policy>]
+		if( mc[0] is "mc" or "sh" && mc.Length is 2 or 3 && int.TryParse( mc[1], out int n ) && n > 0 )
+			return new FlatMonteCarloPolicy( agentSeed, n, mc.Length == 3 ? mc[2] : "random" ) { Halving = mc[0] == "sh" };
 		throw new ArgumentException( $"Unknown policy '{name}'. Options: {string.Join( ", ", Names )}" );
 	}
 }

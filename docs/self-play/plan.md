@@ -50,7 +50,14 @@ repo today.
   plays one seed with every decision printed. `--list` names the spirits, boards and adversaries. Tests:
   `SpiritIsland.Tests/SelfPlay/SelfPlay_Tests.cs`.
   - **Policy seam:** `IPolicy.Choose(game, decision)` returns one option string; `Policies.Create(name, agentSeed)` makes one per
-    game. Only `random` exists so far (same choices as `RandomAgent` for the same seed).
+    game. Three exist (`SpiritIsland.SelfPlay/Policies.cs`):
+    - `random` - same choices as `RandomAgent` for the same seed.
+    - `rules` (`RulesPolicy.cs`) - never "Done" while something else is offered; growth reclaims at 1 card, else places
+      presence; a power's land is the one with the most invaders; damage goes to the invader closest to dying; else random.
+    - `mc:<n>[:rules]` (`Search.cs`) - flat Monte Carlo: n rollouts per option, each restoring the game from `AgentGame.Save()`
+      in its own task, reshuffling the unseen cards (`Determinize.Reshuffle`: invader cards within stage, both power decks,
+      unearned fear cards - the decks' `ShuffleUnrevealed`/`ShuffleUnseen`/`ShuffleUnearned`, for search only), then playing
+      to the end randomly (or by `rules`). Picks the best mean `Payoff.Of`. Records the step 3 columns.
   - **The agent seed is the game seed** (`GameRunner.AgentSeedFor`), so a CSV row's `gameSeed` alone reproduces the game.
   - **Worker processes:** games run in `--threads` child processes (the runner started with `--worker`), one game at a time each,
     jobs and results as JSON lines over stdin/stdout. An engine bug that kills the process (a stack overflow cannot be caught in
@@ -106,9 +113,8 @@ repo today.
   above one that holds out.
 - Only as a last resort hand-write a mid-game state evaluator with truncated rollouts, which is the point where the method stops
   being domain-free.
-- **A simple rule-based policy may be a better baseline than random.** For example: always grow, play the cheapest cards, target
-  the land with the most invaders. It is cheap to write, it may win sometimes (giving win rate a signal), and it is a fairer
-  yardstick for the search to beat than a policy that never wins.
+- **The rule-based policy is a baseline, not a project.** It exists to give the search a fairer yardstick than random; no more
+  rules get added unless the search needs a better rollout policy.
 - **Start flat, not tree.** Flat Monte Carlo - try each option N times with random rollouts, take the best - is about a dozen
   lines on top of `RandomAgent` and already gives a real strength number against the baseline. Add the UCT tree only if the flat
   version earns it; games here run dozens of decisions deep, so a tree may go thin fast.
@@ -117,23 +123,27 @@ repo today.
 
 ## Next steps
 
-Steps keep their numbers as they finish, so the log's references to them stay valid (step 1, the runner, is done).
+Steps keep their numbers as they finish, so the log's references to them stay valid. Done: 1 (the runner), 2 (both baselines:
+`baseline-random.md`, and `rules` in `log.md`).
 
-2. **Baseline measurement - the rule-based half.** The random baseline is measured (`baseline-random.md`). What remains: write
-   the rule-based policy and measure it the same way on the same seeds.
-3. **The "too simple" metric** (goal 3's cheap half, and it needs no playing strength): decisions actually offered per round, the
-   branching factor at each, and - the real signal - how much the outcome varies across the options at a decision (the official
-   score while nothing wins). A spirit whose outcome is insensitive to its choices has no decisions in it, whatever the option count
-   says.
-4. **Flat Monte Carlo with determinization**, measured against `RandomAgent` and the rule-based baseline on identical game seeds.
-   Then UCT only if it earns it.
+3. **The "too simple" metric - run it and read it.** Built into the search: the `searched`, `mattered` and `meanSpread` columns
+   (decisions with a real choice; how many had a best option clearly better than the worst; best minus worst in rounds).
+   Remaining: run `mc` over all spirits (about 100 s a game, so e.g. 37 spirits x 16 seeds is about an hour on 16 cores), and
+   check the measure means something: it should rank spirits known to be simple (e.g. River) below ones known to be fiddly.
+   The noise threshold (twice the standard error) may need tuning once real numbers are in.
+4. **Make the search stronger, then decide on UCT.** Flat Monte Carlo (`mc:10`) already beats random in 96 of 96 games and
+   `rules` in 87 of 96 (`search-flat-mc.md`), but wins none. In order:
+   - `mc:10:rules` (rules rollouts) against `mc:10` on the same seeds - a better rollout policy is the cheapest strength.
+   - More rollouts per option (`mc:20`, `mc:40`) on fewer games, to see whether strength is still rising.
+   - A shortlist: skip rollouts for options that are clearly worse after a few (successive halving), to spend rollouts where they
+     decide something; this is where most of the cost goes.
+   - UCT only if those stop paying.
 5. **Openings table** per spirit: enumerate opening lines (growth group sequence, presence placements, early card plays), hold the
-   downstream policy fixed, rank by win rate with intervals.
-6. **Spirit evaluation** (goal 3 in full): win rate against a cohort of known-balanced spirits at matched adversary levels, plus
-   the step 3 simplicity numbers.
+   downstream policy fixed, rank by survival (win rate once anything wins) with intervals.
+6. **Spirit evaluation** (goal 3 in full): survival and win rate against a cohort of known-balanced spirits at matched adversary
+   levels, plus the step 3 simplicity numbers.
 7. **Deferred, goal 1:** multi-spirit `AgentGame`, then a bot in a live seat.
-
-Steps 2 and 3 stand alone and are worth having whatever happens to the search.
+8. **Engine bugs found along the way** (`engine-bugs.md`): fix as they block runs; each fix gets a test and a log entry.
 
 ## Open questions
 

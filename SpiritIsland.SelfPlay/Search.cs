@@ -52,24 +52,43 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 
 	readonly Random _rnd = new( seed );
 
+	/// <summary>
+	/// When true, the same budget (rollouts per option x options) is spent by successive halving: each round splits its share
+	/// evenly over the options still in, then drops the worse half, so close options get most of the rollouts.
+	/// </summary>
+	public bool Halving { get; init; }
+
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		JsonObject save = game.Save();
 		int n = decision.Options.Length;
-		var means = new double[n];
-		var sds = new double[n];
-		var results = new double[RolloutsPerOption];
-		for( int o = 0; o < n; ++o ) {
-			for( int i = 0; i < RolloutsPerOption; ++i )
-				results[i] = Rollout( save, decision.Options[o], _rnd.Next(), RolloutPolicy );
-			means[o] = results.Average();
-			sds[o] = RolloutsPerOption < 2 ? 0 : Math.Sqrt( results.Sum( x => (x - means[o]) * (x - means[o]) ) / (RolloutsPerOption - 1) );
+		var samples = new List<double>[n];
+		for( int o = 0; o < n; ++o ) samples[o] = [];
+		void Sample( int o, int count ) {
+			for( int i = 0; i < count; ++i )
+				samples[o].Add( Rollout( save, decision.Options[o], _rnd.Next(), RolloutPolicy ) );
 		}
-		int best = 0, worst = 0;
-		for( int o = 1; o < n; ++o ) {
-			if( means[o] > means[best] ) best = o;
-			if( means[o] < means[worst] ) worst = o;
+
+		if( !Halving )
+			for( int o = 0; o < n; ++o ) Sample( o, RolloutsPerOption );
+		else {
+			int budget = RolloutsPerOption * n;
+			int rounds = Math.Max( 1, (int)Math.Ceiling( Math.Log2( n ) ) );
+			List<int> alive = [.. Enumerable.Range( 0, n )];
+			for( int r = 0; r < rounds && alive.Count > 1; ++r ) {
+				int each = Math.Max( 1, budget / (rounds * alive.Count) );
+				foreach( int o in alive ) Sample( o, each );
+				alive = [.. alive.OrderByDescending( o => samples[o].Average() ).Take( (alive.Count + 1) / 2 )];
+			}
 		}
-		var stats = new DecisionStats( decision.Prompt, decision.Options, means, sds, best );
+
+		var means = samples.Select( l => l.Average() ).ToArray();
+		var sds = samples.Select( ( l, o ) => l.Count < 2 ? 0 : Math.Sqrt( l.Sum( x => (x - means[o]) * (x - means[o]) ) / (l.Count - 1) ) ).ToArray();
+		var counts = samples.Select( l => l.Count ).ToArray();
+		// Best: the highest mean among the options sampled most (halving's survivors; all of them for plain flat search).
+		int most = counts.Max();
+		int best = Enumerable.Range( 0, n ).Where( o => counts[o] == most ).MaxBy( o => means[o] );
+		int worst = Enumerable.Range( 0, n ).MinBy( o => means[o] );
+		var stats = new DecisionStats( decision.Prompt, decision.Options, means, sds, best, counts );
 		Record( stats, worst );
 		OnDecision?.Invoke( stats );
 		return decision.Options[best];
@@ -82,7 +101,7 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 	void Record( DecisionStats s, int worst ) {
 		++_searched;
 		double diff = s.Means[s.Chosen] - s.Means[worst];
-		double se = Math.Sqrt( (s.Sds[s.Chosen] * s.Sds[s.Chosen] + s.Sds[worst] * s.Sds[worst]) / RolloutsPerOption );
+		double se = Math.Sqrt( s.Sds[s.Chosen] * s.Sds[s.Chosen] / s.Counts[s.Chosen] + s.Sds[worst] * s.Sds[worst] / s.Counts[worst] );
 		if( diff > 2 * se && diff > 0 ) ++_mattered;
 		_spreadSum += diff / 10_000;
 	}
@@ -107,8 +126,8 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 		} ).GetAwaiter().GetResult();
 }
 
-/// <summary> One decision as a search saw it: each option's mean payoff and its standard deviation, and which was chosen. </summary>
-public record DecisionStats( string Prompt, string[] Options, double[] Means, double[] Sds, int Chosen );
+/// <summary> One decision as a search saw it: each option's mean payoff, its standard deviation and rollout count, and which was chosen. </summary>
+public record DecisionStats( string Prompt, string[] Options, double[] Means, double[] Sds, int Chosen, int[] Counts );
 
 /// <summary> A policy that searches can say, after a game, how much its decisions mattered. </summary>
 public interface IReportsSearch { SearchSummary Summary { get; } }
