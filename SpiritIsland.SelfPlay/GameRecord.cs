@@ -15,7 +15,8 @@ public record GameRecord(
 	int Difficulty, int Score, int InvaderCardsInDeck, int InvaderCardsOut, int Dahan, int Blight,
 	int FearCardsEarned, int FearInPool, int TerrorLevel,
 	int Rounds, int Decisions, int OptionsOffered, long Ms,
-	string? Error
+	string? Error,
+	int Searched = 0, int Mattered = 0, double MeanSpread = 0
 ) {
 	public bool Won => Result == "Victory";
 	public bool Finished => Result is "Victory" or "Defeat";
@@ -23,12 +24,14 @@ public record GameRecord(
 	public static readonly string Header = string.Join( ",",
 		"gameSeed", "agentSeed", "policy", "spirit", "board", "adversary", "level", "difficulty",
 		"result", "cause", "score", "invaderCardsInDeck", "invaderCardsOut", "dahan", "blight",
-		"fearCardsEarned", "fearInPool", "terrorLevel", "rounds", "decisions", "optionsOffered", "ms", "error" );
+		"fearCardsEarned", "fearInPool", "terrorLevel", "rounds", "decisions", "optionsOffered", "ms", "error",
+		"searched", "mattered", "meanSpread" );
 
 	public string ToCsv() => string.Join( ",",
 		I( GameSeed ), I( AgentSeed ), Q( Policy ), Q( Setup.Spirit ), Q( Setup.Board ), Q( Setup.Adversary ?? "" ), I( Setup.Level ), I( Difficulty ),
 		Q( Result ), Q( Cause ), I( Score ), I( InvaderCardsInDeck ), I( InvaderCardsOut ), I( Dahan ), I( Blight ),
-		I( FearCardsEarned ), I( FearInPool ), I( TerrorLevel ), I( Rounds ), I( Decisions ), I( OptionsOffered ), I( Ms ), Q( Error ?? "" ) );
+		I( FearCardsEarned ), I( FearInPool ), I( TerrorLevel ), I( Rounds ), I( Decisions ), I( OptionsOffered ), I( Ms ), Q( Error ?? "" ),
+		I( Searched ), I( Mattered ), MeanSpread.ToString( "0.###", CultureInfo.InvariantCulture ) );
 
 	static string I( long n ) => n.ToString( CultureInfo.InvariantCulture );
 

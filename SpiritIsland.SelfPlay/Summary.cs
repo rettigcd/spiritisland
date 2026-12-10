@@ -42,6 +42,9 @@ public static class Summary {
 			yield return F( $"  score {score.Mean:0.0} sd {score.Sd:0.0}   rounds {rounds.Mean:0.0} sd {rounds.Sd:0.0}   fear cards {fear.Mean:0.0} sd {fear.Sd:0.0}" );
 			yield return "  ended: " + string.Join( "; ", all.GroupBy( r => r.Finished ? CauseGroup( r.Cause ) : r.Result )
 				.OrderByDescending( g => g.Count() ).Take( 4 ).Select( g => $"{g.Count()}x {Short( g.Key )}" ) );
+			int searched = done.Sum( r => r.Searched );
+			if( searched > 0 )
+				yield return F( $"  choices that mattered: {(double)done.Sum( r => r.Mattered ) / searched:P0} of {searched}   best-worst spread {done.Sum( r => r.MeanSpread * r.Searched ) / searched:0.00} rounds" );
 			yield return F( $"  cost {msPerGame:0} ms/game   decisions {decisionsPerGame:0}/game, {(rounds.Mean == 0 ? 0 : decisionsPerGame / rounds.Mean):0.0}/round, {branching:0.0} options each" );
 		}
 	}

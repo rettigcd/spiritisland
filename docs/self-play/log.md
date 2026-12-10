@@ -104,3 +104,17 @@ end. One `mc:5` game took 41 s (33 ms a rollout).
 Fixed **Call to Guard** (found by the rules run, 20 games): its "damage added Invaders" mod fired on any piece added, so Blight
 added to the land was cast to an Invader; it also damaged only one of several Invaders added together. Tests:
 `SpiritIsland.Tests/Minor/CallToGuard_Tests.cs`.
+
+## 2026-12-10 16:45
+
+Fixed **Repeat Card for Cost** offering a card twice ("X appears multiple times"; 8 games across 7 spirits in the two
+baseline runs, e.g. Gift of Twinned Days granting two repeats). A card already repeated is in the spirit's used actions twice;
+the options are now distinct. Test: `SpiritIsland.Tests/Core/RepeatCardForCost_Tests.cs`; the six reproducing seeds now finish.
+
+Step 3 started, built into the search rather than as a separate tool (decision: flat Monte Carlo already estimates every option
+at every decision, so measuring "did the choice matter" costs nothing extra). Per game the CSV now has `searched` (decisions with
+a real choice), `mattered` (best option beats the worst by more than twice the standard error of the difference, so rollout
+noise alone rarely counts) and `meanSpread` (best minus worst, in rounds survived). The console summary adds a line for them.
+
+Also: `mc:<n>:rules` plays rollouts with the rules policy instead of random (a stronger rollout policy should rank options
+better, at the cost of slower rollouts).
