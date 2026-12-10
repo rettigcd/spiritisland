@@ -161,6 +161,7 @@ public class SelfPlay_Tests {
 		lines.Where( l => !l.IsOwn ).ShouldAllBe( l => l.Picks[0].StartsWith( "Place Presence" ) || l.Picks[0].StartsWith( "Reclaim" ) || l.Picks[0].StartsWith( "Gain" ) );
 		lines.Select( l => l.Mean ).ShouldBeInOrder( SortDirection.Descending );
 		OpeningSearch.Abstract( "2 energy => A4" ).ShouldBe( "2 energy" );
+		OpeningSearch.Abstract( "Place Presence(1) (group: Place Presence(1) / Place Presence(1)) [2]" ).ShouldBe( "Place Presence(1) (group: Place Presence(1) / Place Presence(1))" );
 	}
 
 	[Fact]

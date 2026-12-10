@@ -265,3 +265,15 @@ Fixed two Weave Together the Fabric of Place bugs that `mc:10:rules2` found in R
 - **Splitting the land up left the neighbors linked to it.** The undo passes a new object equal to the woven land, and `Board.Remove` disconnected that object (which has no links) instead of the board's own. The woven land stayed reachable, for example as a target. `Board.Remove` now uses the board's own instance. Test: `Unweaving_LeavesNoLinkToTheWovenLand`, which fails without the fix.
 
 All 1908 engine tests and 257 web tests pass (the web run predates the second fix, which only touches the board).
+
+## 2026-12-10 18:50
+
+Step 5, first real run: River openings (round 1 only, 8 seeds, rules2 rollouts, 8 rollouts per option, beam 4, 64 final rollouts). It took 1 minute. Against the author's River strategy (round 1: growth 2, both presence from the card-play track):
+- **Growth 2** was the best line's growth in 5 of 8 seeds; "gain a card, place 1 presence at range 2" in the other 3.
+- **Card-play track first** in 6 of 8. **Both presence from card plays** (the author's exact round 1) in 2 of 8. One from each track in 3.
+- The best opening beats `rules2`'s own by 0.8 invader cards on average, clearly (2 SE) in 7 of 8. The opening matters, and the search finds better ones than the rules do.
+
+Changes:
+- `--opening-rounds` (the author's strategy covers rounds 1-3).
+- The summary now counts, pick by pick, what the best lines chose.
+- `Abstract` drops the " [2]" that tells apart options with the same text, which had split identical growth choices.
