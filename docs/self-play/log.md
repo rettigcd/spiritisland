@@ -1,0 +1,37 @@
+# Log
+
+## 2026-12-10 13:05
+
+Design session only; no code written. The author chose this effort over three alternatives (a Unity UI, a Three.js UI, local Stable
+Diffusion image generation) and named three goals: a seat-filler for multiplayer, an opening analyst, and a reviewer for new
+spirits. See `plan.md` for the goals, the solo-first direction and the design decisions.
+
+What was settled, and why, so it is not re-argued:
+
+- **An LLM in the decision loop is the wrong method here.** `SpiritIsland.Mcp/PLAYING.md` describes a model playing through the MCP
+  tools, which is good for learning the rules and finding engine gaps but costs a long conversation per game, so it cannot reach the
+  thousands of games goals 2 and 3 need. The agent is plain C#: it costs CPU time, not tokens.
+- **An engine fuzzer was proposed and set aside.** Volume random play would turn entries like those in `totest.txt` into output, and
+  it is the cheapest thing to build, but it serves none of the three goals, which all need playing strength. It falls out as a
+  byproduct of the runner anyway, since volume play crashes on engine bugs whether or not that is the aim.
+- **Solo first was the author's simplification**, and it removed a prerequisite: the earlier plan opened with widening `AgentGame`
+  to multiple spirits, which solo scope makes unnecessary until goal 1's integration at the very end.
+- **A bot in a live seat should not use search.** Rollouts would have to decide for the human seats, and cloning full state would
+  read their hands. That pushed goal 1 toward a conservative heuristic and goal 2 and 3 toward search, where the agent plays every
+  seat and full-state cloning is legitimate.
+
+## 2026-12-10 16:17
+
+The payoff changed from win/loss to "how close it came". The author pointed out that random play never wins, even over a
+million games, so a binary payoff would score every option 0 and the plan's first fallback (ease the difficulty until random
+play wins sometimes) cannot work: it loses with no adversary too. The plan now shapes the payoff from the start (rounds survived,
+with fear earned, blight left, invaders remaining and the loss `Cause` to break ties), has the runner report those measures
+separately, and adds a simple rule-based policy as a second baseline that may actually win.
+
+## 2026-12-10 16:40
+
+The shaped payoff is now the game's official optional score (Rules Reference v1.2, "Scoring (Optional)") rather than a
+weighting of our own. Its defeat formula already measures how long it took to lose (+1 per Invader Card drawn), with Dahan and
+Blight as tie-breakers, and being the designers' rule it needs no defending. Our additions: fear earned as a further tie-breaker
+(the official score ignores it), and inside the search a win always outranks a loss, which the official score does not
+guarantee at low difficulty. The runner reports the official score unaltered.
