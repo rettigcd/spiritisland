@@ -25,4 +25,20 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --spirits "River Surges
 - `mc:10` beats random in **every one** of the 96 games and `rules` in 87 (worse in 9). It survives about 1.75 rounds longer than random and earns about 8 times the fear, but **still wins none**.
 - Cost: 99 s a game on average (53 decisions; about 33 ms a rollout), with 16 games at once on 16 cores - 96 games took 12 minutes.
 - The official score rises with the search too (1.0 random, 2.7 mc:10): it falls with survival only among weak policies' early losses.
-- Not yet measured: rules rollouts (`mc:10:rules`), more rollouts per option, and a tree (UCT).
+
+## Rollout policy and successive halving
+
+Same 96 games, compared with `mc:10` (better / worse by the search payoff, same seed):
+
+| Policy | Wins | Rounds | Official score | Fear cards | Better / worse than mc:10 | Time |
+|---|---|---|---|---|---|---|
+| `mc:10` | 0 | 5.9 | 2.7 | 1.42 | - | 12 min |
+| `mc:10:rules` (rollouts by the rules policy) | **5** | **7.1** | **4.2** | 2.17 | **72 / 22** | 15 min |
+| `sh:10` (same budget, successive halving) | 0 | 6.0 | 2.4 | 1.49 | 50 / 45 | 10 min |
+
+- **Rules rollouts are the first search to win**: Lightning #13, #16, #18, #24 (fear victories at Terror Level 2, rounds 5-7)
+  and Vital Strength #24 (Terror Level 3, round 8). Lightning goes from 5.3 rounds to 6.9; River gains least (5.6 to 6.0).
+- **Successive halving makes no difference** at this budget (50 better, 45 worse): with about 6 options a decision and 60
+  rollouts, flat search is not wasting much on hopeless options.
+- The step 3 numbers move with the policy: "choices that mattered" was 35% / 41% / 43% (River / Lightning / Vital) under
+  `mc:10:rules` but 25% / 25% / 30% under `sh:10`. Compare spirits only within one policy and budget.
