@@ -150,7 +150,12 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    the best of many noisy scores is biased upward. Per spirit it prints each seed's best line with the land taken out
    ("2 energy => A4" is "2 energy"), how much it beats the yardstick by, and which growth choices recur. Remaining:
    - Run it over all spirits (a few seeds each), with the best rollout policy step 4 finds.
-   - Check the result against what the author knows (`strategies/Lightning.txt`, `strategies/thunderspeaker.txt`).
+   - Check the result against what the author knows (`strategies/Lightning.txt`, `strategies/thunderspeaker.txt`,
+     `strategies/River.txt`). Decision (2026-12-10, with the author): these strategies are a **check and a competitor, never
+     an input**. The search must find an opening on its own; the author's opening can be added as one more finalist, scored
+     with the same fresh rollouts. Building a strategy into a spirit's rollout policy would make that spirit's numbers
+     incomparable with the others' (goal 3) and echo the strategy back as a result (goal 2); it is allowed only for goal 1's
+     seat-filler, where playing well is all that matters.
    - Openings depend on the seed (the first explore card is visible), so the table is "what recurs across seeds"; decide
      how many seeds make it stable.
 6. **Spirit evaluation** (goal 3 in full): survival and win rate against a cohort of known-balanced spirits at matched adversary
