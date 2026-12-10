@@ -54,6 +54,9 @@ repo today.
     - `random` - same choices as `RandomAgent` for the same seed.
     - `rules` (`RulesPolicy.cs`) - never "Done" while something else is offered; growth reclaims at 1 card, else places
       presence; a power's land is the one with the most invaders; damage goes to the invader closest to dying; else random.
+    - `rules2` - `rules` plus the face-up invader cards: a land's invaders count x3 where the Ravage card matches it and +2
+      where the Build card does; pushes move invaders out of those lands. Beats `rules` on the same games (2,337 better,
+      1,271 worse of 7,400; rounds 4.08 -> 4.24).
     - `mc:<n>[:rules]` (`Search.cs`) - flat Monte Carlo: n rollouts per option, each restoring the game from `AgentGame.Save()`
       in its own task, reshuffling the unseen cards (`Determinize.Reshuffle`: invader cards within stage, both power decks,
       unearned fear cards - the decks' `ShuffleUnrevealed`/`ShuffleUnseen`/`ShuffleUnearned`, for search only), then playing
@@ -134,16 +137,31 @@ Steps keep their numbers as they finish, so the log's references to them stay va
 4. **Make the search stronger, then decide on UCT.** Measured (`search-flat-mc.md`): `mc:10` beats random in 96 of 96 games;
    rules rollouts (`mc:10:rules`) beat `mc:10` in 72 of 96 and **win 5** (Lightning 4, Vital Strength 1); successive halving
    (`sh:10`) gains nothing at this budget. Decision: **`mc:<n>:rules` is the search to build on.** Remaining, in order:
-   - More rollouts (`mc:20:rules`) on the same 96 games: is strength still rising with budget?
-   - Better rollouts are the lever that paid; a slightly smarter rules policy (e.g. resolve powers before "Done", growth by
-     the spirit's energy/card needs) may pay again - but only as rollout policy, judged by the search's results.
+   - More rollouts (`mc:20:rules`) on the same 96 games: is strength still rising with budget? (Running.)
+   - Better rollouts are the lever that paid. `rules2` (threat-aware) is better on its own; next, `mc:10:rules2` on the same
+     96 games against `mc:10:rules`. If it pays, further rollout rules (growth by the spirit's energy/card needs, card choice
+     by elements for innates) follow the same test: better alone first, then better as rollouts.
    - UCT only if more rollouts stop paying.
-5. **Openings table** per spirit: enumerate opening lines (growth group sequence, presence placements, early card plays), hold the
-   downstream policy fixed, rank by survival (win rate once anything wins) with intervals.
+5. **Openings table** per spirit. Built: `--openings` (`Openings.cs`). Round 1 alone has about 7 x 18 x 32 x 15 lines for
+   River, so instead of enumerating them it **beam-searches** the opening decisions (growth, presence placement, cards played
+   in round 1). Each option is scored by `--rollouts` rollouts (unseen cards reshuffled); the best `--beam` lines go on, and the
+   rest of the game, including everything between opening decisions, is played by `--policy` (the downstream policy, held
+   fixed). Finalists, plus the policy's own opening as a yardstick, are then re-scored with `--final` fresh rollouts, because
+   the best of many noisy scores is biased upward. Per spirit it prints each seed's best line with the land taken out
+   ("2 energy => A4" is "2 energy"), how much it beats the yardstick by, and which growth choices recur. Remaining:
+   - Run it over all spirits (a few seeds each), with the best rollout policy step 4 finds.
+   - Check the result against what the author knows (`strategies/Lightning.txt`, `strategies/thunderspeaker.txt`).
+   - Openings depend on the seed (the first explore card is visible), so the table is "what recurs across seeds"; decide
+     how many seeds make it stable.
 6. **Spirit evaluation** (goal 3 in full): survival and win rate against a cohort of known-balanced spirits at matched adversary
    levels, plus the step 3 simplicity numbers.
 7. **Deferred, goal 1:** multi-spirit `AgentGame`, then a bot in a live seat.
-8. **Engine bugs found along the way** (`engine-bugs.md`): fix as they block runs; each fix gets a test and a log entry.
+8. **Engine bugs found along the way** (`engine-bugs.md`): fix as they block runs; each fix gets a test (or, for a one-line
+   guard, a replayed seed) and a log entry. Every crash from the `random`, `rules` and `rules2` runs is fixed; each new policy
+   reaches new paths, so run it over the full matrix (37 spirits x 200 seeds, about a minute for a non-search policy) before
+   using it. Rulings made while fixing are listed for the author in `engine-bugs.md`. Recurring shape: a mover with an
+   unlimited ("all") quota meets a piece that can't move and loops; fix it at the mover's caller, since `TokenMover` lets a
+   player pick a frozen piece on purpose (Stubborn Solidity's tests).
 
 ## Open questions
 

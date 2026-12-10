@@ -153,6 +153,17 @@ public class SelfPlay_Tests {
 	}
 
 	[Fact]
+	public void OpeningSearch_FindsLines_AndScoresThePolicysOwn() {
+		var lines = new OpeningSearch( rollouts: 1, beam: 2, finalRollouts: 2, rolloutPolicy: "rules2" ).Search( River, 1 );
+		lines.Count( l => l.IsOwn ).ShouldBe( 1 );
+		lines.Count.ShouldBeGreaterThan( 1 );
+		lines.ShouldAllBe( l => l.Rollouts == 2 && l.Picks.Length > 0 );
+		lines.Where( l => !l.IsOwn ).ShouldAllBe( l => l.Picks[0].StartsWith( "Place Presence" ) || l.Picks[0].StartsWith( "Reclaim" ) || l.Picks[0].StartsWith( "Gain" ) );
+		lines.Select( l => l.Mean ).ShouldBeInOrder( SortDirection.Descending );
+		OpeningSearch.Abstract( "2 energy => A4" ).ShouldBe( "2 energy" );
+	}
+
+	[Fact]
 	public void PolicyNames_MakeTheRightSearch() {
 		Policies.Create( "mc:4", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().Halving.ShouldBeFalse();
 		var sh = Policies.Create( "sh:4:rules", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>();

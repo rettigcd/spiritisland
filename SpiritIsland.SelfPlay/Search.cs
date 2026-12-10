@@ -111,14 +111,13 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 
 	public SearchSummary Summary => new( _searched, _mattered, _searched == 0 ? 0 : _spreadSum / _searched );
 
-	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option, play to the end. </summary>
-	public static double Rollout( JsonObject save, string option, int seed, string rolloutPolicy = "random" )
+	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option (if any), play to the end. </summary>
+	public static double Rollout( JsonObject save, string? option, int seed, string rolloutPolicy = "random" )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
 			AgentGame copy = AgentGame.Restore( save );
 			var rnd = new Random( seed );
 			Determinize.Reshuffle( copy.GameState, rnd );
-			DecisionSnapshot d = copy.GetDecision()!;
-			copy.Select( d.Version, option );
+			if( option is not null ) copy.Select( copy.GetDecision()!.Version, option );
 			IPolicy policy = Policies.Create( rolloutPolicy, rnd.Next() );
 			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k )
 				copy.Select( next.Version, policy.Choose( copy, next ) );
