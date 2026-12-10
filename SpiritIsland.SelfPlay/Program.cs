@@ -42,6 +42,7 @@ if( opts.ContainsKey( "openings" ) ) { // step 5: beam search over round-1 openi
 	return OpeningsRun.Run( setups, seeds, search, threads, opts.GetValueOrDefault( "out", $"openings-{DateTime.Now:yyyyMMdd-HHmmss}.csv" ) );
 }
 var timeout = TimeSpan.FromSeconds( double.Parse( opts.GetValueOrDefault( "timeout", "300" ), CultureInfo.InvariantCulture ) );
+long maxBytes = (long)(double.Parse( opts.GetValueOrDefault( "max-memory", "2" ), CultureInfo.InvariantCulture ) * (1L << 30));
 string outPath = opts.GetValueOrDefault( "out", $"selfplay-{DateTime.Now:yyyyMMdd-HHmmss}.csv" );
 
 int total = setups.Length * seeds.Length;
@@ -67,7 +68,7 @@ using( var csv = new StreamWriter( outPath ) ) {
 		await GameRunner.RunAll( setups, seeds, policy, threads, timeout, OnRecord, cancel.Token );
 	else
 		await WorkerPool.RunAll( from s in setups from seed in seeds select new Job( s, policy, seed, GameRunner.AgentSeedFor( seed ) ),
-			threads, timeout, OnRecord, cancel.Token );
+			threads, timeout, maxBytes, OnRecord, cancel.Token );
 }
 
 foreach( string line in Summary.Lines( records ) ) Console.WriteLine( line );
@@ -87,6 +88,7 @@ static class Args {
 		  --policy <random>              who decides                              [random]
 		  --threads <n>                  games at once                            [cores]
 		  --timeout <seconds>            per game, recorded as Timeout            [300]
+		  --max-memory <GB>              per worker process, recorded as OutOfMemory [2]
 		  --in-process                   no worker processes: an engine crash ends the run
 		  --out <file.csv>               one row per game                         [selfplay-<time>.csv]
 		  --replay                       one setup, one seed: print every decision
