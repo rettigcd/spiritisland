@@ -247,3 +247,13 @@ New engine error: River #31 (`mc:10:rules2`) failed restoring a save (`SpaceSpec
 
 Stopped the all-spirit step 3 survey at about 100 of 296 games. Four of its workers held 77 GB between them, all memory on the author's 64 GB machine. They were games stuck in loops, on the build from before today's fixes, each growing its history for up to an hour, the time limit I had set. Added a memory cap per worker: `--max-memory`, default 2 GB. A worker past it is killed and its game recorded as `OutOfMemory`, like a timeout. A search worker normally stays under 100 MB. Checked with a 10 MB cap: the game is killed at the first 2-second check.
 Lesson: a long time limit needs a memory limit beside it.
+
+## 2026-12-10 18:43
+
+The author gave River's strategy, saved as `strategies/River.txt`:
+- Growth 2 in rounds 1-3, taking presence from the card-play track. Reclaiming River's Bounty supplies the energy.
+- Round 3: either both presence from card plays, or one from card plays and one from energy.
+- Powers aim at preventing builds: push invaders to the coast, isolate untouched lands, load Dahan into lands about to Ravage.
+
+Decision (agreed with the author): strategies are a check and a competitor, not an input to any policy. That keeps step 5 and step 6 results untainted.
+Next: run the openings search on River and compare it with this strategy.

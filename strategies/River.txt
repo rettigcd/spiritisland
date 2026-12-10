@@ -1,0 +1,19 @@
+River Surges in Sunlight - strategy (from the author, 2026-12-10)
+
+Growth
+- Rounds 1 and 2: choose growth 2, and take presence from the bottom (card play) track, which allows you to reclaim.
+  Reclaiming River's Bounty generates enough energy that you don't need the energy track.
+- Round 3: choose growth 2 again. Then either
+  (1) take both presence from the bottom track (5 card plays from then on: your 4 uniques plus an alternate of your choice)
+      and play 1 card (usually Flash Floods or Wash Away), or
+  (2) take 1 from card plays and 1 from energy.
+  Since you will want to play all 4 of your unique cards to trigger Massive Flooding, you will be caught in a reclaim loop.
+  The extra energy allows you to draw majors; the extra card play lets you play an extra action.
+
+Powers
+- Focus on preventing builds: Wash Away and Massive Flooding push invaders towards the coast.
+- Isolate virgin lands from towns and cities so invaders won't explore there.
+- If a land is going to ravage, use River's Bounty to gather enough Dahan into it that the Dahan clear the invaders.
+- Early on it is preferable to take a blight if that prevents a build and an explore.
+- Late in the game, 1 damage plus Massive Flooding's 3rd tier kills cities.
+- Avoid inland cities: they are hard to kill.
