@@ -217,3 +217,14 @@ Decision: **beam search, not enumeration.** River's round 1 alone has about 7 gr
 - The summary takes the land out of each pick ("2 energy => A4" becomes "2 energy"), because lands vary by seed.
 
 Smoke test (River #1, tiny budget): the policy's own opening was the best finalist. `Rollout` now also accepts no first option.
+
+## 2026-12-10 17:57
+
+Step 4: `mc:20:rules` (twice the rollouts) on the 96 benchmark games, compared with `mc:10:rules`. Details are in `search-flat-mc.md`.
+- **Wins rose from 5 to 8**, all Lightning, which now wins 25% (95% interval 13â€“42%).
+- Rounds survived rose from 7.0 to 7.4; Vital Strength gained a full round.
+- Game by game it is nearly even: 49 better, 43 worse.
+- Cost: 2.5 times the time.
+
+Decision: budget still pays but slowly, so better rollouts stay the main lever (`mc:10:rules2` is running), with UCT still not needed yet. The "choices that mattered" figure rises with budget (less noise), so step 3 must compare spirits at one fixed policy and budget.
+One engine error appeared: River #24, "SI01: Disposing Spirit_Power but .Current is Invader". It ran on the build from before today's fixes; a replay on the current build is running.
