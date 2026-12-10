@@ -165,6 +165,16 @@ public class SelfPlay_Tests {
 	}
 
 	[Fact]
+	public void OpeningSearch_Only_KeepsToTheStrategy() {
+		var only = new System.Text.RegularExpressions.Regex( @"^Place Presence\(1\) \(group|cardplay" );
+		var lines = new OpeningSearch( rollouts: 1, beam: 2, finalRollouts: 1, rolloutPolicy: "rules2" ) { Only = only }.Search( River, 1 );
+		foreach( OpeningResult line in lines.Where( l => !l.IsOwn ) ) {
+			line.Picks[0].ShouldStartWith( "Place Presence(1) (group" );
+			line.Picks.Where( p => p.Contains( " => " ) ).ShouldAllBe( p => p.Contains( "cardplay" ) );
+		}
+	}
+
+	[Fact]
 	public void PolicyNames_MakeTheRightSearch() {
 		Policies.Create( "mc:4", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().Halving.ShouldBeFalse();
 		var sh = Policies.Create( "sh:4:rules", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>();

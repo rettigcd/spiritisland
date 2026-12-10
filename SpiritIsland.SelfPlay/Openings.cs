@@ -24,6 +24,13 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	/// <summary> How many rounds the opening covers. </summary>
 	public int Rounds { get; } = rounds;
 
+	/// <summary>
+	/// Restricts the search to a given strategy: at an opening decision, only the options this matches are tried (a decision with
+	/// no matching option is left alone). E.g. the author's River: growth 2 every round, presence only from the card-play track.
+	/// The rest - lands, cards - is still searched, so the result is the best line within that strategy.
+	/// </summary>
+	public Regex? Only { get; init; }
+
 	/// <summary> The choices that make an opening: growth, presence placement and card plays in the first <see cref="Rounds"/> rounds. </summary>
 	public bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber <= Rounds && (
 		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" ) );
@@ -62,7 +69,9 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 				AgentGame g = AgentGame.Restore( JsonNode.Parse( line.Save )!.AsObject() );
 				if( g.GetDecision() is not { } d || !IsOpening( g.GameState, d ) ) { next.Add( line ); continue; }
 				expanded = true;
-				foreach( string option in d.Options ) {
+				string[] allowed = Only is null ? d.Options : [.. d.Options.Where( o => Only.IsMatch( o ) )];
+				if( allowed.Length == 0 ) allowed = d.Options;
+				foreach( string option in allowed ) {
 					double mean = Enumerable.Range( 0, Rollouts )
 						.Average( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( line.Save )!.AsObject(), option, rnd.Next(), RolloutPolicy ) );
 					AgentGame child = AgentGame.Restore( JsonNode.Parse( line.Save )!.AsObject() );
