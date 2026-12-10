@@ -52,9 +52,13 @@ repo today.
   - **Policy seam:** `IPolicy.Choose(game, decision)` returns one option string; `Policies.Create(name, agentSeed)` makes one per
     game. Only `random` exists so far (same choices as `RandomAgent` for the same seed).
   - **The agent seed is the game seed** (`GameRunner.AgentSeedFor`), so a CSV row's `gameSeed` alone reproduces the game.
-  - **Parallelism:** one `Task.Run` per game (ActionScope is AsyncLocal), at most `--threads` at once. A game past `--timeout`
-    (default 300 s) is recorded as `Timeout` and abandoned, since its task cannot be stopped; more than 20,000 decisions is an
-    `Error`. Engine exceptions are caught from the game log (`ExceptionEntry`) into the `error` column.
+  - **Worker processes:** games run in `--threads` child processes (the runner started with `--worker`), one game at a time each,
+    jobs and results as JSON lines over stdin/stdout. An engine bug that kills the process (a stack overflow cannot be caught in
+    .NET) costs one game, recorded as `Crash` with the first frames of our code from its stderr, and the worker is replaced. A
+    game past `--timeout` (default 300 s) is killed with its process and recorded as `Timeout`. `--in-process` runs games as
+    tasks in one process instead (an engine crash then ends the run). More than 20,000 decisions is an `Error`. Engine
+    exceptions are caught from the game log (`ExceptionEntry`) into the `error` column, unwrapped, with the first frame in our code.
+- **`engine-bugs.md`** (this folder) - the engine bugs volume play has hit, with seeds that reproduce each.
   - **Columns:** seeds, policy, setup, difficulty, result (`Victory`/`Defeat`/`Error`/`Timeout`), cause, official score and its
     parts, fear cards earned, fear in the pool, terror level, rounds, decisions asked, options offered (summed, so options per
     decision is the mean branching factor), ms, error.

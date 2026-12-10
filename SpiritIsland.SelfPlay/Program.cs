@@ -6,6 +6,8 @@ using SpiritIsland.SelfPlay;
 // Self-play runner: plays a matrix of setups x seeds headlessly with a policy, one CSV row per game,
 // aggregates to the console. See docs/self-play/plan.md.
 
+if( args is ["--worker"] ) return WorkerPool.RunWorker(); // a child of the runner: jobs on stdin, results on stdout
+
 var opts = Args.Parse( args );
 if( opts.ContainsKey( "help" ) || args.Length == 0 ) { Console.WriteLine( Args.Usage ); return 0; }
 
@@ -46,7 +48,7 @@ using( var csv = new StreamWriter( outPath ) ) {
 	var lastProgress = Stopwatch.StartNew();
 	using var cancel = new CancellationTokenSource();
 	Console.CancelKeyPress += ( _, e ) => { e.Cancel = true; cancel.Cancel(); }; // Ctrl+C: stop starting games, keep what's done
-	await GameRunner.RunAll( setups, seeds, policy, threads, timeout, rec => {
+	void OnRecord( GameRecord rec ) {
 		records.Add( rec );
 		csv.WriteLine( rec.ToCsv() );
 		if( lastProgress.Elapsed.TotalSeconds >= 10 ) {
@@ -54,11 +56,16 @@ using( var csv = new StreamWriter( outPath ) ) {
 			Console.Error.WriteLine( $"  {records.Count}/{total} done, {sw.Elapsed:hh\\:mm\\:ss}" );
 			lastProgress.Restart();
 		}
-	}, cancel.Token );
+	}
+	if( opts.ContainsKey( "in-process" ) ) // faster to start, but an engine crash ends the run
+		await GameRunner.RunAll( setups, seeds, policy, threads, timeout, OnRecord, cancel.Token );
+	else
+		await WorkerPool.RunAll( from s in setups from seed in seeds select new Job( s, policy, seed, GameRunner.AgentSeedFor( seed ) ),
+			threads, timeout, OnRecord, cancel.Token );
 }
 
 foreach( string line in Summary.Lines( records ) ) Console.WriteLine( line );
-Console.WriteLine( $"{records.Count} games in {sw.Elapsed:hh\\:mm\\:ss}, {records.Count( r => !r.Finished )} error/timeout" );
+Console.WriteLine( $"{records.Count} games in {sw.Elapsed:hh\\:mm\\:ss}, {records.Count( r => !r.Finished )} error/crash/timeout" );
 return 0;
 
 static class Args {
@@ -74,6 +81,7 @@ static class Args {
 		  --policy <random>              who decides                              [random]
 		  --threads <n>                  games at once                            [cores]
 		  --timeout <seconds>            per game, recorded as Timeout            [300]
+		  --in-process                   no worker processes: an engine crash ends the run
 		  --out <file.csv>               one row per game                         [selfplay-<time>.csv]
 		  --replay                       one setup, one seed: print every decision
 		""";

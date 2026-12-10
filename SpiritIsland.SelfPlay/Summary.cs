@@ -38,7 +38,7 @@ public static class Summary {
 			double msPerGame = all.Average( r => r.Ms );
 
 			yield return group.Key.Label;
-			yield return F( $"  games {all.Length} ({all.Length - done.Length} error/timeout)   wins {wins} = {Pct( wins, done.Length )} [95%: {lo:P1} - {hi:P1}]" );
+			yield return F( $"  games {all.Length} ({all.Length - done.Length} error/crash/timeout)   wins {wins} = {Pct( wins, done.Length )} [95%: {lo:P1} - {hi:P1}]" );
 			yield return F( $"  score {score.Mean:0.0} sd {score.Sd:0.0}   rounds {rounds.Mean:0.0} sd {rounds.Sd:0.0}   fear cards {fear.Mean:0.0} sd {fear.Sd:0.0}" );
 			yield return "  ended: " + string.Join( "; ", all.GroupBy( r => r.Finished ? CauseGroup( r.Cause ) : r.Result )
 				.OrderByDescending( g => g.Count() ).Take( 4 ).Select( g => $"{g.Count()}x {Short( g.Key )}" ) );
