@@ -197,3 +197,12 @@ Step 4: added a threat-aware rules policy, `rules2`, as a candidate rollout poli
 
 On its own, over all 37 spirits Ã— 200 seeds (board A, no adversary), it beats `rules` on the same games: 2,337 better, 1,271 worse. Mean rounds survived rise from 4.08 to 4.24, and the official score from 1.44 to 1.60. It wins 1 game to `rules`' 2. Next: does it make better rollouts (`mc:10:rules2` against `mc:10:rules`)?
 Also, `rules` re-run on today's engine: 7,400 games, 0 errors, so the engine fixes hold. `rules2` reaches new paths and found 4 new bugs (5 games), listed in `engine-bugs.md`.
+
+## 2026-12-10 17:53
+
+Fixed the 4 engine bugs the `rules2` run found. Each game now replays to a normal defeat. All 1904 engine tests pass, including 2 new ones (`BlisteringHeat_Tests`).
+- **Unearth a Beast of Wrathful Stone** searched the island for its own marker. Cast on the Endless Dark (Breath of Darkness #2, #26), the marker isn't on the island. It now uses its own target.
+- **Pieces Escape** ("all pieces") had an unlimited quota and no Done. Presence frozen by Settle Into Hunting-Grounds never left, so it was offered forever (Breath of Darkness #66). It is now capped at the pieces in the Endless Dark at the start. This is the same pattern as Loyal Guardian.
+- **Keep Watch for New Incursions**, used twice on one land, damaged a Town that the first use had already destroyed (Hearth #23). It now skips invaders that are no longer there.
+- **Blistering Heat** destroyed a damaged invader killed by its -1 Health before it had arrived (Rising Heat #25). It now destroys it after it lands.
+Pattern noted: three loops so far came from "all"/unlimited movers meeting pieces that can't move. A general fix in `TokenMover` (stop offering a refused piece) conflicts with Stubborn Solidity's tested behavior, so each one is fixed where it starts.
