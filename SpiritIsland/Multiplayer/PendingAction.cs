@@ -16,7 +16,7 @@ public record PendingQuestion( int Id, int OwnerSeat, int Seat, string ActionTit
 /// <summary>
 /// An action that needs a decision from a spirit other than the one that started it. Only its picks are kept (each tagged with the seat that
 /// made it, matched again by option text), never a suspended task: to go on, the action is run again from its start with the picks, until
-/// it needs a pick that is not there (it asks that spirit) or finishes (it is committed). See docs/multi-spirit/Current-Plan.md.
+/// it needs a pick that is not there (it asks that spirit) or finishes (it is committed). See docs/multi-spirit/plan.md.
 /// </summary>
 /// <summary> What a <see cref="PendingAction"/> is: the thing the spirit picked from its menu. </summary>
 enum ActionKind {

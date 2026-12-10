@@ -1,6 +1,6 @@
 # Powers and cards that run in series, and who answers when no spirit is playing
 
-Read from the code on the `spirit-fixes` branch. For the plan in `Current-Plan.md` (one action passed to whichever spirit must
+Read from the code on the `spirit-fixes` branch. For the plan in `plan.md` (one action passed to whichever spirit must
 decide): the pass-the-hat actions, the `ForEachSpirit` cards and the Invader-phase prompts are where several spirits could answer at once,
 and the "seat 0" places are where one spirit answers for all.
 

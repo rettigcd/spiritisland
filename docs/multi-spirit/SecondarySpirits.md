@@ -1,6 +1,6 @@
 # Powers where a second spirit makes a decision
 
-(Reference. The earlier plan was to split each of these into one unit per spirit; that was dropped, see `Current-Plan.md`. The tables still list which powers have a second spirit deciding.)
+(Reference. The earlier plan was to split each of these into one unit per spirit; that was dropped, see `plan.md`. The tables still list which powers have a second spirit deciding.)
 
 Reference for the multiplayer engine (`docs/multi-player/plan.md`, audit item 1). In multiplayer one player builds a whole action without locks, and the engine replays that action's picks on the live game when it is complete. A power that asks a spirit other than the one playing it (the **secondary spirit**) breaks that, because the playing player's picks cannot include another player's answers. Decided: no player answers for another; each power is split into units that each belong to one spirit (see the plan, audit item 1). This list is the work list for that, and the last section says how each power splits.
 

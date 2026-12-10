@@ -2,7 +2,7 @@
 
 ## How to use this plan and its log
 
-Two files in this folder: `Current-Plan.md` (this file) and `log.md`.
+Two files in this folder: `plan.md` (this file) and `log.md`.
 
 - **The plan is the present and the future.** It never lists finished work.
 - **The log is the past.** Append-only; each entry is a `## YYYY-MM-DD HH:MM` heading and a short description.

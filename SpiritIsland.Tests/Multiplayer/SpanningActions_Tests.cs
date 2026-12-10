@@ -5,7 +5,7 @@ using SpiritIsland.SinglePlayer;
 namespace SpiritIsland.Tests.Multiplayer;
 
 /// <summary>
-/// An action that needs another spirit's decision (docs/multi-spirit/Current-Plan.md): it is undone at that decision and only its picks are
+/// An action that needs another spirit's decision (docs/multi-spirit/plan.md): it is undone at that decision and only its picks are
 /// kept; the spirit that must decide answers a question on a side channel; the action runs again with the picks, until it is finished.
 /// The test action is Boon of Resilient Power, where the target spirit decides where its Destroyed Presence goes and what card it gains.
 /// </summary>

@@ -8,7 +8,7 @@ Found by scanning every class in the source projects that implements a space hoo
 
 **Why it matters.** A mod that fires inside a power and asks a spirit *other than the one running the power* is a decision by a
 second spirit in the middle of an action, the same case as `ctx.Other` questions. Under the current direction (one multi-spirit
-action passed to whichever spirit must decide, see `Current-Plan.md`) these mods just ask the spirit that must answer, so they need
+action passed to whichever spirit must decide, see `plan.md`) these mods just ask the spirit that must answer, so they need
 no rulings of their own. This list is for checking that the replay can reach each of them.
 
 **How I read it.** "Fires on" is what the hook is gated on, as read in the code. Where I only know the hook type and did not
