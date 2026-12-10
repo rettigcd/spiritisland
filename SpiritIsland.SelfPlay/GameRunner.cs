@@ -19,13 +19,14 @@ public static class GameRunner {
 		int decisions = 0, options = 0;
 		string? error = null;
 		AgentGame? game = null;
+		IPolicy? policy = null;
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
 				if( e is ExceptionEntry ex ) { error ??= Describe( ex.Ex ); trace?.Invoke( "    EXCEPTION: " + ex.Ex ); }
 				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
 			};
-			IPolicy policy = Policies.Create( policyName, agentSeed );
+			policy = Policies.Create( policyName, agentSeed );
 			while( game.GetDecision() is { } d ) {
 				if( ++decisions > MaxDecisions ) { error = $"Not finished after {MaxDecisions} decisions."; break; }
 				options += d.Options.Length;
@@ -36,7 +37,8 @@ public static class GameRunner {
 		} catch( Exception ex ) {
 			error ??= Describe( ex );
 		}
-		return Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
+		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
+		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
 	}
 
 	static GameRecord Record( Setup setup, string policy, int gameSeed, int agentSeed, AgentGame? game, int decisions, int options, long ms, string? error ) {

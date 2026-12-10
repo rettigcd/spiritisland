@@ -38,46 +38,82 @@ public static class Determinize {
 
 /// <summary>
 /// Flat Monte Carlo: tries each option in <see cref="RolloutsPerOption"/> copies of the game, each with the unseen cards
-/// reshuffled, finishes each copy with random play, and picks the option with the best mean <see cref="Payoff"/>.
+/// reshuffled, finishes each copy with the rollout policy (random or rules), and picks the option with the best mean
+/// <see cref="Payoff"/>. Also measures how much each decision mattered (<see cref="Summary"/>, the "too simple" metric).
 /// </summary>
-public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption ) : IPolicy {
+public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, string rolloutPolicy = "random" ) : IPolicy, IReportsSearch {
 
 	public int RolloutsPerOption { get; } = rolloutsPerOption;
+	public string RolloutPolicy { get; } = rolloutPolicy is "random" or "rules" ? rolloutPolicy
+		: throw new ArgumentException( $"Rollouts are played by 'random' or 'rules', not '{rolloutPolicy}'." );
 
-	/// <summary> Called after each decision with what the rollouts found (for the "too simple" metric). </summary>
+	/// <summary> Called after each decision with what the rollouts found. </summary>
 	public Action<DecisionStats>? OnDecision { get; init; }
 
 	readonly Random _rnd = new( seed );
 
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		JsonObject save = game.Save();
-		var means = new double[decision.Options.Length];
-		for( int o = 0; o < decision.Options.Length; ++o ) {
-			double total = 0;
+		int n = decision.Options.Length;
+		var means = new double[n];
+		var sds = new double[n];
+		var results = new double[RolloutsPerOption];
+		for( int o = 0; o < n; ++o ) {
 			for( int i = 0; i < RolloutsPerOption; ++i )
-				total += Rollout( save, decision.Options[o], _rnd.Next() );
-			means[o] = total / RolloutsPerOption;
+				results[i] = Rollout( save, decision.Options[o], _rnd.Next(), RolloutPolicy );
+			means[o] = results.Average();
+			sds[o] = RolloutsPerOption < 2 ? 0 : Math.Sqrt( results.Sum( x => (x - means[o]) * (x - means[o]) ) / (RolloutsPerOption - 1) );
 		}
-		int best = 0;
-		for( int o = 1; o < means.Length; ++o )
+		int best = 0, worst = 0;
+		for( int o = 1; o < n; ++o ) {
 			if( means[o] > means[best] ) best = o;
-		OnDecision?.Invoke( new DecisionStats( decision.Prompt, decision.Options, means, best ) );
+			if( means[o] < means[worst] ) worst = o;
+		}
+		var stats = new DecisionStats( decision.Prompt, decision.Options, means, sds, best );
+		Record( stats, worst );
+		OnDecision?.Invoke( stats );
 		return decision.Options[best];
 	}
 
-	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option, play randomly to the end. </summary>
-	public static double Rollout( JsonObject save, string option, int seed )
+	/// <summary>
+	/// A decision "mattered" when its best option beats its worst by more than twice the standard error of that difference
+	/// (so rollout noise alone rarely counts). The spread is in rounds survived: <see cref="Payoff"/> gives 10,000 a card drawn.
+	/// </summary>
+	void Record( DecisionStats s, int worst ) {
+		++_searched;
+		double diff = s.Means[s.Chosen] - s.Means[worst];
+		double se = Math.Sqrt( (s.Sds[s.Chosen] * s.Sds[s.Chosen] + s.Sds[worst] * s.Sds[worst]) / RolloutsPerOption );
+		if( diff > 2 * se && diff > 0 ) ++_mattered;
+		_spreadSum += diff / 10_000;
+	}
+
+	int _searched, _mattered;
+	double _spreadSum;
+
+	public SearchSummary Summary => new( _searched, _mattered, _searched == 0 ? 0 : _spreadSum / _searched );
+
+	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option, play to the end. </summary>
+	public static double Rollout( JsonObject save, string option, int seed, string rolloutPolicy = "random" )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
 			AgentGame copy = AgentGame.Restore( save );
 			var rnd = new Random( seed );
 			Determinize.Reshuffle( copy.GameState, rnd );
 			DecisionSnapshot d = copy.GetDecision()!;
 			copy.Select( d.Version, option );
-			for( int n = 0; n < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++n )
-				copy.Select( next.Version, next.Options[rnd.Next( next.Options.Length )] );
+			IPolicy policy = Policies.Create( rolloutPolicy, rnd.Next() );
+			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k )
+				copy.Select( next.Version, policy.Choose( copy, next ) );
 			return Payoff.Of( copy.GameState );
 		} ).GetAwaiter().GetResult();
 }
 
-/// <summary> One decision as a search saw it: the mean payoff of each option, and which was chosen. </summary>
-public record DecisionStats( string Prompt, string[] Options, double[] Means, int Chosen );
+/// <summary> One decision as a search saw it: each option's mean payoff and its standard deviation, and which was chosen. </summary>
+public record DecisionStats( string Prompt, string[] Options, double[] Means, double[] Sds, int Chosen );
+
+/// <summary> A policy that searches can say, after a game, how much its decisions mattered. </summary>
+public interface IReportsSearch { SearchSummary Summary { get; } }
+
+/// <param name="Searched">Decisions with a real choice (two or more options) that the search evaluated.</param>
+/// <param name="Mattered">Of those, how many had a best option clearly (beyond rollout noise) better than the worst.</param>
+/// <param name="MeanSpread">Best minus worst option, in rounds survived, averaged over the searched decisions.</param>
+public record SearchSummary( int Searched, int Mattered, double MeanSpread );
