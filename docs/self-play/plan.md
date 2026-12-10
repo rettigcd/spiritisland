@@ -131,13 +131,13 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    Remaining: run `mc` over all spirits (about 100 s a game, so e.g. 37 spirits x 16 seeds is about an hour on 16 cores), and
    check the measure means something: it should rank spirits known to be simple (e.g. River) below ones known to be fiddly.
    The noise threshold (twice the standard error) may need tuning once real numbers are in.
-4. **Make the search stronger, then decide on UCT.** Flat Monte Carlo (`mc:10`) already beats random in 96 of 96 games and
-   `rules` in 87 of 96 (`search-flat-mc.md`), but wins none. In order:
-   - `mc:10:rules` (rules rollouts) against `mc:10` on the same seeds - a better rollout policy is the cheapest strength.
-   - More rollouts per option (`mc:20`, `mc:40`) on fewer games, to see whether strength is still rising.
-   - A shortlist: skip rollouts for options that are clearly worse after a few (successive halving), to spend rollouts where they
-     decide something; this is where most of the cost goes.
-   - UCT only if those stop paying.
+4. **Make the search stronger, then decide on UCT.** Measured (`search-flat-mc.md`): `mc:10` beats random in 96 of 96 games;
+   rules rollouts (`mc:10:rules`) beat `mc:10` in 72 of 96 and **win 5** (Lightning 4, Vital Strength 1); successive halving
+   (`sh:10`) gains nothing at this budget. Decision: **`mc:<n>:rules` is the search to build on.** Remaining, in order:
+   - More rollouts (`mc:20:rules`) on the same 96 games: is strength still rising with budget?
+   - Better rollouts are the lever that paid; a slightly smarter rules policy (e.g. resolve powers before "Done", growth by
+     the spirit's energy/card needs) may pay again - but only as rollout policy, judged by the search's results.
+   - UCT only if more rollouts stop paying.
 5. **Openings table** per spirit: enumerate opening lines (growth group sequence, presence placements, early card plays), hold the
    downstream policy fixed, rank by survival (win rate once anything wins) with intervals.
 6. **Spirit evaluation** (goal 3 in full): survival and win rate against a cohort of known-balanced spirits at matched adversary
@@ -149,7 +149,8 @@ Steps keep their numbers as they finish, so the log's references to them stay va
 
 - **Answered: cost and spread** (`baseline-random.md`). A random game costs about 38 ms and asks 33 decisions, so search is
   affordable. The official score does vary (sd about 2), but in the wrong direction for a payoff - see the payoff decision above.
-- **Unknown: whether the search ever wins.** If it only learns to lose later, the openings table (step 5) ranks by survival
+- **Answered in part: the search does win, rarely** (5 of 96 with `mc:10:rules`, all fear victories). Still open: whether it
+  wins often enough to rank by win rate. If it only learns to lose later, the openings table (step 5) ranks by survival
   rather than win rate, which is a weaker claim about an opening. Step 4 answers it.
 - **Solo under-rates support spirits.** A spirit whose power is handing energy, cards or presence to *other* spirits will score as
   too weak solo when it is fine in a group. A known false negative for goal 3; flag it in the report rather than solve it now.

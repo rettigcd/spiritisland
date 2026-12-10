@@ -14,7 +14,7 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 | Games | Exception, where | Spirit #seed |
 |---|---|---|
-| 5 | `ArgumentOutOfRangeException`: countToReplace -1 - `HumanAdjustBinding` ctor via `Space.Humans` (Space.cs:167), from `HearthToken.Foritfy_RemovedPresenceAsync`. A Dahan count on the land is already negative; the cause is earlier | Hearth Vigil #174; rules: #82 #102 #127 #174 |
+| 5 | `ArgumentOutOfRangeException`: countToReplace -1 - `HumanAdjustBinding` ctor via `Space.Humans` (Space.cs:167), from `HearthToken.Foritfy_RemovedPresenceAsync`. A Dahan count on the land is already negative, and stays so (skipping it in that handler only moves the crash); the cause is earlier, near a Ravage that destroys Hearth's last presence there | Hearth Vigil #174; rules: #82 #102 #127 #174 |
 | 2 | `InvalidOperationException`: Can't find the card to reclaim - `Spirit.Reclaim` (Spirit.cs:365) | rules: Fractured Days #167, Starlight Seeks Its Form #63 |
 | 1 | `InvalidOperationException`: Pending decision was not properly awaited (after "Cleaning up Messes is a Drag" destroy presence for blight cleanup) | Grinning Trickster #199 |
 | 1 | `InvalidOperationException`: adding MM-Beast reason Added - `ManyMindsBeast.HandleTokenAddedAsync` (AJoiningOfSwarmsAndFlocks.cs:77) | Many Minds Move as One #127 |

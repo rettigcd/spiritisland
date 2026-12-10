@@ -157,3 +157,18 @@ crash is where it is noticed, not where it happens; it needs its own hunt.
 
 Also added `sh:<n>[:rules]`: the same rollout budget as `mc:<n>`, spent by successive halving (each round splits its share over
 the options still in, then drops the worse half). The step 3 "mattered" test now uses each option's own rollout count.
+
+## 2026-12-10 17:19
+
+Step 4: **rules rollouts win games.** On the same 96 games (River, Lightning, Vital Strength; seeds 1-32), `mc:10:rules` beats
+`mc:10` in 72 (worse in 22), survives 7.1 rounds against 5.9, and **wins 5**: Lightning #13 #16 #18 #24 and Vital Strength #24,
+all fear victories (Terror Level 2-3, rounds 5-8). These are the first wins by a search. Successive halving (`sh:10`) gained
+nothing at this budget (50 better, 45 worse). Decision: `mc:<n>:rules` is the search to build on; halving stays available but
+is not the default. Details in `search-flat-mc.md`.
+
+Noted for step 3: "choices that mattered" moves with the policy (River / Lightning / Vital: 35/41/43% under `mc:10:rules`,
+25/25/30% under `sh:10`), so spirits are only comparable within one policy and budget.
+
+Hearth Vigil's negative Dahan count: skipping non-positive counts in `HearthToken.Foritfy_RemovedPresenceAsync` only moved the
+crash, so the count stays negative - real state corruption, near a Ravage that destroys Hearth's last presence in a land.
+Reverted; still open in `engine-bugs.md`.
