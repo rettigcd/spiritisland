@@ -12,10 +12,14 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
-None: every crash from the two baseline runs is fixed (see `log.md`). New ones from later runs go here.
+Every crash from the two baseline runs is fixed (see `log.md`). These are from the `rules2` run (same matrix; add `--policy rules2`):
 
 | Games | Exception, where | Spirit #seed |
 |---|---|---|
+| 2 | `InvalidOperationException`: Sequence contains no matching element - `TriggerAfterNoRavageOrBuild.AfterInvaderPhase` | Breath of Darkness #2, #26 |
+| 1 | Not finished after 20,000 decisions | Breath of Darkness #66 |
+| 1 | `InvalidOperationException`: Cannot remove 1 T@2 - `InvaderBinding.ApplyDamageTo1` | Hearth Vigil #23 |
+| 1 | `InvalidOperationException`: Cannot remove 1 A7:2D@2,2RHoSaS - `Space.Destroy` (Space.cs:364) | Rising Heat of Stone and Sand #25 |
 
 ## Rulings made while fixing (for the author to review)
 

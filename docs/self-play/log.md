@@ -188,3 +188,12 @@ Fixed the last three engine bugs from the baseline runs, all Hearth Vigil. Every
 - **Negative Dahan count** (5 games). A Dahan whose damage only Hearth's +4 was holding up, destroyed in a Ravage, was destroyed twice: once when it lost the bonus, then again by the removal. Decision: a Dahan destroyed anyway is destroyed once; one moved out dies on the way and nothing arrives. Flagged for review. Tests: `FortifyHeart_Tests`.
 - **"Cannot remove 1 T@2"** (#23). Keep Watch for New Incursions took a strifed Town losing its Strife mid-Ravage (a replacement) for a new invader, and destroyed it under the Ravage. It now ignores replacements.
 - **20,000-decision loop** (#46). Loyal Guardian offered "all presence still there", but presence frozen by Settle Into Hunting-Grounds never left. It now offers the count present at the start. (A general fix in `TokenMover` broke Stubborn Solidity's deliberate "pick a frozen piece, use up quota" behavior, so I kept the fix local.)
+
+## 2026-12-10 17:47
+
+Step 4: added a threat-aware rules policy, `rules2`, as a candidate rollout policy. It adds two rules to `rules`, both read from the face-up invader cards:
+- Power targets weight a land's invaders Ã—3 where the Ravage card matches it, and +2 where the Build card does.
+- Pushes move invaders out of lands about to Ravage or Build, into lands that aren't.
+
+On its own, over all 37 spirits Ã— 200 seeds (board A, no adversary), it beats `rules` on the same games: 2,337 better, 1,271 worse. Mean rounds survived rise from 4.08 to 4.24, and the official score from 1.44 to 1.60. It wins 1 game to `rules`' 2. Next: does it make better rollouts (`mc:10:rules2` against `mc:10:rules`)?
+Also, `rules` re-run on today's engine: 7,400 games, 0 errors, so the engine fixes hold. `rules2` reaches new paths and found 4 new bugs (5 games), listed in `engine-bugs.md`.
