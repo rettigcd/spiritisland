@@ -277,3 +277,12 @@ Changes:
 - `--opening-rounds` (the author's strategy covers rounds 1-3).
 - The summary now counts, pick by pick, what the best lines chose.
 - `Abstract` drops the " [2]" that tells apart options with the same text, which had split identical growth choices.
+
+## 2026-12-10 18:57
+
+Step 5, River over 3 rounds (16 seeds), and the author's strategy tested against it. Details are in `openings-river.md`.
+- **The free search mostly agrees with the author.** It takes presence from the card-play track (16 of 22 picks in round 1, 21 of 22 in round 2) and chooses growth 2 in round 2 (12 of 16). In round 3 it mostly reclaims; that may be an artifact of the downstream policy.
+- **Added `--only <regex>`,** which searches only within a given strategy. With the author's line (growth 2 in every round, presence only from card plays), survival is even with the free search.
+- **The author's line is the only River play that has ever won:** 5 of 1,024 rollouts. The free search's best lines won none.
+
+Decision: the search's next weakness to fix is that it can't see rare wins. 8 rollouts per option almost never contain a 0.5% win, and the payoff ranks survival first. Plan updated with the options.

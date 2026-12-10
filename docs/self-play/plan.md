@@ -149,7 +149,13 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    fixed). Finalists, plus the policy's own opening as a yardstick, are then re-scored with `--final` fresh rollouts, because
    the best of many noisy scores is biased upward. Per spirit it prints each seed's best line with the land taken out
    ("2 energy => A4" is "2 energy"), how much it beats the yardstick by, and which growth choices recur. Remaining:
-   - Run it over all spirits (a few seeds each), with the best rollout policy step 4 finds.
+   - First result: `openings-river.md`. The search agrees with the author's River strategy on the card-play track and
+     mostly on growth, but only the author's line ever won (5 of 1,024 rollouts). **Next: make the search see wins** -
+     the payoff ranks survival first and 8 rollouts rarely contain a 0.5% win. Options: a payoff term for win progress
+     (fear toward the next Terror Level, invaders destroyed), more rollouts for the finalists' parent decisions, or a
+     win-only re-scoring of the final beam with many rollouts. Test each by whether the free search then finds the
+     author's line (or one that wins as often).
+   - Then run it over all spirits (a few seeds each).
    - Check the result against what the author knows (`strategies/Lightning.txt`, `strategies/thunderspeaker.txt`,
      `strategies/River.txt`). Decision (2026-12-10, with the author): these strategies are a **check and a competitor, never
      an input**. The search must find an opening on its own; the author's opening can be added as one more finalist, scored
