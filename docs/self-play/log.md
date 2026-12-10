@@ -181,3 +181,10 @@ Fixed four more engine bugs from the baseline runs; each failing game now plays 
 - **Hazards Spread Across the Island** copied Many Minds' presence-Beast itself (Many Minds #127). It now adds an ordinary Beast.
 - **Absorb Corruption** did not await its blight removal, so Grinning Trickster's presence-destroy decision was left hanging (Trickster #199). Also, Cleaning up Messes is a Drag now skips Let's See What Happens, as its text says.
 Still open: Hearth Vigil (negative Dahan; T@2 removal; a 20,000-decision loop).
+
+## 2026-12-10 17:42
+
+Fixed the last three engine bugs from the baseline runs, all Hearth Vigil. Every crash those 14,800 games found is now fixed, and each failing game replays to a normal defeat. All 1902 engine tests pass, including 2 new ones.
+- **Negative Dahan count** (5 games). A Dahan whose damage only Hearth's +4 was holding up, destroyed in a Ravage, was destroyed twice: once when it lost the bonus, then again by the removal. Decision: a Dahan destroyed anyway is destroyed once; one moved out dies on the way and nothing arrives. Flagged for review. Tests: `FortifyHeart_Tests`.
+- **"Cannot remove 1 T@2"** (#23). Keep Watch for New Incursions took a strifed Town losing its Strife mid-Ravage (a replacement) for a new invader, and destroyed it under the Ravage. It now ignores replacements.
+- **20,000-decision loop** (#46). Loyal Guardian offered "all presence still there", but presence frozen by Settle Into Hunting-Grounds never left. It now offers the count present at the start. (A general fix in `TokenMover` broke Stubborn Solidity's deliberate "pick a frozen piece, use up quota" behavior, so I kept the fix local.)
