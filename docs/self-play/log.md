@@ -172,3 +172,12 @@ Noted for step 3: "choices that mattered" moves with the policy (River / Lightni
 Hearth Vigil's negative Dahan count: skipping non-positive counts in `HearthToken.Foritfy_RemovedPresenceAsync` only moved the
 crash, so the count stays negative - real state corruption, near a Ravage that destroys Hearth's last presence in a land.
 Reverted; still open in `engine-bugs.md`.
+
+## 2026-12-10 17:26
+
+Fixed four more engine bugs from the baseline runs; each failing game now plays to a normal defeat, and all 1900 engine tests pass.
+- **Reclaim 1 instead of discard** offered cards that had already left play (Starlight #63, Fractured Days #167). It now offers only cards still in play or in the discard pile.
+- **Vitality** tried to cancel Blight that was being moved in, which the engine forbids (Towering Roots #82). Decision: Vitality stops added Blight only. This is flagged for the author in `engine-bugs.md`.
+- **Hazards Spread Across the Island** copied Many Minds' presence-Beast itself (Many Minds #127). It now adds an ordinary Beast.
+- **Absorb Corruption** did not await its blight removal, so Grinning Trickster's presence-destroy decision was left hanging (Trickster #199). Also, Cleaning up Messes is a Drag now skips Let's See What Happens, as its text says.
+Still open: Hearth Vigil (negative Dahan; T@2 removal; a 20,000-decision loop).
