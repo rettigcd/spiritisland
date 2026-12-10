@@ -233,3 +233,12 @@ One engine error appeared: River #24, "SI01: Disposing Spirit_Power but .Current
 
 Fixed the engine error `mc:20:rules` hit (River #24, "SI01: Disposing Spirit_Power but .Current is Invader"). Manifest Incarnation makes the invaders Ravage. When a stopper skipped that Ravage, `RavageBehavior.Exec` returned without disposing its Invader scope, so the power's scope failed to dispose. The scope is now disposed however the Ravage ends. Habsburg's Migratory Herders never disposed its scope at all; it now does.
 The replay finishes as a normal defeat. All 1905 engine tests pass, including the new `RavageScope_Tests`, which fails without the fix.
+
+## 2026-12-10 18:15
+
+Step 4: `mc:10:rules2` on the 96 benchmark games, against `mc:10:rules` (95 in both). Details are in `search-flat-mc.md`.
+- **Survival improved more than doubling the budget did:** 7.05 â†’ 7.75 rounds, better in 56 games and worse in 38. It also beats `mc:20:rules` (7.4 rounds) at about half the cost.
+- **Wins fell from 5 to 3.** That's few games, but plausible: `rules2` defends the land about to Ravage, while Lightning wins by fear.
+
+Decision: `rules2` becomes the default rollout policy when survival is the measure (the openings table). Win rate needs a different lever. Candidates: fear-aware rules, or a payoff that weighs fear progress higher once the Terror Level is close.
+New engine error: River #31 (`mc:10:rules2`) failed restoring a save (`SpaceSpecByLabel`: no space with that label). A replay is running.
