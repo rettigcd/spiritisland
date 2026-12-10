@@ -257,3 +257,11 @@ The author gave River's strategy, saved as `strategies/River.txt`:
 
 Decision (agreed with the author): strategies are a check and a competitor, not an input to any policy. That keeps step 5 and step 6 results untainted.
 Next: run the openings search on River and compare it with this strategy.
+
+## 2026-12-10 18:48
+
+Fixed two Weave Together the Fabric of Place bugs that `mc:10:rules2` found in River #31. In both, the live game and a reloaded copy disagreed, so search rollouts failed.
+- **The joined land was not saved:** a game saved while two lands were woven could not be loaded. The island's save now records woven lands, and restore weaves them again. This also affected the web app's save/load. Test: `Island_SavedWhileWoven_RestoresTheWovenLand`.
+- **Splitting the land up left the neighbors linked to it.** The undo passes a new object equal to the woven land, and `Board.Remove` disconnected that object (which has no links) instead of the board's own. The woven land stayed reachable, for example as a target. `Board.Remove` now uses the board's own instance. Test: `Unweaving_LeavesNoLinkToTheWovenLand`, which fails without the fix.
+
+All 1908 engine tests and 257 web tests pass (the web run predates the second fix, which only touches the board).

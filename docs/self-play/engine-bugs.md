@@ -12,7 +12,7 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
-None. Every crash from the `random`, `rules` and `rules2` runs is fixed (see `log.md`). New ones from later runs go here.
+None. Every crash from the `random`, `rules` and `rules2` runs, and from the `mc` runs on the 96 benchmark games, is fixed (see `log.md`). New ones from later runs go here.
 
 | Games | Exception, where | Spirit #seed |
 |---|---|---|
