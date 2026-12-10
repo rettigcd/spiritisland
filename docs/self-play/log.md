@@ -206,3 +206,14 @@ Fixed the 4 engine bugs the `rules2` run found. Each game now replays to a norma
 - **Keep Watch for New Incursions**, used twice on one land, damaged a Town that the first use had already destroyed (Hearth #23). It now skips invaders that are no longer there.
 - **Blistering Heat** destroyed a damaged invader killed by its -1 Health before it had arrived (Rising Heat #25). It now destroys it after it lands.
 Pattern noted: three loops so far came from "all"/unlimited movers meeting pieces that can't move. A general fix in `TokenMover` (stop offering a refused piece) conflicts with Stubborn Solidity's tested behavior, so each one is fixed where it starts.
+
+## 2026-12-10 17:56
+
+Step 5: built the openings search (`--openings`, `SpiritIsland.SelfPlay/Openings.cs`).
+Decision: **beam search, not enumeration.** River's round 1 alone has about 7 growth Ã— 18 Ã— 32 placements Ã— 15 card plays, roughly 60,000 lines, and each line needs dozens of rollouts.
+- The search walks the round-1 opening decisions (growth, presence placement, cards played). It scores every option of every kept line by K rollouts and keeps the best B lines.
+- The `--policy` plays everything else, so the downstream play is held fixed.
+- The finalists, plus the policy's own opening (the yardstick), are re-scored with fresh rollouts. Picking the best of many noisy scores favors the lucky ones, and fresh samples remove that bias.
+- The summary takes the land out of each pick ("2 energy => A4" becomes "2 energy"), because lands vary by seed.
+
+Smoke test (River #1, tiny budget): the policy's own opening was the best finalist. `Rollout` now also accepts no first option.

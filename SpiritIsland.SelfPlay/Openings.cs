@@ -1,0 +1,162 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using SpiritIsland.Agent;
+
+namespace SpiritIsland.SelfPlay;
+
+/// <summary>
+/// Step 5, the openings table: a beam search over one game's round-1 opening choices (growth, where presence goes, which
+/// cards are played; see <see cref="IsOpening"/>). Everything else - power targets, pushes, later rounds - is played by the
+/// rollout policy, so an opening is judged with the downstream play held fixed.
+/// <para>
+/// At each opening decision every option of every line in the beam is scored by <see cref="Rollouts"/> rollouts (unseen cards
+/// reshuffled each time), and the best <see cref="Beam"/> lines go on. The finished lines, plus the line the rollout policy
+/// would have played itself (the yardstick), are then scored again with <see cref="FinalRollouts"/> fresh rollouts: picking the
+/// best of many noisy scores favours the lucky ones, and fresh samples remove that bias.
+/// </para>
+/// </summary>
+public sealed partial class OpeningSearch( int rollouts, int beam, int finalRollouts, string rolloutPolicy ) {
+
+	public int Rollouts { get; } = rollouts;
+	public int Beam { get; } = beam;
+	public int FinalRollouts { get; } = finalRollouts;
+	public string RolloutPolicy { get; } = rolloutPolicy;
+
+	/// <summary> The choices that make an opening: round 1's growth, presence placement and card plays. </summary>
+	public static bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber == 1 && (
+		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" ) );
+
+	/// <summary> An opening pick with the land taken out ("2 energy => A4" is "2 energy"): lands differ from game to game. </summary>
+	public static string Abstract( string pick ) => LandPart().Replace( pick, "" );
+
+	[GeneratedRegex( @" => \S+$" )]
+	private static partial Regex LandPart();
+
+	sealed record Line( string Save, string[] Picks, double Mean );
+
+	/// <summary> Searches one game's openings. Lines come back best first; the rollout policy's own line is marked. </summary>
+	public IReadOnlyList<OpeningResult> Search( Setup setup, int gameSeed ) => Task.Run( () => {
+		var rnd = new Random( gameSeed );
+		var game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
+		IPolicy filler = Policies.Create( RolloutPolicy, gameSeed ); // the non-opening decisions between opening ones
+		AdvanceToOpening( game, filler, [] );
+		string start = game.Save().ToJsonString();
+
+		// The yardstick: the rollout policy's own opening.
+		var own = new List<string>();
+		AdvanceToOpening( game, filler, own, playOpenings: true );
+		string ownEnd = game.Save().ToJsonString();
+		var lines = new List<Line> { new( start, [], 0 ) };
+		while( true ) {
+			var next = new List<Line>();
+			bool expanded = false;
+			foreach( Line line in lines ) {
+				AgentGame g = AgentGame.Restore( JsonNode.Parse( line.Save )!.AsObject() );
+				if( g.GetDecision() is not { } d || !IsOpening( g.GameState, d ) ) { next.Add( line ); continue; }
+				expanded = true;
+				foreach( string option in d.Options ) {
+					double mean = Enumerable.Range( 0, Rollouts )
+						.Average( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( line.Save )!.AsObject(), option, rnd.Next(), RolloutPolicy ) );
+					AgentGame child = AgentGame.Restore( JsonNode.Parse( line.Save )!.AsObject() );
+					child.Select( child.GetDecision()!.Version, option );
+					AdvanceToOpening( child, Policies.Create( RolloutPolicy, rnd.Next() ), [] );
+					next.Add( new Line( child.Save().ToJsonString(), [.. line.Picks, option], mean ) );
+				}
+			}
+			lines = [.. next.OrderByDescending( l => l.Mean ).Take( Beam )];
+			if( !expanded ) break;
+		}
+
+		// Fresh scores for the finalists and the yardstick.
+		var results = lines.Select( l => Score( l.Save, l.Picks, false, rnd ) ).ToList();
+		results.Add( Score( ownEnd, [.. own], true, rnd ) );
+		return (IReadOnlyList<OpeningResult>)[.. results.OrderByDescending( r => r.Mean )];
+	} ).GetAwaiter().GetResult();
+
+	OpeningResult Score( string save, string[] picks, bool isOwn, Random rnd ) {
+		double[] samples = [.. Enumerable.Range( 0, FinalRollouts ).Select( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( save )!.AsObject(), null, rnd.Next(), RolloutPolicy ) )];
+		double mean = samples.Average();
+		double sd = samples.Length < 2 ? 0 : Math.Sqrt( samples.Sum( x => (x - mean) * (x - mean) ) / (samples.Length - 1) );
+		return new OpeningResult( picks, isOwn, mean, sd / Math.Sqrt( samples.Length ), samples.Count( x => x >= 1_000_000 ), samples.Length );
+	}
+
+	/// <summary>
+	/// Plays the non-opening decisions with <paramref name="filler"/> until the next opening decision (or, with
+	/// <paramref name="playOpenings"/>, plays those too, recording them, until round 1 is over).
+	/// </summary>
+	static void AdvanceToOpening( AgentGame game, IPolicy filler, List<string> openingPicks, bool playOpenings = false ) {
+		for( int k = 0; k < GameRunner.MaxDecisions && game.GetDecision() is { } d; ++k ) {
+			bool opening = IsOpening( game.GameState, d );
+			if( opening && !playOpenings ) return;
+			if( !opening && game.GameState.RoundNumber > 1 ) return;
+			string pick = filler.Choose( game, d );
+			if( opening ) openingPicks.Add( pick );
+			game.Select( d.Version, pick );
+		}
+	}
+}
+
+/// <summary> One opening line: its picks, whether it is the rollout policy's own, and its fresh score. </summary>
+/// <param name="Mean"> Mean <see cref="Payoff"/>: 10,000 per invader card drawn before the loss, 1,000,000+ for a win. </param>
+/// <param name="Se"> Standard error of <paramref name="Mean"/>. </param>
+public record OpeningResult( string[] Picks, bool IsOwn, double Mean, double Se, int Wins, int Rollouts ) {
+	public double Cards => Mean / 10_000;
+}
+
+/// <summary> Runs <see cref="OpeningSearch"/> over setups x seeds: a CSV row per line found, a summary per spirit to the console. </summary>
+public static class OpeningsRun {
+
+	public const string Header = "spirit,board,adversary,level,gameSeed,rank,own,cards,se,wins,rollouts,picks";
+
+	public static int Run( Setup[] setups, int[] seeds, OpeningSearch search, int threads, string outPath ) {
+		var jobs = new System.Collections.Concurrent.ConcurrentQueue<(Setup Setup, int Seed)>( from s in setups from seed in seeds select (s, seed) );
+		int total = jobs.Count, done = 0;
+		var found = new List<(Setup Setup, int Seed, IReadOnlyList<OpeningResult> Lines)>();
+		object gate = new();
+		ThreadPool.SetMinThreads( Math.Max( 4 * threads, 32 ), Math.Max( 4 * threads, 32 ) ); // each job blocks on its rollouts' tasks
+		var sw = System.Diagnostics.Stopwatch.StartNew();
+		using var csv = new StreamWriter( outPath );
+		csv.WriteLine( Header );
+		Console.WriteLine( $"{total} openings searches, rollouts {search.Rollouts}/option, beam {search.Beam}, final {search.FinalRollouts}, policy '{search.RolloutPolicy}', {threads} at a time -> {Path.GetFullPath( outPath )}" );
+		var workers = Enumerable.Range( 0, threads ).Select( _ => new Thread( () => {
+			while( jobs.TryDequeue( out var job ) ) {
+				IReadOnlyList<OpeningResult> lines;
+				try { lines = search.Search( job.Setup, job.Seed ); }
+				catch( Exception ex ) { lock( gate ) Console.Error.WriteLine( $"  {job.Setup.Spirit} #{job.Seed}: {GameRunner.Describe( ex )}" ); continue; }
+				lock( gate ) {
+					found.Add( (job.Setup, job.Seed, lines) );
+					for( int i = 0; i < lines.Count; ++i ) {
+						OpeningResult r = lines[i];
+						csv.WriteLine( string.Join( ",", Csv( job.Setup.Spirit ), job.Setup.Board, job.Setup.Adversary ?? "", job.Setup.Level, job.Seed, i + 1,
+							r.IsOwn ? 1 : 0, F( r.Cards ), F( r.Se / 10_000 ), r.Wins, r.Rollouts, Csv( string.Join( " | ", r.Picks ) ) ) );
+					}
+					csv.Flush();
+					Console.Error.WriteLine( $"  {++done}/{total} done, {sw.Elapsed:hh\\:mm\\:ss}" );
+				}
+			}
+		} ) { IsBackground = true } ).ToList();
+		workers.ForEach( w => w.Start() );
+		workers.ForEach( w => w.Join() );
+
+		foreach( var spirit in found.GroupBy( f => f.Setup.Label ).OrderBy( g => g.Key ) ) {
+			Console.WriteLine( spirit.Key );
+			var gains = new List<double>();
+			int clear = 0;
+			foreach( var (_, seed, lines) in spirit.OrderBy( f => f.Seed ) ) {
+				OpeningResult best = lines[0], own = lines.Single( l => l.IsOwn );
+				double gain = best.Cards - own.Cards, se = Math.Sqrt( best.Se * best.Se + own.Se * own.Se ) / 10_000;
+				gains.Add( gain );
+				if( gain > 2 * se ) ++clear;
+				Console.WriteLine( $"  #{seed,-3} best {best.Cards,5:0.00}+-{best.Se / 10_000:0.00} (wins {best.Wins}/{best.Rollouts})  own {own.Cards,5:0.00}+-{own.Se / 10_000:0.00}  {(best.IsOwn ? "(own is best)" : string.Join( " | ", best.Picks.Select( OpeningSearch.Abstract ) ))}" );
+			}
+			Console.WriteLine( $"  best opening beats the policy's own by {gains.Average():0.00} invader cards on average; clearly (2 SE) in {clear} of {gains.Count} games" );
+			var growth = spirit.Select( f => f.Lines[0].Picks.FirstOrDefault() ).Where( p => p is not null ).GroupBy( p => p! ).OrderByDescending( g => g.Count() );
+			Console.WriteLine( "  best lines' growth: " + string.Join( "; ", growth.Select( g => $"{g.Count()}x {g.Key}" ) ) );
+		}
+		Console.WriteLine( $"{found.Count} of {total} searches in {sw.Elapsed:hh\\:mm\\:ss}" );
+		return 0;
+	}
+
+	static string F( double x ) => x.ToString( "0.000", System.Globalization.CultureInfo.InvariantCulture );
+	static string Csv( string s ) => s.Contains( ',' ) || s.Contains( '"' ) ? "\"" + s.Replace( "\"", "\"\"" ) + "\"" : s;
+}

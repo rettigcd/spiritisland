@@ -35,6 +35,12 @@ if( opts.ContainsKey( "replay" ) ) {
 Setup[] setups = Args.Setups( opts );
 int[] seeds = Args.Seeds( opts );
 int threads = int.Parse( opts.GetValueOrDefault( "threads", Environment.ProcessorCount.ToString( CultureInfo.InvariantCulture ) ), CultureInfo.InvariantCulture );
+
+if( opts.ContainsKey( "openings" ) ) { // step 5: beam search over round-1 openings, rollouts by --policy
+	int Opt( string key, int dflt ) => int.Parse( opts.GetValueOrDefault( key, dflt.ToString( CultureInfo.InvariantCulture ) ), CultureInfo.InvariantCulture );
+	var search = new OpeningSearch( Opt( "rollouts", 8 ), Opt( "beam", 4 ), Opt( "final", 64 ), policy );
+	return OpeningsRun.Run( setups, seeds, search, threads, opts.GetValueOrDefault( "out", $"openings-{DateTime.Now:yyyyMMdd-HHmmss}.csv" ) );
+}
 var timeout = TimeSpan.FromSeconds( double.Parse( opts.GetValueOrDefault( "timeout", "300" ), CultureInfo.InvariantCulture ) );
 string outPath = opts.GetValueOrDefault( "out", $"selfplay-{DateTime.Now:yyyyMMdd-HHmmss}.csv" );
 
@@ -84,6 +90,11 @@ static class Args {
 		  --in-process                   no worker processes: an engine crash ends the run
 		  --out <file.csv>               one row per game                         [selfplay-<time>.csv]
 		  --replay                       one setup, one seed: print every decision
+		  --openings                     step 5: per setup and seed, beam-search the round-1 opening (growth,
+		                                 presence, cards played); --policy plays everything else  
+		    --rollouts <n>               per option, while searching              [8]
+		    --beam <n>                   lines kept at each opening decision      [4]
+		    --final <n>                  fresh rollouts scoring each finalist     [64]
 		""";
 
 	public static Dictionary<string, string> Parse( string[] args ) {
