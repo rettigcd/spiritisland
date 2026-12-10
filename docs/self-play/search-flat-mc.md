@@ -60,3 +60,21 @@ Same 96 games, compared with `mc:10:rules` (95 games in both; River #24 hit an e
 - Cost: 37 minutes for the 96 games against 15 (about 2.5 times, not 2: later, longer games).
 - Step 3 under `mc:20:rules`: "choices that mattered" River 39%, Lightning 47%, Vital 51% (35% / 41% / 43% at `mc:10:rules`). More rollouts
   shrink the noise, so more differences pass the 2-SE bar: the measure depends on the budget as well as the policy.
+
+## Threat-aware rollouts: `mc:10:rules2`
+
+Same games, compared with `mc:10:rules` (95 in both; River #31 hit an engine error):
+
+| Spirit | Wins (rules / rules2 rollouts) | Rounds | Official score | Better / worse |
+|---|---|---|---|---|
+| Lightning's Swift Strike | 4 / 3 | 6.9 / 6.8 | 5.3 / 4.7 | 16 / 16 |
+| River Surges in Sunlight | 0 / 0 | 6.0 / **7.7** | 3.0 / 4.7 | 22 / 9 |
+| Vital Strength of the Earth | 1 / 0 | 8.2 / 8.7 | 4.4 / 4.8 | 18 / 13 |
+| All three | 5 / 3 | 7.05 / **7.75** | 4.2 / 4.7 | 56 / 38 |
+
+- **Better rollouts beat more rollouts for survival:** `mc:10:rules2` survives longer than `mc:20:rules` (7.7 against 7.4
+  rounds, better in 53 games, worse in 38) at about half the cost (21 minutes against 37).
+- **But it wins less** (3 against 5 and 8). Few wins, so this may be noise, but the direction is plausible: `rules2` aims at
+  the land about to Ravage (defence), while Lightning's wins are fear victories that come from hitting many invaders. The
+  payoff ranks survival above fear, so the search follows.
+- River gains most (+1.7 rounds), Lightning nothing: the threat-aware rules help a defensive spirit, not a fear one.
