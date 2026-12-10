@@ -22,7 +22,7 @@ public static class GameRunner {
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
-				if( e is ExceptionEntry ex ) error ??= Describe( ex.Ex );
+				if( e is ExceptionEntry ex ) { error ??= Describe( ex.Ex ); trace?.Invoke( "    EXCEPTION: " + ex.Ex ); }
 				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
 			};
 			IPolicy policy = Policies.Create( policyName, agentSeed );

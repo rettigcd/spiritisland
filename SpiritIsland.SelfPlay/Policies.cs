@@ -14,12 +14,14 @@ public interface IPolicy {
 /// <summary> Makes a policy for one game. Policies are named on the command line. </summary>
 public static class Policies {
 
-	public static readonly string[] Names = ["random"];
+	public static readonly string[] Names = ["random", "rules", "mc:<rollouts per option> (flat Monte Carlo, e.g. mc:20)"];
 
-	public static IPolicy Create( string name, int agentSeed ) => name switch {
-		"random" => new RandomPolicy( agentSeed ),
-		_ => throw new ArgumentException( $"Unknown policy '{name}'. Options: {string.Join( ", ", Names )}" ),
-	};
+	public static IPolicy Create( string name, int agentSeed ) {
+		if( name == "random" ) return new RandomPolicy( agentSeed );
+		if( name == "rules" ) return new RulesPolicy( agentSeed );
+		if( name.StartsWith( "mc:" ) && int.TryParse( name[3..], out int n ) && n > 0 ) return new FlatMonteCarloPolicy( agentSeed, n );
+		throw new ArgumentException( $"Unknown policy '{name}'. Options: {string.Join( ", ", Names )}" );
+	}
 }
 
 /// <summary> The baseline: uniform among the offered options. Same choices as <see cref="RandomAgent"/> for the same seed. </summary>
