@@ -83,3 +83,24 @@ survived adds 1 but costs more in Dahan and Blight, and the top-scoring spirits 
 guided by it would learn to lose fast, the opposite of the author's "how long it took to lose". The payoff is now ordered: win,
 then invader cards drawn, then fear cards earned, then Dahan minus Blight. The runner still reports the official score unaltered,
 and policies are compared on rounds survived first while nothing wins.
+
+## 2026-12-10 16:42
+
+Step 2, rule-based half: `rules` policy written (`SpiritIsland.SelfPlay/RulesPolicy.cs`) and measured on the same 7,400 games.
+Rules: never "Done" while something else is offered; growth reclaims at 1 card in hand, else places presence, else gains a card;
+a power's land is the one with the most invaders (City 3, Town 2, Explorer 1); damage goes to the invader closest to dying.
+Everything else is random. Against random on the same seeds it does better in 4,475 games and worse in 1,902, survives 0.25
+rounds longer on average, and earns about four times the fear (0.65 cards a game). **It won 2 games** (Eyes Watch from the
+Trees #2, fear victory at Terror Level 3 in round 7; #102, Terror Level 2 in round 4), the first wins by any policy. Fractured Days is the one spirit it plays worse than random.
+
+Decision: the rules read only what a player sees (hand, board) and option text; they are a baseline, not a project - no more
+rules get added unless the search needs a better rollout policy.
+
+Step 4 started: determinization (`InvaderDeck.ShuffleUnrevealed` within each stage, `PowerCardDeck.ShuffleUnseen` keeping pile
+sizes, `Fear.ShuffleUnearned`), the payoff (`Payoff.Of`) and flat Monte Carlo (`mc:<rollouts per option>`). A rollout restores
+the game from `AgentGame.Save()` in its own task (ActionScope is ambient), reshuffles, takes the option and plays randomly to the
+end. One `mc:5` game took 41 s (33 ms a rollout).
+
+Fixed **Call to Guard** (found by the rules run, 20 games): its "damage added Invaders" mod fired on any piece added, so Blight
+added to the land was cast to an Invader; it also damaged only one of several Invaders added together. Tests:
+`SpiritIsland.Tests/Minor/CallToGuard_Tests.cs`.

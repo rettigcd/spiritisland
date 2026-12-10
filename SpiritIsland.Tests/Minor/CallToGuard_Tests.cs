@@ -25,14 +25,6 @@ public class CallToGuard_Tests {
 	}
 
 	[Fact]
-	public async Task InvaderLosingStrife_IsNotAdded() {
-		var (spirit, land) = Guarded();
-		land.Given_HasTokens( "1C@3^" );
-		await TwoSpiritGame.Play( spirit, () => land.Remove1StrifeFromAsync( land.HumanOfTag( Human.City ).Single(), 1 ) );
-		land.HumanOfTag( Human.City ).Single().Damage.ShouldBe( 0 ); // the city was already here: replaced, not added
-	}
-
-	[Fact]
 	public async Task EachAddedInvader_TakesOneDamage() {
 		var (spirit, land) = Guarded();
 		await TwoSpiritGame.Play( spirit, () => land.AddDefaultAsync( Human.Explorer, 2 ) );

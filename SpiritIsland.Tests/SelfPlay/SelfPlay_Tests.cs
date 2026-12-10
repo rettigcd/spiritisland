@@ -77,4 +77,79 @@ public class SelfPlay_Tests {
 		Summary.CauseGroup( "Blighted Island-All Things Weaken" ).ShouldBe( "Blighted Island" );
 		Summary.CauseGroup( "Ember-Eyed Behemoth is Destroyed" ).ShouldBe( "Ember-Eyed Behemoth is Destroyed" );
 	}
+
+	#region Search
+
+	static GameState NewGame( int seed = 1 ) {
+		var gs = SpiritIsland.Agent.GameSetup.Build( new SpiritIsland.Agent.NewGameRequest( RiverSurges.Name, "A", seed ) );
+		gs.Initialize();
+		return gs;
+	}
+
+	[Fact]
+	public void Reshuffle_KeepsEachInvaderStageInPlace_AndTheSameCards() {
+		GameState gs = NewGame();
+		InvaderCard[] before = [.. gs.InvaderDeck.UnrevealedCards];
+
+		gs.InvaderDeck.ShuffleUnrevealed( new Random( 3 ) );
+
+		InvaderCard[] after = [.. gs.InvaderDeck.UnrevealedCards];
+		after.Select( c => c.InvaderStage ).ShouldBe( before.Select( c => c.InvaderStage ) );
+		after.ShouldBe( before, ignoreOrder: true );
+		after.ShouldNotBe( before ); // (seed 3 does move them)
+	}
+
+	[Fact]
+	public void Reshuffle_PowerDeck_ChangesTheHiddenOrder_NotTheCards() {
+		GameState real = NewGame(), copy = NewGame(); // same seed: same deck order
+		int size = real.MinorCards!.PileCount;
+		copy.MinorCards!.ShuffleUnseen( new Random( 5 ) );
+
+		string[] realTop = [.. real.MinorCards.Flip( 4 ).Select( c => c.Title )];
+		string[] copyTop = [.. copy.MinorCards.Flip( 4 ).Select( c => c.Title )];
+		copyTop.ShouldNotBe( realTop );
+		copy.MinorCards.PileCount.ShouldBe( size );
+	}
+
+	[Fact]
+	public void Reshuffle_FearDeck_KeepsTheCount() {
+		GameState gs = NewGame();
+		int count = gs.Fear.Deck.Count;
+		gs.Fear.ShuffleUnearned( new Random( 1 ) );
+		gs.Fear.Deck.Count.ShouldBe( count );
+	}
+
+	[Fact]
+	public void Payoff_AnyWin_BeatsAnyLoss_AndSurvivalLeadsALoss() {
+		GameRecord Loss( int cardsOut, int fear, int dahan, int blight ) => new( River, "x", 1, 1, "Defeat", "", 0, 0, 0, cardsOut, dahan, blight, fear, 0, 0, 0, 0, 0, 0, null );
+		GameRecord win = new( River, "x", 1, 1, "Victory", "", 0, -20, 0, 12, 0, 30, 0, 0, 0, 0, 0, 0, 0, null );
+
+		Payoff.Of( win ).ShouldBeGreaterThan( Payoff.Of( Loss( 12, 9, 20, 0 ) ) );
+		Payoff.Of( Loss( 6, 0, 0, 20 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 9, 20, 0 ) ) ); // a round survived beats fear and Dahan
+		Payoff.Of( Loss( 5, 1, 0, 20 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 0, 20, 0 ) ) ); // a fear card beats Dahan minus Blight
+		Payoff.Of( Loss( 5, 0, 4, 1 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 0, 3, 1 ) ) );
+	}
+
+	[Fact]
+	public void Rollout_LeavesTheRealGameAlone() {
+		var game = new SpiritIsland.Agent.AgentGame( new SpiritIsland.Agent.NewGameRequest( RiverSurges.Name, "A", 2 ) );
+		var d = game.GetDecision()!;
+		string before = game.Save().ToJsonString();
+
+		FlatMonteCarloPolicy.Rollout( game.Save(), d.Options[0], seed: 1 );
+
+		game.Save().ToJsonString().ShouldBe( before );
+		game.GetDecision()!.Version.ShouldBe( d.Version );
+	}
+
+	[Fact]
+	public void RulesPolicy_FinishesGames() {
+		for( int seed = 1; seed <= 5; ++seed ) {
+			GameRecord r = GameRunner.PlayOne( River, "rules", seed, seed );
+			r.Error.ShouldBeNull();
+			r.Finished.ShouldBeTrue();
+		}
+	}
+
+	#endregion
 }
