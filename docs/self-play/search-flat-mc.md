@@ -42,3 +42,21 @@ Same 96 games, compared with `mc:10` (better / worse by the search payoff, same 
   rollouts, flat search is not wasting much on hopeless options.
 - The step 3 numbers move with the policy: "choices that mattered" was 35% / 41% / 43% (River / Lightning / Vital) under
   `mc:10:rules` but 25% / 25% / 30% under `sh:10`. Compare spirits only within one policy and budget.
+
+## More rollouts: `mc:20:rules`
+
+Same 96 games, compared with `mc:10:rules` (95 games in both; River #24 hit an engine error under `mc:20:rules`):
+
+| Spirit | Wins (mc:10:rules / mc:20:rules) | Rounds | Official score | Better / worse |
+|---|---|---|---|---|
+| Lightning's Swift Strike | 4 / **8** | 6.9 / 6.7 | 5.3 / 6.6 | 14 / 16 |
+| River Surges in Sunlight | 0 / 0 | 5.9 / 6.1 | 2.7 / 2.8 | 13 / 18 |
+| Vital Strength of the Earth | 1 / 0 | 8.2 / **9.3** | 4.4 / 5.4 | 22 / 9 |
+| All three | 5 / **8** | 7.0 / 7.4 | 4.1 / 5.0 | 49 / 43 |
+
+- **Doubling the rollouts still pays, but less than better rollouts did.** Lightning's win rate doubles to 25% (95%: 13%
+  to 42%; Lightning #13, #14, #16, #18, #19, #24, #25, #29); Vital Strength survives a round longer. Game by game it is
+  nearly even (49 better, 43 worse), so most of the gain is in the games that were already close.
+- Cost: 37 minutes for the 96 games against 15 (about 2.5 times, not 2: later, longer games).
+- Step 3 under `mc:20:rules`: "choices that mattered" River 39%, Lightning 47%, Vital 51% (35% / 41% / 43% at `mc:10:rules`). More rollouts
+  shrink the noise, so more differences pass the 2-SE bar: the measure depends on the budget as well as the policy.
