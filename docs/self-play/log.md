@@ -242,3 +242,8 @@ Step 4: `mc:10:rules2` on the 96 benchmark games, against `mc:10:rules` (95 in b
 
 Decision: `rules2` becomes the default rollout policy when survival is the measure (the openings table). Win rate needs a different lever. Candidates: fear-aware rules, or a payoff that weighs fear progress higher once the Terror Level is close.
 New engine error: River #31 (`mc:10:rules2`) failed restoring a save (`SpaceSpecByLabel`: no space with that label). A replay is running.
+
+## 2026-12-10 18:43
+
+Stopped the all-spirit step 3 survey at about 100 of 296 games. Four of its workers held 77 GB between them, all memory on the author's 64 GB machine. They were games stuck in loops, on the build from before today's fixes, each growing its history for up to an hour, the time limit I had set. Added a memory cap per worker: `--max-memory`, default 2 GB. A worker past it is killed and its game recorded as `OutOfMemory`, like a timeout. A search worker normally stays under 100 MB. Checked with a 10 MB cap: the game is killed at the first 2-second check.
+Lesson: a long time limit needs a memory limit beside it.
