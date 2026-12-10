@@ -78,31 +78,34 @@ repo today.
 - **Random play never wins (author's call), so the payoff is "how close it came", not win/loss.** A binary payoff would score every
   option 0 and rank nothing, and easing the difficulty cannot rescue it: random play loses even with no adversary. The payoff is
   shaped from the final state from the start.
-- **The shaped payoff is the game's official optional score** (Rules Reference v1.2, "Scoring (Optional)", rulebook p23; also
-  `docs/rules.md`), not a weighting of our own. X is the number of players (1 while solo):
+- **The reported score is the game's official optional score** (Rules Reference v1.2, "Scoring (Optional)", rulebook p23; also
+  `docs/rules.md`). X is the number of players (1 while solo):
   - Victory: 5 x Difficulty, +10 for winning, +2 per Invader Card remaining in the deck, +1 per X living Dahan, -1 per X Blight on
     the island.
   - Defeat: 2 x Difficulty, +1 per Invader Card not in the deck (discard plus the face-up cards under Invader Actions), +1 per X
     living Dahan, -1 per X Blight on the island.
 
-  On a defeat the invader-card term is rounds survived, so the score is "how long it took to lose", with Dahan kept and Blight
-  added as the tie-breakers; on a victory the +2 per card left rewards winning fast. Being the designers' own rule, it is defensible
-  and comparable with how people score real games. Difficulty is `AdversaryLevel.Difficulty`; nothing in the code computes a score
-  yet. Three adjustments, all ours:
-  - **Fear earned is a separate tie-breaker.** The official score ignores fear, so a loss that nearly reached a fear victory scores
-    the same as one that did not. Fear earned (progress toward the next terror level) breaks ties after the official score.
-  - **Inside the search, a win always outranks any loss.** The official score does not guarantee this: at difficulty 0 a late win
-    with heavy Blight can score below a long loss with many Dahan. The search compares (won, official score, fear earned) in that
-    order; the runner still reports the official score unaltered.
-  - **Difficulty only matters across setups.** Within one setup it adds the same constant to every game, so it ranks nothing there;
-    it matters for comparing across adversary levels (goal 3).
+  The runner reports this score (`GameScore`), unaltered, as the headline number. Difficulty is `AdversaryLevel.Difficulty`, and
+  it only matters across setups: within one setup it adds the same constant to every game.
+- **But the search does not use the official score as its payoff for a loss (decided 2026-12-10, from the baseline data -
+  author to review).** The expectation was that its +1 per invader card drawn made it "how long it took to lose". Under random
+  play it is the reverse: a round survived adds 1 but costs more than 1 in Dahan killed and Blight added, so the average score
+  falls from 6.5 for a loss in round 1 to 0.6 for one in round 5, and the highest-scoring spirits are the ones most often
+  destroyed in round 2 or 3. A search guided by it would learn to lose fast. The search's payoff (`Payoff.Of`) is therefore
+  ordered, with weights wide enough that each term only breaks ties in the one before:
+  1. a win beats any loss (wins rank among themselves by the official score, which rewards winning fast);
+  2. invader cards drawn - time survived, the author's original "how long it took to lose";
+  3. fear cards earned - progress toward a fear victory, which the official score ignores;
+  4. living Dahan minus Blight on the island - the official score's own tie-breakers.
 
-  Only as a last resort hand-write a mid-game state evaluator with truncated rollouts, which is the point where the method stops
+  The weights are provisional; revisit them once a policy wins at all.
+- **The search's internal payoff and the reported metric are separate.** The runner reports the official score and each of its
+  parts (win rate, invader cards drawn, Dahan, Blight) plus fear earned as separate columns, so the payoff's choices cannot
+  contaminate the goal 2 and goal 3 numbers. Win rate becomes the headline once a policy wins at all; until then compare
+  policies on rounds survived first and official score second - the official score alone would rank a policy that loses fast
+  above one that holds out.
+- Only as a last resort hand-write a mid-game state evaluator with truncated rollouts, which is the point where the method stops
   being domain-free.
-- **The search's internal payoff and the reported metric are separate.** The search uses the ordering above; the runner reports
-  the official score and each of its parts (win rate, invader cards drawn, Dahan, Blight) plus fear earned as separate columns, so
-  the tie-breaking choices cannot contaminate the goal 2 and goal 3 numbers. Win rate becomes the headline once a policy wins at
-  all; until then it reads 0% and the official score carries the comparison.
 - **A simple rule-based policy may be a better baseline than random.** For example: always grow, play the cheapest cards, target
   the land with the most invaders. It is cheap to write, it may win sometimes (giving win rate a signal), and it is a fairer
   yardstick for the search to beat than a policy that never wins.
@@ -116,10 +119,8 @@ repo today.
 
 Steps keep their numbers as they finish, so the log's references to them stay valid (step 1, the runner, is done).
 
-2. **Baseline measurement.** From the runner's output: cost of one game, decisions per game, decisions per round, and how the official
-   score and fear spread per setup. These numbers decide whether search is affordable and whether the score varies enough to rank
-   options - if most random games score the same, the tie-breakers carry more weight than planned. Then the rule-based baseline,
-   measured the same way on the same seeds.
+2. **Baseline measurement - the rule-based half.** The random baseline is measured (`baseline-random.md`). What remains: write
+   the rule-based policy and measure it the same way on the same seeds.
 3. **The "too simple" metric** (goal 3's cheap half, and it needs no playing strength): decisions actually offered per round, the
    branching factor at each, and - the real signal - how much the outcome varies across the options at a decision (the official
    score while nothing wins). A spirit whose outcome is insensitive to its choices has no decisions in it, whatever the option count
@@ -136,9 +137,8 @@ Steps 2 and 3 stand alone and are worth having whatever happens to the search.
 
 ## Open questions
 
-- **Unknown: cost of one random game, and decisions per game.** Decides whether search is affordable. Step 2 answers it.
-- **Unknown: how the official score spreads.** Random play's win rate is known to be 0; what is not known is whether the score
-  (and fear, its tie-breaker) varies enough across games to rank options. Step 2 answers it.
+- **Answered: cost and spread** (`baseline-random.md`). A random game costs about 38 ms and asks 33 decisions, so search is
+  affordable. The official score does vary (sd about 2), but in the wrong direction for a payoff - see the payoff decision above.
 - **Unknown: whether the search ever wins.** If it only learns to lose later, the openings table (step 5) ranks by survival
   rather than win rate, which is a weaker claim about an opening. Step 4 answers it.
 - **Solo under-rates support spirits.** A spirit whose power is handing energy, cards or presence to *other* spirits will score as

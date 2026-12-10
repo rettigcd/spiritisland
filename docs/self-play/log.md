@@ -71,3 +71,15 @@ recorded as `Crash`. Cost: the 7,400-game run takes 29 s either way.
 
 The run also found 13 other engine bugs, in 43 of 7,400 games (0.6%), listed in `engine-bugs.md` with reproducing seeds. The
 error column now unwraps `TargetInvocationException` and names the first frame in our code.
+
+## 2026-12-10 16:37
+
+Step 2, random half: measured, written up in `baseline-random.md`. 0 wins in 7,357 finished games; 38 ms and 33 decisions per
+game; games end in rounds 3-5.
+
+**Decision (author to review): the search's payoff for a loss is time survived first, not the official score.** The data shows
+the official score falls the longer a game lasts under random play (6.5 for a loss in round 1, 0.6 in round 5): each round
+survived adds 1 but costs more in Dahan and Blight, and the top-scoring spirits are the ones most often destroyed early. A search
+guided by it would learn to lose fast, the opposite of the author's "how long it took to lose". The payoff is now ordered: win,
+then invader cards drawn, then fear cards earned, then Dahan minus Blight. The runner still reports the official score unaltered,
+and policies are compared on rounds survived first while nothing wins.
