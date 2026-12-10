@@ -9,7 +9,8 @@ public record Job( Setup Setup, string Policy, int GameSeed, int AgentSeed );
 /// <summary>
 /// Plays games in child processes ("--worker"), one game at a time each, so an engine bug that kills the process (a stack
 /// overflow can't be caught in .NET) costs one game, recorded as a Crash, not the run. A game past the timeout is killed with
-/// its process and recorded as a Timeout. A dead worker is replaced.
+/// its process and recorded as a Timeout; one whose process passes the memory cap likewise, as OutOfMemory (a game stuck in a
+/// loop grows its history without end: four such once took 77 GB). A dead worker is replaced.
 /// </summary>
 public static class WorkerPool {
 
@@ -27,7 +28,7 @@ public static class WorkerPool {
 		return 0;
 	}
 
-	public static async Task RunAll( IEnumerable<Job> jobs, int workers, TimeSpan timeout, Action<GameRecord> onRecord, CancellationToken cancel ) {
+	public static async Task RunAll( IEnumerable<Job> jobs, int workers, TimeSpan timeout, long maxBytes, Action<GameRecord> onRecord, CancellationToken cancel ) {
 		var queue = new Queue<Job>( jobs );
 		var sink = new object();
 		Job? Next() { lock( queue ) return cancel.IsCancellationRequested || queue.Count == 0 ? null : queue.Dequeue(); }
@@ -37,8 +38,8 @@ public static class WorkerPool {
 			try {
 				while( Next() is { } job ) {
 					w ??= Worker.Start();
-					GameRecord rec = await w.Play( job, timeout );
-					if( rec.Result is "Crash" or "Timeout" ) { w.Dispose(); w = null; }
+					GameRecord rec = await w.Play( job, timeout, maxBytes );
+					if( rec.Result is "Crash" or "Timeout" or "OutOfMemory" ) { w.Dispose(); w = null; }
 					lock( sink ) onRecord( rec );
 				}
 			} finally {
@@ -78,11 +79,25 @@ public static class WorkerPool {
 			return w;
 		}
 
-		public async Task<GameRecord> Play( Job job, TimeSpan timeout ) {
+		public async Task<GameRecord> Play( Job job, TimeSpan timeout, long maxBytes ) {
 			var sw = Stopwatch.StartNew();
 			await _p.StandardInput.WriteLineAsync( JsonSerializer.Serialize( job ) );
 			await _p.StandardInput.FlushAsync();
 			using var cts = new CancellationTokenSource( timeout );
+			long peak = 0;
+			bool overCap = false;
+			using var stopWatching = new CancellationTokenSource();
+			Task watch = Task.Run( async () => { // the memory cap
+				try {
+					while( !stopWatching.Token.IsCancellationRequested ) {
+						await Task.Delay( 2000, stopWatching.Token );
+						_p.Refresh();
+						if( _p.HasExited ) return;
+						peak = Math.Max( peak, _p.PrivateMemorySize64 );
+						if( peak > maxBytes ) { overCap = true; cts.Cancel(); return; }
+					}
+				} catch( OperationCanceledException ) { } catch( InvalidOperationException ) { }
+			} );
 			try {
 				while( true ) {
 					string? line = await _p.StandardOutput.ReadLineAsync( cts.Token );
@@ -91,7 +106,12 @@ public static class WorkerPool {
 						return JsonSerializer.Deserialize<GameRecord>( line[ResultPrefix.Length..] )!;
 				}
 			} catch( OperationCanceledException ) {
-				return Failed( job, "Timeout", $"Still running after {timeout.TotalSeconds:0}s", sw.ElapsedMilliseconds );
+				return overCap
+					? Failed( job, "OutOfMemory", $"Worker passed the memory cap ({maxBytes / (1L << 20)} MB) after {sw.Elapsed.TotalSeconds:0}s", sw.ElapsedMilliseconds )
+					: Failed( job, "Timeout", $"Still running after {timeout.TotalSeconds:0}s", sw.ElapsedMilliseconds );
+			} finally {
+				stopWatching.Cancel();
+				await watch;
 			}
 			_p.WaitForExit( 2000 );
 			string err;
