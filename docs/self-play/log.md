@@ -56,3 +56,18 @@ Decisions made while building it:
 First numbers (River Surges in Sunlight, board A, no adversary, random, seeds 1-200): 0 wins, mean score 2.1 (sd 2.1), mean
 3.5 rounds, almost no fear; 45% of games end with River destroyed, the rest Blighted Island. 56 ms per game, 200 games in about
 a second on 16 threads; 25 decisions per game, 6.5 options each.
+
+## 2026-12-10 16:36
+
+The first all-spirit run (37 spirits, 200 seeds) killed the runner: a stack overflow in **Bargain of Coursing Paths**. Its two
+marked lands each move added pieces to a chosen land; choosing each as the other's destination bounced the pieces forever.
+**Fixed** (decision: pieces this effect moves don't trigger it again; the guard lives in the action's scope, because after a
+restore the two lands may hold separate token instances). Tests: `SpiritIsland.Tests/Major/BargainOfCoursingPaths_Tests.cs`.
+
+Decision: **games now run in worker processes** by default, because a stack overflow cannot be caught in .NET and would end a
+whole run. A dead worker's game becomes a `Crash` row and the worker is replaced; a timeout now kills the game's process
+instead of abandoning a task. Checked by building without the fix: the run finished, with Breath of Darkness #98 and #132
+recorded as `Crash`. Cost: the 7,400-game run takes 29 s either way.
+
+The run also found 13 other engine bugs, in 43 of 7,400 games (0.6%), listed in `engine-bugs.md` with reproducing seeds. The
+error column now unwraps `TargetInvocationException` and names the first frame in our code.

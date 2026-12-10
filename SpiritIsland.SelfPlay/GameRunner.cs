@@ -22,7 +22,7 @@ public static class GameRunner {
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
-				if( e is ExceptionEntry ex ) error ??= ex.Ex.GetType().Name + ": " + ex.Ex.Message + " @ " + FirstFrame( ex.Ex );
+				if( e is ExceptionEntry ex ) error ??= Describe( ex.Ex );
 				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
 			};
 			IPolicy policy = Policies.Create( policyName, agentSeed );
@@ -34,7 +34,7 @@ public static class GameRunner {
 				game.Select( d.Version, choice );
 			}
 		} catch( Exception ex ) {
-			error ??= ex.GetType().Name + ": " + ex.Message + " @ " + FirstFrame( ex );
+			error ??= Describe( ex );
 		}
 		return Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
 	}
@@ -56,9 +56,14 @@ public static class GameRunner {
 			gs.RoundNumber, decisions, options, ms, error );
 	}
 
-	static string FirstFrame( Exception ex ) {
-		string? line = ex.StackTrace?.Split( '\n' ).Select( l => l.Trim() ).FirstOrDefault( l => l.Length > 0 );
-		return line ?? "(no stack)";
+	/// <summary> The real exception (not the reflection or task wrapper around it) and the first frame in our own code. </summary>
+	public static string Describe( Exception ex ) {
+		while( ex is System.Reflection.TargetInvocationException or AggregateException && ex.InnerException is not null )
+			ex = ex.InnerException;
+		string[] frames = ex.StackTrace?.Split( '\n' ).Select( l => l.Trim() ).Where( l => l.Length > 0 ).ToArray() ?? [];
+		string frame = frames.FirstOrDefault( l => l.StartsWith( "at SpiritIsland" ) ) ?? frames.FirstOrDefault() ?? "(no stack)";
+		frame = System.Text.RegularExpressions.Regex.Replace( frame, @" in .*[\\/]", " in " ); // drop the source path, keep file:line
+		return $"{ex.GetType().Name}: {ex.Message} @ {frame}";
 	}
 
 	/// <summary>
