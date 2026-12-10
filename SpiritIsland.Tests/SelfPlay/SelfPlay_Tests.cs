@@ -144,11 +144,12 @@ public class SelfPlay_Tests {
 
 	[Fact]
 	public void RulesPolicy_FinishesGames() {
-		for( int seed = 1; seed <= 5; ++seed ) {
-			GameRecord r = GameRunner.PlayOne( River, "rules", seed, seed );
-			r.Error.ShouldBeNull();
-			r.Finished.ShouldBeTrue();
-		}
+		foreach( string policy in new[] { "rules", "rules2" } )
+			for( int seed = 1; seed <= 5; ++seed ) {
+				GameRecord r = GameRunner.PlayOne( River, policy, seed, seed );
+				r.Error.ShouldBeNull();
+				r.Finished.ShouldBeTrue();
+			}
 	}
 
 	[Fact]
@@ -157,6 +158,7 @@ public class SelfPlay_Tests {
 		var sh = Policies.Create( "sh:4:rules", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>();
 		sh.Halving.ShouldBeTrue();
 		sh.RolloutPolicy.ShouldBe( "rules" );
+		Policies.Create( "mc:4:rules2", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().RolloutPolicy.ShouldBe( "rules2" );
 		Should.Throw<ArgumentException>( () => Policies.Create( "mc:4:mc", 1 ) );
 	}
 

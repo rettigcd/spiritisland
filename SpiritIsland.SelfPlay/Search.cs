@@ -44,8 +44,8 @@ public static class Determinize {
 public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, string rolloutPolicy = "random" ) : IPolicy, IReportsSearch {
 
 	public int RolloutsPerOption { get; } = rolloutsPerOption;
-	public string RolloutPolicy { get; } = rolloutPolicy is "random" or "rules" ? rolloutPolicy
-		: throw new ArgumentException( $"Rollouts are played by 'random' or 'rules', not '{rolloutPolicy}'." );
+	public string RolloutPolicy { get; } = rolloutPolicy is "random" or "rules" or "rules2" ? rolloutPolicy
+		: throw new ArgumentException( $"Rollouts are played by 'random', 'rules' or 'rules2', not '{rolloutPolicy}'." );
 
 	/// <summary> Called after each decision with what the rollouts found. </summary>
 	public Action<DecisionStats>? OnDecision { get; init; }

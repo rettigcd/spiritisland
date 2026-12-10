@@ -11,8 +11,11 @@ namespace SpiritIsland.SelfPlay;
 /// - Growth: reclaim when the hand is down to 1 card; otherwise prefer placing presence, then gaining a card.
 /// - Choosing a land for a power: the one with the most invaders (weighted: City 3, Town 2, Explorer 1).
 /// - Damage or destroy: the invader closest to dying, bigger first among equals.
+/// With <paramref name="threatAware"/> ("rules2"), two more, from the face-up Ravage and Build cards:
+/// - A land's invaders count triple where the Ravage card matches it, and +2 where the Build card does.
+/// - Pushing: move invaders out of lands about to Ravage (or Build) into lands that aren't.
 /// </summary>
-public sealed partial class RulesPolicy( int seed ) : IPolicy {
+public sealed partial class RulesPolicy( int seed, bool threatAware = false ) : IPolicy {
 
 	readonly Random _rnd = new( seed );
 
@@ -26,6 +29,7 @@ public sealed partial class RulesPolicy( int seed ) : IPolicy {
 
 		if( d.Prompt.StartsWith( "Select Growth" ) ) return Growth( gs, notDone );
 		if( d.Prompt.Contains( "Target Space" ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
+		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
 		return Any( notDone );
 	}
@@ -41,13 +45,37 @@ public sealed partial class RulesPolicy( int seed ) : IPolicy {
 
 	string? MostInvaders( GameState gs, string[] opts ) {
 		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
-		int Weight( string label ) => byLabel.TryGetValue( label, out Space? s )
-			? s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City ) : -1;
+		int Weight( string label ) {
+			if( !byLabel.TryGetValue( label, out Space? s ) ) return -1;
+			int w = s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City );
+			if( !threatAware || w == 0 ) return w;
+			if( Matches( gs.InvaderDeck.Ravage, s ) ) w *= 3;
+			if( Matches( gs.InvaderDeck.Build, s ) ) w += 2;
+			return w;
+		}
 		var scored = opts.Select( o => (o, w: Weight( o )) ).Where( x => x.w >= 0 ).ToArray();
 		if( scored.Length == 0 ) return null;
 		int max = scored.Max( x => x.w );
 		return Any( [.. scored.Where( x => x.w == max ).Select( x => x.o )] );
 	}
+
+	static bool Matches( InvaderSlot slot, Space s ) => slot.Cards.Any( card => card.MatchesCard( s ) );
+
+	/// <summary> Options like "E@1 on A4 => A5". Higher threat where it is, lower where it goes. </summary>
+	string? SafestPush( GameState gs, string[] opts ) {
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		int Threat( string label ) => !byLabel.TryGetValue( label, out Space? s ) ? 0
+			: (Matches( gs.InvaderDeck.Ravage, s ) ? 2 : 0) + (Matches( gs.InvaderDeck.Build, s ) ? 1 : 0);
+		var moves = opts.Select( o => (o, m: InvaderMove().Match( o )) ).Where( x => x.m.Success )
+			.Select( x => (x.o, gain: Threat( x.m.Groups[1].Value ) - Threat( x.m.Groups[2].Value )) )
+			.ToArray();
+		if( moves.Length == 0 ) return null;
+		int best = moves.Max( x => x.gain );
+		return Any( [.. moves.Where( x => x.gain == best ).Select( x => x.o )] );
+	}
+
+	[GeneratedRegex( @"^[ETC]@\d+ on (\S+) => (\S+)$" )]
+	private static partial Regex InvaderMove();
 
 	/// <summary> Options like "T@1 on A4": the invader letter and its remaining health. </summary>
 	string? WeakestInvader( string[] opts ) {
