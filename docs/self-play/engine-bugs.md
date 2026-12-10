@@ -12,13 +12,15 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
+None: every crash from the two baseline runs is fixed (see `log.md`). New ones from later runs go here.
+
 | Games | Exception, where | Spirit #seed |
 |---|---|---|
-| 5 | `ArgumentOutOfRangeException`: countToReplace -1 - `HumanAdjustBinding` ctor via `Space.Humans` (Space.cs:167), from `HearthToken.Foritfy_RemovedPresenceAsync`. A Dahan count on the land is already negative, and stays so (skipping it in that handler only moves the crash); the cause is earlier, near a Ravage that destroys Hearth's last presence there | Hearth Vigil #174; rules: #82 #102 #127 #174 |
-| 1 | `InvalidOperationException`: Cannot remove 1 T@2 - `InvaderBinding.ApplyDamageTo1` (InvaderBinding.cs:35) | rules: Hearth Vigil #23 |
-| 1 | Not finished after 20,000 decisions (a loop that keeps asking) | rules: Hearth Vigil #46 |
 
 ## Rulings made while fixing (for the author to review)
 
 - **Vitality vs. moved Blight** (`VitalityToken`): Vitality now stops only Blight that is *added*, not Blight pushed or gathered in. A move can't have its count changed (the engine threw), and "Vitality: Blight may not be added" reads as about adding. If moved Blight should be stopped too, the move itself has to be refused earlier.
 - **Cleaning up Messes is a Drag** now really ignores Let's See What Happens (the card it uses runs in a scope marked `LetsSeeWhatHappens.ScopeKey`), as its text says.
+- **Hearth: a Dahan that dies when it loses the +4** (`HearthToken`). Destroyed anyway: it is destroyed once, as an ordinary Dahan. Moved or removed out of Hearth's land: it is destroyed on the way out, and nothing arrives. Losing the bonus as it leaves seemed to mean exactly that, but the rules don't say so outright.
+- **Keep Watch for New Incursions** ignores a replaced piece (e.g. an Invader losing Strife mid-Ravage): it was already in the land, not added or moved in.
+- **Loyal Guardian** offers to Bring only as many presence as were in the land when the Dahan left. Presence that cannot move (Settle Into Hunting-Grounds) was otherwise offered forever.
