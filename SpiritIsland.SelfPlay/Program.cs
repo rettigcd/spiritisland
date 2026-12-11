@@ -19,6 +19,11 @@ if( opts.ContainsKey( "list" ) ) {
 }
 
 string policy = opts.GetValueOrDefault( "policy", "random" );
+if( opts.TryGetValue( "payoff", out string? payoff ) ) {
+	if( payoff is not ("survival" or "progress") ) throw new ArgumentException( $"--payoff is 'survival' or 'progress', not '{payoff}'." );
+	Environment.SetEnvironmentVariable( Payoff.EnvVar, payoff ); // worker processes inherit it
+	Payoff.Progress = payoff == "progress";
+}
 Policies.Create( policy, 0 ); // fail fast on an unknown name
 
 if( opts.ContainsKey( "replay" ) ) {
@@ -88,6 +93,8 @@ static class Args {
 		  --adversaries <none;England:0-2;Sweden:1>                               [none]
 		  --seeds <1-100|3,7,9>          game seeds; each one fixes the shuffles  [1-10]
 		  --policy <random>              who decides                              [random]
+		  --payoff <survival|progress>   what a search maximizes: progress counts a fear card as much as a
+		                                 round survived                            [survival]
 		  --threads <n>                  games at once                            [cores]
 		  --timeout <seconds>            per game, recorded as Timeout            [300]
 		  --max-memory <GB>              per worker process, recorded as OutOfMemory [2]

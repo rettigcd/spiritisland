@@ -286,3 +286,12 @@ Step 5, River over 3 rounds (16 seeds), and the author's strategy tested against
 - **The author's line is the only River play that has ever won:** 5 of 1,024 rollouts. The free search's best lines won none.
 
 Decision: the search's next weakness to fix is that it can't see rare wins. 8 rollouts per option almost never contain a 0.5% win, and the payoff ranks survival first. Plan updated with the options.
+
+## 2026-12-10 19:15
+
+Step 5, River openings with more rollouts and with a progress payoff (same 16 seeds, 3 rounds). Details are in `openings-river.md`.
+- **32 rollouts per option** (instead of 8): growth 2 in both rounds 1 and 2, with presence from the card-play track, became the best line in 12 of 16 seeds (5 with 8 rollouts). That is the author's rounds 1-2. It scores 8.13 invader cards, against 8.00 for the author's line and 7.47 at 8 rollouts. It took 17 minutes.
+- **Added `--payoff progress`**, where a fear card counts as much as a round survived; it is passed to worker processes through the environment. It changed little: 2 wins against 0, with similar growth.
+
+Decision: rank openings by survival, with 32 rollouts per option. Wins are too rare (0.5% at most) to rank by.
+Still open: in round 3 the search reclaims, where the author grows again.

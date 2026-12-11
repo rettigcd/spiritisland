@@ -128,6 +128,11 @@ public class SelfPlay_Tests {
 		Payoff.Of( Loss( 6, 0, 0, 20 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 9, 20, 0 ) ) ); // a round survived beats fear and Dahan
 		Payoff.Of( Loss( 5, 1, 0, 20 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 0, 20, 0 ) ) ); // a fear card beats Dahan minus Blight
 		Payoff.Of( Loss( 5, 0, 4, 1 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 5, 0, 3, 1 ) ) );
+		try {
+			Payoff.Progress = true; // a fear card now weighs as much as a round
+			Payoff.Of( Loss( 5, 2, 0, 20 ) ).ShouldBeGreaterThan( Payoff.Of( Loss( 6, 0, 20, 0 ) ) );
+			Payoff.Of( win ).ShouldBeGreaterThan( Payoff.Of( Loss( 12, 9, 20, 0 ) ) );
+		} finally { Payoff.Progress = false; }
 	}
 
 	[Fact]
