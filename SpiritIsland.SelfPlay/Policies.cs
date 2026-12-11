@@ -14,12 +14,18 @@ public interface IPolicy {
 /// <summary> Makes a policy for one game. Policies are named on the command line. </summary>
 public static class Policies {
 
-	public static readonly string[] Names = ["random", "rules", "rules2 (rules, plus aim at the lands the face-up Ravage/Build cards match)", "mc:<rollouts per option>[:rules|rules2] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)", "sh:<n>[:rules] (the same budget spent by successive halving)"];
+	public static readonly string[] Names = ["random", "rules", "rules2 (rules, plus aim at the lands the face-up Ravage/Build cards match)", "rules2+track+reclaim+site+threat (extra rules, any subset)", "rules3 (rules2 with each spirit's own extras)", "mc:<rollouts per option>[:rules|rules2] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)", "sh:<n>[:rules] (the same budget spent by successive halving)"];
 
 	public static IPolicy Create( string name, int agentSeed ) {
 		if( name == "random" ) return new RandomPolicy( agentSeed );
-		if( name == "rules" ) return new RulesPolicy( agentSeed );
-		if( name == "rules2" ) return new RulesPolicy( agentSeed, threatAware: true );
+		if( name == "rules3" ) return new RulesPolicy( agentSeed, threatAware: true, perSpirit: true );
+		string[] parts = name.Split( '+' ); // rules|rules2[+extra...]
+		if( parts[0] is "rules" or "rules2" ) {
+			var extras = parts.Skip( 1 ).ToHashSet();
+			if( extras.FirstOrDefault( e => !RulesPolicy.Extras.Contains( e ) ) is { } bad )
+				throw new ArgumentException( $"Unknown rule '{bad}'. Extras: {string.Join( ", ", RulesPolicy.Extras )}" );
+			return new RulesPolicy( agentSeed, threatAware: parts[0] == "rules2", extras );
+		}
 		string[] mc = name.Split( ':' ); // mc|sh:<rollouts per option>[:<rollout policy>]
 		if( mc[0] is "mc" or "sh" && mc.Length is 2 or 3 && int.TryParse( mc[1], out int n ) && n > 0 )
 			return new FlatMonteCarloPolicy( agentSeed, n, mc.Length == 3 ? mc[2] : "random" ) { Halving = mc[0] == "sh" };
