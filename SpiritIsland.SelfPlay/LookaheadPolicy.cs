@@ -19,6 +19,13 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	readonly Random _rnd = new( seed );
 	public string Inner { get; } = inner;
 
+	/// <summary>
+	/// Every option gets the same continuation seeds (SELFPLAY_SHARED_SEEDS=1). Off by default: at look:8 on River (seeds
+	/// 1-100) shared seeds did worse (2 wins, 7.7 rounds against 5 and 8.1), likely because every choice then fits the same
+	/// few imagined futures.
+	/// </summary>
+	public static bool SharedSeeds { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_SHARED_SEEDS" ) == "1";
+
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		string[] options = decision.Options;
 		if( options.Length < 2 ) return options[0];
@@ -26,12 +33,14 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
 		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
-		// The same continuation seeds for every option (same reshuffles, same random picks): options are compared on equal luck.
+		// With SharedSeeds, the same continuation seeds for every option (same reshuffles, same random picks).
 		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
 		foreach( string option in options ) {
-			double mean = seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target ) );
+			double mean = SharedSeeds
+				? seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target ) )
+				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target ) );
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
 		return best;
