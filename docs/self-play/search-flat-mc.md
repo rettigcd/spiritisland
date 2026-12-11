@@ -116,3 +116,18 @@ cards on held-out seeds). Old table (A) against new (B), on the 95 games both fi
 
 Better rollouts help the search again, but by less than the extras gained alone: wins barely move, survival is up
 0.2 rounds. No errors or timeouts at `--timeout 1800`; 26 minutes on 16 cores.
+
+### More budget: `mc:20:rules3`
+
+The same 96 games with twice the rollouts per option (same rules table as the `mc:10` run above; `--timeout 3600`, no
+errors, 63 minutes):
+
+| Spirit | Wins `mc:10` / `mc:20` | Rounds | Better / worse (`mc:20`) |
+|---|---|---|---|
+| Lightning's Swift Strike | 7 / 6 | 6.91 / 7.34 | 17 / 15 |
+| River Surges in Sunlight | 2 / 3 | 8.22 / 8.78 | 14 / 18 |
+| Vital Strength of the Earth | 2 / 1 | 9.53 / 10.31 | 15 / 17 |
+| All three | 11 / **10** | 8.22 / **8.81** | 46 / 50 |
+
+Twice the budget survives about 0.6 rounds longer but wins no more and is even by payoff. **Budget is not the lever;
+rollout quality is** (each better `rules3` table helped). UCT is not worth building yet; better rules are.

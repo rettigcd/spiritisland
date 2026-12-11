@@ -157,8 +157,8 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      adopted: `gather`, `adverse`, `aim`, `order`, `cards` (`rules-extras.md`). What paid lately: rules for
      frequent decisions (growth, which card to play), tuned per spirit with the gate. Remaining:
      - Done: `mc:10:rules3` with the new table on the 96 games: 11 wins (10 before), 8.25 rounds (8.04), better in 55,
-       worse in 40 (`search-flat-mc.md`). Rollout quality still pays, but with shrinking returns; more search budget
-       (`mc:20:rules3`) is the next thing to measure against it.
+       worse in 40 (`search-flat-mc.md`). Rollout quality still pays. More budget does not: `mc:20:rules3` survives 0.6
+       rounds longer but wins 10 against 11 and is even by payoff. **Decision: no UCT for now; improve the rules.**
      - More rules for prompts still answered at random. Counted (2026-12-10): resolve order (1,040 of 5,794 decisions;
        a text-based order lost), Gather (180), Select Power Option (48), presence moves, which card to reclaim. The
        land-choice rules for rare prompts (`adverse`, `aim`) measured nothing on held-out seeds, so the next rule should
