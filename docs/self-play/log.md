@@ -624,3 +624,8 @@ and stopped at the author's request; Shadows first, look:8:rules3:2 on seeds 1-1
 
 Shadows Flicker Like Flame, look:8:rules3:2, seeds 1-100: 74 wins (losses: 23 Blighted Island, 3 Shadows destroyed),
 5.0 rounds. River-fitted weights unchanged. Confirming on 101-300.
+
+## 2026-12-11 18:15
+
+Shadows held-out (101-300), look:8:rules3:2: 142/200 = 71% (55 Blighted Island, 3 destroyed). Shadows done. Next:
+Vital Strength of the Earth, look:8 on 1-100.
