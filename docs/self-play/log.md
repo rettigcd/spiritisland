@@ -312,3 +312,11 @@ Step 4, per-spirit play, layer 1 (details are in `rules-extras.md`).
 
 Decision: per-spirit subsets become the policy **`rules3`** (`SpiritProfiles.cs`; a spirit not listed gets all four). Running `rules3` itself on seeds 201-400 reproduces the tuned numbers exactly.
 Next: `mc:10:rules3` against `mc:10:rules2` on the 96 benchmark games (running), then layer 2 (hand-written rules for single spirits).
+
+## 2026-12-10 20:27
+
+Step 8. The extras runs (16 policies x 14,800 games) reached 17 new engine bugs. They are listed in `engine-bugs.md`, most frequent first.
+Fixed the first: **a fear card that earns the last fear card**. The engine went on resolving the next card at Terror Level 4 and crashed ("Level4 not found"). It should have declared victory.
+- `InvaderPhase` (and the multiplayer `InvaderGates`) now check win/loss after each fear card.
+- Test: `Fear_Tests.FearCard_EarningTheLastFearCard_WinsBeforeTheNextCardResolves`, which fails without the fix.
+- All 5 crashed seeds (Bringer, Devouring Teeth, Eyes Watch) are now **wins**: the crash had been hiding victories.
