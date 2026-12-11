@@ -30,12 +30,13 @@ namespace SpiritIsland.SelfPlay;
 ///   cards (pieces arrive before the damage lands).
 /// - aim: the spirit's own "Select space to" damage/destroy/remove/Strife goes where the most invaders are, as for targeting.
 /// - energy: in Growth, when the hand has enough cards but too few are affordable this turn, the group gaining most Energy.
+/// - costly: play the most expensive card first (cost as a rough measure of power); with "elements", it breaks ties.
 /// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -69,6 +70,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
 		if( Has( "elements" ) && d.Prompt.StartsWith( "Play power card" ) ) return TowardInnates( gs, notDone ) ?? Any( notDone );
+		if( Has( "costly" ) && d.Prompt.StartsWith( "Play power card" ) ) return MostCostly( notDone ) ?? Any( notDone );
 		return Any( notDone );
 	}
 
@@ -137,6 +139,9 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		return Any( [.. moves.Where( x => x.gain == best ).Select( x => x.o )] );
 	}
 
+	[GeneratedRegex( @" \$(\d+) \(" )]
+	private static partial Regex CardCost();
+
 	[GeneratedRegex( @"Gain (\d+) Energy" )]
 	private static partial Regex GainEnergy();
 
@@ -186,7 +191,17 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 			.Where( x => x.card is not null ).Select( x => (x.o, fills: Fills( x.card! )) ).ToArray();
 		if( scored.Length == 0 ) return null;
 		int target = best ? scored.Max( x => x.fills ) : scored.Min( x => x.fills );
-		return Any( [.. scored.Where( x => x.fills == target ).Select( x => x.o )] );
+		string[] ties = [.. scored.Where( x => x.fills == target ).Select( x => x.o )];
+		return Has( "costly" ) && best ? MostCostly( ties ) ?? Any( ties ) : Any( ties );
+	}
+
+	/// <summary> Card options ("Title $cost (Speed)"): the most expensive. </summary>
+	string? MostCostly( string[] opts ) {
+		var costed = opts.Select( o => (o, m: CardCost().Match( o )) ).Where( x => x.m.Success )
+			.Select( x => (x.o, cost: int.Parse( x.m.Groups[1].Value )) ).ToArray();
+		if( costed.Length == 0 ) return null;
+		int most = costed.Max( x => x.cost );
+		return Any( [.. costed.Where( x => x.cost == most ).Select( x => x.o )] );
 	}
 
 	/// <summary> Options are lands ("A5") or blight moves ("Blight on A4 => A5"): least Blight, then least own presence, then fewest Dahan. </summary>

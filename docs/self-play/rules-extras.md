@@ -156,3 +156,7 @@ as `rules3+rule` against `rules3` (seeds 1-200):
 | `cards` | when the hand holds no more cards than the spirit plays a turn, take a growth that gains a Power Card | 1,229 / 1,344 | 44 -> 36 | -0.03 |
 
 `cards` is not adopted. `energy` goes through gated per-spirit tuning.
+
+**`costly`** (play the most expensive affordable card first; with `elements`, the tie-break) is even overall (1,782 /
+1,723, wins 44 -> 33) but strongly spirit-dependent: Lightning +67 net games, Stone's Unyielding Defiance +56, Devouring
+Teeth +28; Serpent -44, Sharp Fangs -25. A case for per-spirit tuning.
