@@ -33,11 +33,12 @@ namespace SpiritIsland.SelfPlay;
 /// - etrack: presence comes from the Energy track when that is offered (with "track", "track" wins).
 /// - costly: play the most expensive card first (cost as a rough measure of power); with "elements", it breaks ties.
 /// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
+/// - keep: never forget one of the spirit's own unique cards while another card could go.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -61,6 +62,9 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 			if( Has( "minor" ) && notDone.Contains( "minor" ) ) return "minor";
 			if( Has( "major" ) && notDone.Contains( "major" ) ) return "major";
 		}
+		if( Has( "keep" ) && d.Prompt.StartsWith( "Select power card to forget" )
+			&& notDone.Where( o => CardOf( o ) is { } c && c.PowerType != PowerType.Spirit ).ToArray() is { Length: > 0 } notUnique )
+			notDone = notUnique;
 		if( Has( "pick" ) && d.Prompt.EndsWith( "Power Card" ) && d.Prompt.StartsWith( "Select" ) ) return ByInnates( gs, notDone, best: true ) ?? Any( notDone );
 		if( Has( "pick" ) && d.Prompt.StartsWith( "Select power card to forget" ) ) return ByInnates( gs, notDone, best: false ) ?? Any( notDone );
 		if( Has( "blight" ) && (d.Prompt.StartsWith( "Cascade blight" ) || d.Prompt.StartsWith( "Select space to Add" ) && d.Prompt.EndsWith( "blight" )) )
@@ -196,6 +200,9 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		string[] ties = [.. scored.Where( x => x.fills == target ).Select( x => x.o )];
 		return Has( "costly" ) && best ? MostCostly( ties ) ?? Any( ties ) : Any( ties );
 	}
+
+	/// <summary> The card an option names ("Title $cost (Speed)"), or null. </summary>
+	public static PowerCard? CardOf( string option ) => option.LastIndexOf( " $" ) is int i and > 0 ? Serialization.PowerCardRegistry.Find( option[..i] ) : null;
 
 	/// <summary> Card options ("Title $cost (Speed)"): the most expensive. </summary>
 	string? MostCostly( string[] opts ) {
