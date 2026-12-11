@@ -21,6 +21,7 @@ on the 96 benchmark games; and the extras runs (`rules2` with every subset of th
 - **Vitality vs. moved Blight** (`VitalityToken`): Vitality now stops only Blight that is *added*, not Blight pushed or gathered in. A move can't have its count changed (the engine threw), and "Vitality: Blight may not be added" reads as about adding. If moved Blight should be stopped too, the move itself has to be refused earlier.
 - **Cleaning up Messes is a Drag** now really ignores Let's See What Happens (the card it uses runs in a scope marked `LetsSeeWhatHappens.ScopeKey`), as its text says.
 - **Hearth: a Dahan that dies when it loses the +4** (`HearthToken`). Destroyed anyway: it is destroyed once, as an ordinary Dahan. Moved or removed out of Hearth's land: it is destroyed on the way out, and nothing arrives. Losing the bonus as it leaves seemed to mean exactly that, but the rules don't say so outright.
+- **Blocked Blight** (`BlockBlightToken`, e.g. Infinite Vitality / Entrap the Forces of Corruption): the block now stops only Blight *added*, not Blight gathered or pushed in, as for Vitality.
 - **Consider a Harmonious Nature** (Relentless Gaze): "destroy presence instead of adding Blight" now ignores Blight pushed or gathered in, like Vitality.
 - **Melt Earth into Quicksand** now destroys only Invaders/Dahan *moved* in, as its text says; it used to destroy pieces built, explored or added there too.
 - **Call to Guard** ignores a replaced piece (an Invader losing Strife mid-Ravage), like Keep Watch below.

@@ -409,3 +409,7 @@ Full suite: 1,920 pass.
 Step 8: **Finder's gateway with one end woven** is fixed, the last open bug. Weave Together detaches the original lands until time passes. They keep their own pieces and mods, but saving looked them up by label among the island's lands only, and threw. Label lookups (`GameStateSerializationContext`) now also search the original lands inside woven lands. Test: `HookActionList_Tests.Gateway_SavedWhileAnEndIsWoven_RestoresItself`, which fails without the fix. Finder #308 now ends normally under both policies.
 The bug list is empty. Full suite: 1,921 pass.
 Also added `SELFPLAY_PROFILES`: a JSON file of per-spirit extras that overrides `SpiritProfiles` without a rebuild, for tuning.
+
+## 2026-12-10 21:31
+
+Step 8: rerunning the crashes from the new 32-subset matrix on the current build, all but one were already fixed. The new one: a **Blight block** (`BlockBlightToken`) tried to cancel Blight being gathered in (Devouring Teeth #86, Entrap the Forces of Corruption). It got the same ruling as Vitality: only added Blight is stopped. Checked on the replayed seeds; listed for the author.
