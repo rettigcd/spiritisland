@@ -157,6 +157,10 @@ as `rules3+rule` against `rules3` (seeds 1-200):
 
 `cards` is not adopted. `energy` goes through gated per-spirit tuning.
 
+Gated tuning of `energy`: 5 spirits took it (Ember-Eyed Behemoth, Eyes Watch, Hearth Vigil, Lure, Shadows). Held-out
+seeds 201-400: payoff mean 5.997 -> 6.038, wins 15 -> 17, better in 339 games and worse in 161; per spirit Shadows
+108 / 10, Behemoth 104 / 58, Hearth 51 / 31, Eyes Watch 72 / 56, Lure 4 / 6. **Adopted** into `rules3`.
+
 **`costly`** (play the most expensive affordable card first; with `elements`, the tie-break) is even overall (1,782 /
 1,723, wins 44 -> 33) but strongly spirit-dependent: Lightning +67 net games, Stone's Unyielding Defiance +56, Devouring
 Teeth +28; Serpent -44, Sharp Fangs -25. A case for per-spirit tuning.
