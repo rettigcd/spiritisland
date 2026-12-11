@@ -573,3 +573,7 @@ River, look:8:rules3:2, seeds 1-100:
 - first fit + unreached=4: 36 wins.
 - refit on the 300 games the first fit played (second fit): 45 wins, 7.8 rounds, 50 losses to blight. Weights: blight=1.932,block=0.682,build=2.548,cards=1.324,city=8.459,energy=1.416,explorer=1.629,fear=0.834,fearCard=1.458,flipped=1.805,lands=1.026,plays=4.713,pool=0.878,sites=1.136,town=3.992,unreached=3.982 (others 0).
 Fitting to the games of the policy that uses the weights, and repeating, is working. Next round: the second fit with PLAYALL on seeds 101-400 (held-out check, and the data for a third fit).
+
+## 2026-12-11 10:03
+
+River, second fit + SELFPLAY_PLAYALL=1, look:8:rules3:2, held-out seeds 101-400: 133/300 = 44% (148 losses to Blighted Island, 12 to time, 7 River destroyed). Third fit (on these games): blight=0.589,block=1.509,build=2.894,cards=1.423,city=7.801,dahan=2.164,fear=1.421,fearCard=3.440,flipped=4.534,lands=1.500,plays=1.817,presence=0.126,ravage=1.503,sites=3.101,town=2.680,unreached=4.984; and a fit on the last two sets pooled. Both being tested on seeds 1-100. Lightning's first data run (second fit's weights, seeds 101-400) is going at the same time.
