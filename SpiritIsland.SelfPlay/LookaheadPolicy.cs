@@ -26,10 +26,15 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// </summary>
 	public static bool SharedSeeds { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_SHARED_SEEDS" ) == "1";
 
+	/// <summary> SELFPLAY_PLAYALL=1: play cards while any is affordable (never "Done" in "Play power card"). </summary>
+	public static bool PlayAll { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_PLAYALL" ) == "1";
+
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		string[] options = decision.Options;
 		// A played card is always resolved: skipping it only looked better when the inner policy aimed it badly.
 		if( decision.Prompt.StartsWith( "Select " ) && decision.Prompt.EndsWith( " to resolve" ) && options.Length > 1 )
+			options = [.. options.Where( o => o != "Done" )];
+		if( PlayAll && decision.Prompt.StartsWith( "Play power card" ) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
 		if( options.Length < 2 ) return options[0];
 		JsonObject save = game.Save();
