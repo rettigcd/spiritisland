@@ -25,6 +25,20 @@ deferred to the end.
 Solo scope also means no harness work up front: `AgentGame` is already single-spirit, so the runner can go on top of what is in the
 repo today.
 
+## Current focus (author, 2026-12-11): one spirit at a time, to a winning player
+
+**River Surges in Sunlight first; if River gets there, Lightning's Swift Strike next.** The target is winning more than
+half of solo games (no adversary, board A). Whole-population tuning (steps 6-9) improved results across spirits but left
+almost every spirit losing; reaching 50% needs the losses diagnosed one by one, which is practical for one spirit and lets
+the author judge the play. Method:
+
+- Measure: win rate and the cause of each loss, `River`, board A, no adversary, a fixed seed set (tune on 1-200, check on
+  201-400), the best available policy (`rules3`, `eng:4`).
+- Replay losses, classify why (which land blighted out, which Ravage went unanswered, short of powers or of planning),
+  fix the commonest cause (a rule, a River-specific heuristic from the author's strategy text, or an engine bug), repeat.
+- Keep the all-spirit `rules3` run as a regression check, and log each change with its effect on the win rate.
+- What generalizes (reading the Invader cards ahead, defending the land about to Ravage) goes into the shared rules.
+
 ## What the repo already has (checked 2026-12-10)
 
 - **`SpiritIsland.Mcp/Agent/AgentGame.cs`** - the headless harness. Single spirit only (`GameState.Spirits.Single()` at lines 178
