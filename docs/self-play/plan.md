@@ -207,6 +207,24 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    every destroy; Settle Into Hunting-Grounds froze presence for the rest of the game; a fear card earning the last fear
    card hid a win. So results from before these fixes are slightly off for those spirits.
 
+9. **Engine study (author, 2026-12-10): growth, presence tracks, card plays and innates, with the goal that the policy
+   knows how to maximize Powers played.** The author's questions: which card combinations trigger the innates; how much
+   energy sustains the card plays over time. Method (decided 2026-12-10, from the author's suggestion), in
+   `engine-study.md`:
+   - **The measure** (`PowerMeter.cs`, built): per round, a card played counts 1 + cost/2 (0 energy 1, 2 energy 2, 4
+     energy 3) and each innate tier whose elements are met counts 1; rounds 1-4 weigh 1.75 / 1.5 / 1.25 / 1 (earlier
+     Powers mean initiative). The sum is the **power score**, a column in every CSV. Checked: it ranks `random` (10.0) <
+     `rules2` (15.0) < `rules3` (21.4) as their results do, and within a spirit it correlates with the outcome (0.29 on
+     average, 0.03-0.73).
+   - **The search** (built): `--openings --payoff powers --opening-rounds 4` beam-searches growth, presence track, card
+     plays and card draws over rounds 1-4, scoring rollouts by the power score (rollouts stop after round 4; presence
+     options are tried once per track slot, since the land matters little here). Next: run it for all spirits, several seeds.
+   - Then: read off per spirit what the best lines do (track order, when to reclaim, which cards together, energy at
+     each round) and answer the author's two questions per spirit; turn what recurs into per-spirit rules (e.g. a track
+     schedule), each kept only if it beats `rules3` on held-out seeds by the game's real outcome, not just the power score.
+   - Also a static table per spirit: each innate tier's element needs against the starting hand's elements (which
+     subsets of cards reach it), and the hand's cost against energy income at each energy-track position.
+
 ## Open questions
 
 - **Answered: cost and spread** (`baseline-random.md`). A random game costs about 38 ms and asks 33 decisions, so search is

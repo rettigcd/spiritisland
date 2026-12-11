@@ -474,3 +474,7 @@ Step 4: gated per-spirit tuning of `etrack`: 15 spirits took it and all 15 are b
 Step 4: gated pruning of the older extras per spirit: only 4 removals (Devouring Teeth `major`, Finder `reclaim`, Stone `threat`, Volcano `track`); held-out payoff mean 6.622 -> 6.676, wins 53 -> 57. Adopted.
 
 Step 8: Shroud of Silent Mist #3: Strangling Firevine threw when its origin Sands was gone by the time it asked (Shroud's Flow had moved that presence). Now skips the origin's Wilds when there is no origin (one-line guard; replayed seed finishes).
+
+## 2026-12-10 22:58
+
+New step 9, the engine study, from the author's direction: study growth, presence tracks, card plays and innates so the policy knows how to maximize Powers played. Built **`PowerMeter`**: per round, a card played counts 1 + cost/2 and each innate tier met counts 1; rounds 1-4 weigh 1.75 / 1.5 / 1.25 / 1. The sum, the **power score**, is now a CSV column. Checked it means something (seeds 1-200, all spirits): `random` 10.0, `rules2` 15.0, `rules3` 21.4, the same order as their results; within a spirit it correlates with the outcome at 0.29 on average. Built **`--payoff powers`** for the opening search: over rounds 1-4, searching growth, presence track, card plays and card draws, rollouts stopping after round 4. River seed 1: best line 28.25 against `rules3`'s 27.25. Next: run it for every spirit.

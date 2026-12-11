@@ -32,8 +32,11 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	public Regex? Only { get; init; }
 
 	/// <summary> The choices that make an opening: growth, presence placement and card plays in the first <see cref="Rounds"/> rounds. </summary>
+	/// With <see cref="Payoff.Powers"/>, also the engine's card choices: which deck to draw from, which card to keep or forget.
 	public bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber <= Rounds && (
-		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" ) );
+		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" )
+		|| Payoff.Powers && ( d.Prompt.StartsWith( "Which type do you wish to draw" )
+			|| d.Prompt.StartsWith( "Select" ) && d.Prompt.EndsWith( "Power Card" ) || d.Prompt.StartsWith( "Select power card to forget" ) ) );
 
 	/// <summary>
 	/// An opening pick with the land taken out ("2 energy => A4" is "2 energy"; lands differ from game to game) and without the
@@ -47,21 +50,23 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	[GeneratedRegex( @" \[\d+\]$" )]
 	private static partial Regex Duplicate();
 
-	sealed record Line( string Save, string[] Picks, double Mean );
+	sealed record Line( string Save, string[] Picks, double Mean, PowerMeter? Meter );
 
 	/// <summary> Searches one game's openings. Lines come back best first; the rollout policy's own line is marked. </summary>
 	public IReadOnlyList<OpeningResult> Search( Setup setup, int gameSeed ) => Task.Run( () => {
 		var rnd = new Random( gameSeed );
 		var game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 		IPolicy filler = Policies.Create( RolloutPolicy, gameSeed ); // the non-opening decisions between opening ones
-		AdvanceToOpening( game, filler, [] );
+		PowerMeter? meter = Payoff.Powers ? new PowerMeter() : null;
+		AdvanceToOpening( game, filler, [], meter: meter );
 		string start = game.Save().ToJsonString();
+		PowerMeter? startMeter = meter?.Clone();
 
 		// The yardstick: the rollout policy's own opening.
 		var own = new List<string>();
-		AdvanceToOpening( game, filler, own, playOpenings: true );
+		AdvanceToOpening( game, filler, own, playOpenings: true, meter: meter );
 		string ownEnd = game.Save().ToJsonString();
-		var lines = new List<Line> { new( start, [], 0 ) };
+		var lines = new List<Line> { new( start, [], 0, startMeter ) };
 		while( true ) {
 			var next = new List<Line>();
 			bool expanded = false;
@@ -71,13 +76,17 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 				expanded = true;
 				string[] allowed = Only is null ? d.Options : [.. d.Options.Where( o => Only.IsMatch( o ) )];
 				if( allowed.Length == 0 ) allowed = d.Options;
+				// For the engine, where presence goes matters little next to which track it leaves: one land per track slot.
+				if( Payoff.Powers ) allowed = [.. allowed.GroupBy( Abstract ).Select( g => g.First() )];
 				foreach( string option in allowed ) {
 					double mean = Enumerable.Range( 0, Rollouts )
-						.Average( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( line.Save )!.AsObject(), option, rnd.Next(), RolloutPolicy ) );
+						.Average( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( line.Save )!.AsObject(), option, rnd.Next(), RolloutPolicy, line.Meter ) );
 					AgentGame child = AgentGame.Restore( JsonNode.Parse( line.Save )!.AsObject() );
+					PowerMeter? childMeter = line.Meter?.Clone();
+					childMeter?.Observe( child.GameState );
 					child.Select( child.GetDecision()!.Version, option );
-					AdvanceToOpening( child, Policies.Create( RolloutPolicy, rnd.Next() ), [] );
-					next.Add( new Line( child.Save().ToJsonString(), [.. line.Picks, option], mean ) );
+					AdvanceToOpening( child, Policies.Create( RolloutPolicy, rnd.Next() ), [], meter: childMeter );
+					next.Add( new Line( child.Save().ToJsonString(), [.. line.Picks, option], mean, childMeter ) );
 				}
 			}
 			lines = [.. next.OrderByDescending( l => l.Mean ).Take( Beam )];
@@ -85,13 +94,13 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 		}
 
 		// Fresh scores for the finalists and the yardstick.
-		var results = lines.Select( l => Score( l.Save, l.Picks, false, rnd ) ).ToList();
-		results.Add( Score( ownEnd, [.. own], true, rnd ) );
+		var results = lines.Select( l => Score( l.Save, l.Picks, false, rnd, l.Meter ) ).ToList();
+		results.Add( Score( ownEnd, [.. own], true, rnd, meter ) );
 		return (IReadOnlyList<OpeningResult>)[.. results.OrderByDescending( r => r.Mean )];
 	} ).GetAwaiter().GetResult();
 
-	OpeningResult Score( string save, string[] picks, bool isOwn, Random rnd ) {
-		double[] samples = [.. Enumerable.Range( 0, FinalRollouts ).Select( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( save )!.AsObject(), null, rnd.Next(), RolloutPolicy ) )];
+	OpeningResult Score( string save, string[] picks, bool isOwn, Random rnd, PowerMeter? meter ) {
+		double[] samples = [.. Enumerable.Range( 0, FinalRollouts ).Select( _ => FlatMonteCarloPolicy.Rollout( JsonNode.Parse( save )!.AsObject(), null, rnd.Next(), RolloutPolicy, meter ) )];
 		double mean = samples.Average();
 		double sd = samples.Length < 2 ? 0 : Math.Sqrt( samples.Sum( x => (x - mean) * (x - mean) ) / (samples.Length - 1) );
 		return new OpeningResult( picks, isOwn, mean, sd / Math.Sqrt( samples.Length ), samples.Count( x => x >= 1_000_000 ), samples.Length );
@@ -101,8 +110,9 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	/// Plays the non-opening decisions with <paramref name="filler"/> until the next opening decision (or, with
 	/// <paramref name="playOpenings"/>, plays those too, recording them, until round 1 is over).
 	/// </summary>
-	void AdvanceToOpening( AgentGame game, IPolicy filler, List<string> openingPicks, bool playOpenings = false ) {
+	void AdvanceToOpening( AgentGame game, IPolicy filler, List<string> openingPicks, bool playOpenings = false, PowerMeter? meter = null ) {
 		for( int k = 0; k < GameRunner.MaxDecisions && game.GetDecision() is { } d; ++k ) {
+			meter?.Observe( game.GameState );
 			bool opening = IsOpening( game.GameState, d );
 			if( opening && !playOpenings ) return;
 			if( !opening && game.GameState.RoundNumber > Rounds ) return;

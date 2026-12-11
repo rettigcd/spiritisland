@@ -16,6 +16,10 @@ public static class Payoff {
 	/// processes through the environment, which they inherit.
 	/// </summary>
 	public static bool Progress { get; set; } = Environment.GetEnvironmentVariable( EnvVar ) == "progress";
+
+	/// <summary> "powers": not the game's outcome but the spirit's engine, <see cref="PowerMeter"/>'s score over its first rounds
+	/// (x 10,000, so reports in "cards" read as power points). Rollouts stop when those rounds are over. </summary>
+	public static bool Powers { get; set; } = Environment.GetEnvironmentVariable( EnvVar ) == "powers";
 	public const string EnvVar = "SELFPLAY_PAYOFF";
 
 	static int FearWeight => Progress ? 10_000 : 100;
@@ -122,16 +126,24 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 	public SearchSummary Summary => new( _searched, _mattered, _searched == 0 ? 0 : _spreadSum / _searched );
 
 	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option (if any), play to the end. </summary>
-	public static double Rollout( JsonObject save, string? option, int seed, string rolloutPolicy = "random" )
+	/// <param name="meter"> With <see cref="Payoff.Powers"/>: what the line scored before this point (copied, not changed). </param>
+	public static double Rollout( JsonObject save, string? option, int seed, string rolloutPolicy = "random", PowerMeter? meter = null )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
 			AgentGame copy = AgentGame.Restore( save );
 			var rnd = new Random( seed );
 			Determinize.Reshuffle( copy.GameState, rnd );
+			PowerMeter? m = Payoff.Powers ? meter?.Clone() ?? new PowerMeter() : null;
+			m?.Observe( copy.GameState );
 			if( option is not null ) copy.Select( copy.GetDecision()!.Version, option );
 			IPolicy policy = Policies.Create( rolloutPolicy, rnd.Next() );
-			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k )
+			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k ) {
+				if( m is not null ) {
+					if( copy.GameState.RoundNumber > PowerMeter.Rounds ) break;
+					m.Observe( copy.GameState );
+				}
 				copy.Select( next.Version, policy.Choose( copy, next ) );
-			return Payoff.Of( copy.GameState );
+			}
+			return m is not null ? 10_000 * m.Score : Payoff.Of( copy.GameState );
 		} ).GetAwaiter().GetResult();
 }
 
