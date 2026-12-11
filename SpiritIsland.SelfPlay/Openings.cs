@@ -35,8 +35,13 @@ public sealed partial class OpeningSearch( int rollouts, int beam, int finalRoll
 	/// With <see cref="Payoff.Powers"/>, also the engine's card choices: which deck to draw from, which card to keep or forget.
 	public bool IsOpening( GameState gs, DecisionSnapshot d ) => gs.RoundNumber <= Rounds && (
 		d.Prompt.StartsWith( "Select Growth" ) || d.Prompt.StartsWith( "Select Presence to place" ) || d.Prompt.StartsWith( "Play power card" )
-		|| Payoff.Powers && ( d.Prompt.StartsWith( "Which type do you wish to draw" )
-			|| d.Prompt.StartsWith( "Select" ) && d.Prompt.EndsWith( "Power Card" ) || d.Prompt.StartsWith( "Select power card to forget" ) ) );
+		|| Payoff.Powers && IsEngineDecision( d.Prompt ) );
+
+	/// <summary> The engine's decisions: growth, presence placement, card plays, and card draws (which deck, which card to keep or forget). </summary>
+	public static bool IsEngineDecision( string prompt ) =>
+		prompt.StartsWith( "Select Growth" ) || prompt.StartsWith( "Select Presence to place" ) || prompt.StartsWith( "Play power card" )
+		|| prompt.StartsWith( "Which type do you wish to draw" )
+		|| prompt.StartsWith( "Select" ) && prompt.EndsWith( "Power Card" ) || prompt.StartsWith( "Select power card to forget" );
 
 	/// <summary>
 	/// An opening pick with the land taken out ("2 energy => A4" is "2 energy"; lands differ from game to game) and without the

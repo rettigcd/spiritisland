@@ -46,3 +46,32 @@ starting hand: e.g. River reaches Massive Flooding's first tier with any 2 of it
 Lightning needs 3 cards for its first tier, and its third and fourth tiers are out of reach from cards alone.
 **74 of the 215 innate tiers can't be reached from the starting hand alone**: they need elements from the tracks or
 from new cards, so for those spirits which track slots to uncover, and which cards to gain, is part of the innate plan.
+
+## What the best lines do (all spirits, 8 seeds each)
+
+`--openings --payoff powers --opening-rounds 4 --rollouts 4 --beam 4 --final 16`, 293 of 296 searches (18 minutes; 3
+failed on engine bugs, see `engine-bugs.md`). **The search's best line averages 31.2 power points against `rules3`'s
+21.5**, ahead for every spirit: from +3.9 (Rising Heat) to +23.7 (Serpent); A Spread of Rampant Green +18.9, Volcano
++18.5, Fractured Days +18.0, Ocean +17.7. Compared with `rules3`'s own line, averaged over spirits:
+
+| Over rounds 1-4 | `rules3` | best line |
+|---|---|---|
+| cards played | 8.8 | 10.3 |
+| their total cost | 8.6 | 11.6 |
+| reclaims | 1.1 | 1.0 |
+| minors / majors drawn | 1.6 / 0.7 | 1.2 / 0.5 |
+| presence from card-play / energy track | 1.8 / 1.2 | 1.7 / 1.3 |
+
+The averages hide the spirits: the track choice flips by spirit (Bringer card-play 3.1 -> 0.1 and energy 0 -> 2.5; Many
+Minds energy 3.6 -> 0 and card-play 1 -> 2; Vital Strength card-play 4 -> 2.2), and Serpent gains by drawing Majors (card
+cost 4.8 -> 20.8). So one rule won't do; it has to be per spirit.
+
+## Does a better engine win games? (`eng:<n>`)
+
+`eng:4` (`EnginePolicy.cs`): in rounds 1-4 every engine decision (growth, presence track, card play, card draw) is
+taken by 4 rollouts per option that stop at the end of round 4 and score the power score; everything else is `rules3`'s.
+All spirits, seeds 1-50, against `rules3` (same table): **power score 21.5 -> 28.4, better in 1,069 games and worse in
+685, rounds 5.02 -> 5.26, invader cards 6.05 -> 6.28, wins 31 -> 33.** So yes: playing the engine for powers early pays
+off in the game's real outcome, for most spirits (Keeper +30 net games, Ocean +26, Wounded Waters +26, Devouring Teeth
+5 -> 10 wins). A few lose (Lightning -13, Stone -7, Eyes Watch -4): for them the measure misses something (Lightning's
+speed, Eyes Watch's fear) or the weights are off.

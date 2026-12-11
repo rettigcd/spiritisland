@@ -127,12 +127,13 @@ public sealed class FlatMonteCarloPolicy( int seed, int rolloutsPerOption, strin
 
 	/// <summary> One playout: restore the game, reshuffle what's unseen, take the option (if any), play to the end. </summary>
 	/// <param name="meter"> With <see cref="Payoff.Powers"/>: what the line scored before this point (copied, not changed). </param>
-	public static double Rollout( JsonObject save, string? option, int seed, string rolloutPolicy = "random", PowerMeter? meter = null )
+	/// <param name="powers"> Score the power score, not the game's outcome (default: <see cref="Payoff.Powers"/>). </param>
+	public static double Rollout( JsonObject save, string? option, int seed, string rolloutPolicy = "random", PowerMeter? meter = null, bool? powers = null )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
 			AgentGame copy = AgentGame.Restore( save );
 			var rnd = new Random( seed );
 			Determinize.Reshuffle( copy.GameState, rnd );
-			PowerMeter? m = Payoff.Powers ? meter?.Clone() ?? new PowerMeter() : null;
+			PowerMeter? m = powers ?? Payoff.Powers ? meter?.Clone() ?? new PowerMeter() : null;
 			m?.Observe( copy.GameState );
 			if( option is not null ) copy.Select( copy.GetDecision()!.Version, option );
 			IPolicy policy = Policies.Create( rolloutPolicy, rnd.Next() );
