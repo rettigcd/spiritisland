@@ -527,3 +527,9 @@ River, seeds 1-100 (paired with `rules3`):
 | `look:8` | 6 | 8.40 | 2.02 | 9.43 |
 
 Decisions from tries that lost: searching every decision, the engine's included (leaving growth, tracks and draws to `rules3` gave 1 win and 6.4 rounds); never forgetting a unique card is worse for River (better in 16, worse in 49; trading one for a Major pays), so not used; looking past two Invader phases is worse (6.4 rounds: longer `rules3` continuations add noise). More continuations help steadily; `look:8` costs about 2 minutes a game. Added a `keep` extra to the rules (never forget a unique card) for other spirits to try. Open: one `look:2` game hit "'Blight on A3 => A4' is not an offered option" (seed 77), to diagnose.
+
+## 2026-12-11 07:35
+
+Fixed the `look:2` River seed-77 error ("'Blight on A3 => A4' is not an offered option" in a continuation). River had drawn Weave Together the Fabric of Place; when the woven land came apart, its lands went back at the *end* of the board's land list (`Board.AddSpace`). The order of that list is the order the Invaders act in, and a restored game builds the board in the original order, so after a load the Ravage visited A1 before A3 and cascaded Blight from a different land. `board[i]` also stopped meaning the same land. A land put back now returns to its original place. Test `WeaveTogether_Tests.Unweaving_PutsTheLandsBackInTheirPlaces`; all 1,944 tests pass.
+
+Also tried for River: giving every option the same continuation seeds (`look`, common random numbers): no measurable change (rounds 6.93 vs 7.01 at `look:2`, 7.62 vs 7.60 at `look:4`), kept as the sounder comparison. Made the evaluation's weights settable (`SELFPLAY_EVAL`) and started a sweep, each weight halved and doubled, `look:2`, River seeds 1-100.
