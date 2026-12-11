@@ -364,3 +364,11 @@ Step 8, four more crashes fixed. Each is a missing "nothing there" case, checked
 - **Sweep Into the Sea** targeting the Endless Dark, which has no way to an Ocean: it now does nothing there, as the code already intended.
 
 One bug stays open: Finder's gateway when one end is woven into another land (2 games). The diagnosis is in `engine-bugs.md`.
+
+## 2026-12-10 21:00
+
+Step 8:
+- **Bringer's To Dream a Thousand Deaths applied to every "destroy", not only Bringer's Powers.** Fear cards' destruction, for example, became pushes and Fear. With Panic (Strife lowering health), a town already at 0 health was then pushed, and placing a dead piece threw. It now checks `ActionIsMyPower`. Test: `ToDreamAThousandDeaths_Tests.NotMyPower_DestroysNormally`, which fails without the fix. This changes how Bringer plays, so Bringer's earlier numbers are a little off.
+- Scorching Convergence: my earlier quota fix threw when the target land was the only origin (no other origin). Fixed.
+
+Rerunning every crashed game from the extras runs (104) on the current build: 102 now end normally. The 2 left are the open Finder gateway bug. The full suite passes (1,918).
