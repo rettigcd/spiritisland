@@ -302,3 +302,13 @@ Author's decision: the priority is a policy that plays a spirit well; the "too s
 Plan for strength:
 - The lever that has paid most is better rollouts (`rules2` beat doubling the rollouts).
 - Next is `rules3`. Each new rule must first beat `rules2` on its own (7,400 games, about a minute), then as rollouts on the 96 benchmark games (`mc:10:rules3` against `mc:10:rules2`).
+
+## 2026-12-10 20:24
+
+Step 4, per-spirit play, layer 1 (details are in `rules-extras.md`).
+- Added four extra rules to `rules2`, switchable in any subset: `track` (presence from the card-play track), `reclaim` (reclaim once affordable cards run short), `site` (presence where presence already is), `threat` (presence where invaders are). Alone against `rules2` on all spirits: `track` helps most (2930 better / 1695 worse), `threat` is even. All four: 3867 / 2352.
+- The effects differ a lot by spirit, so I tuned the subset per spirit: all 16 subsets on seeds 1-200, best mean per spirit, checked on seeds 201-400.
+- Result, on the held-out seeds: `rules2` 5.27 invader cards, all four 5.49, per-spirit 5.55; better than `rules2` in 3,732 games, worse in 1,913.
+
+Decision: per-spirit subsets become the policy **`rules3`** (`SpiritProfiles.cs`; a spirit not listed gets all four). Running `rules3` itself on seeds 201-400 reproduces the tuned numbers exactly.
+Next: `mc:10:rules3` against `mc:10:rules2` on the 96 benchmark games (running), then layer 2 (hand-written rules for single spirits).

@@ -14,8 +14,18 @@ namespace SpiritIsland.SelfPlay;
 /// With <paramref name="threatAware"/> ("rules2"), two more, from the face-up Ravage and Build cards:
 /// - A land's invaders count triple where the Ravage card matches it, and +2 where the Build card does.
 /// - Pushing: move invaders out of lands about to Ravage (or Build) into lands that aren't.
+/// Optional extra rules, named after "+" in the policy name (e.g. "rules2+track+reclaim"), each tested on its own first:
+/// - track: presence comes from the card-play track when that is offered.
+/// - reclaim: reclaim as soon as the hand can't fill this turn's card plays (not only at 1 card).
+/// - site: presence goes to a land where the spirit already has presence (sacred sites: range and innate thresholds).
+/// - threat: presence goes to the land with the most invaders, weighted as for targeting.
 /// </summary>
-public sealed partial class RulesPolicy( int seed, bool threatAware = false ) : IPolicy {
+/// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>.
+public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
+
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat"];
+	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
+	bool Has( string extra ) => _extras!.Contains( extra );
 
 	readonly Random _rnd = new( seed );
 
@@ -26,17 +36,22 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false ) : 
 
 		GameState gs = game.GameState;
 		ActionScope.Initialize( gs.RootScope ); // board and hand are read through the ambient scope
+		_extras ??= SpiritProfiles.For( gs.Spirits.Single().SpiritName );
 
 		if( d.Prompt.StartsWith( "Select Growth" ) ) return Growth( gs, notDone );
 		if( d.Prompt.Contains( "Target Space" ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
+		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
 		return Any( notDone );
 	}
 
 	string Growth( GameState gs, string[] opts ) {
 		Spirit spirit = gs.Spirits.Single();
-		if( spirit.Hand.Count <= 1 && opts.FirstOrDefault( o => o.StartsWith( "Reclaim" ) ) is { } reclaim ) return reclaim;
+		bool reclaimNow = spirit.Hand.Count <= 1
+			|| Has( "reclaim" ) && spirit.DiscardPile.Count > 0
+				&& spirit.Hand.Count( c => c.Cost <= spirit.Energy + spirit.EnergyPerTurn ) < spirit.NumberOfCardsPlayablePerTurn;
+		if( reclaimNow && opts.FirstOrDefault( o => o.StartsWith( "Reclaim" ) ) is { } reclaim ) return reclaim;
 		string[] place = [.. opts.Where( o => o.StartsWith( "Place Presence" ) || o.StartsWith( "Add Presence" ) )];
 		if( place.Length > 0 ) return Any( place );
 		string[] card = [.. opts.Where( o => o.StartsWith( "Gain Power Card" ) )];
@@ -60,6 +75,19 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false ) : 
 	}
 
 	static bool Matches( InvaderSlot slot, Space s ) => slot.Cards.Any( card => card.MatchesCard( s ) );
+
+	/// <summary> Options like "2 cardplay => A7": a track slot and a land. Random unless an extra rule says otherwise. </summary>
+	string PlacePresence( GameState gs, string[] opts ) {
+		if( Has( "track" ) && opts.Where( o => o.Contains( "cardplay" ) ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		Space? Land( string o ) => o.LastIndexOf( " => " ) is int i and >= 0 && byLabel.TryGetValue( o[(i + 4)..], out Space? s ) ? s : null;
+		Spirit spirit = gs.Spirits.Single();
+		int Score( string o ) => Land( o ) is not { } s ? 0
+			: (Has( "site" ) ? 10 * spirit.Presence.CountOn( s ) : 0)
+			+ (Has( "threat" ) ? s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City ) : 0);
+		int best = opts.Max( Score );
+		return Any( [.. opts.Where( o => Score( o ) == best )] );
+	}
 
 	/// <summary> Options like "E@1 on A4 => A5". Higher threat where it is, lower where it goes. </summary>
 	string? SafestPush( GameState gs, string[] opts ) {

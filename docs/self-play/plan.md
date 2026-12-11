@@ -142,6 +142,12 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      96 games against `mc:10:rules`. If it pays, further rollout rules (growth by the spirit's energy/card needs, card choice
      by elements for innates) follow the same test: better alone first, then better as rollouts.
    - UCT only if more rollouts stop paying.
+   - **Per-spirit play (author, 2026-12-10: "each spirit has their own strengths").** Layer 1 done: four switchable extra
+     rules (`track`, `reclaim`, `site`, `threat`), tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`,
+     `rules-extras.md`): 5.27 -> 5.55 invader cards over `rules2` on held-out seeds, better in 3,732 games, worse in 1,913.
+     Remaining: `mc:10:rules3` against `mc:10:rules2` on the 96 games (running). Layer 2: hand-written spirit-specific
+     rules (e.g. River's Bounty gathers dahan into a land about to ravage), each kept only if it beats `rules3` for that
+     spirit on held-out seeds. Sources: the author's strategies and what the openings search finds.
 5. **Openings table** per spirit. Built: `--openings` (`Openings.cs`). Round 1 alone has about 7 x 18 x 32 x 15 lines for
    River, so instead of enumerating them it **beam-searches** the opening decisions (growth, presence placement, cards played
    in round 1). Each option is scored by `--rollouts` rollouts (unseen cards reshuffled); the best `--beam` lines go on, and the
@@ -164,7 +170,9 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      an input**. The search must find an opening on its own; the author's opening can be added as one more finalist, scored
      with the same fresh rollouts. Building a strategy into a spirit's rollout policy would make that spirit's numbers
      incomparable with the others' (goal 3) and echo the strategy back as a result (goal 2); it is allowed only for goal 1's
-     seat-filler, where playing well is all that matters.
+     seat-filler, where playing well is all that matters. Since playing well became the priority (step 4), per-spirit
+     rules are allowed in the policy itself; `rules3`'s choices are learned by self-play, and a layer 2 rule drawn from an
+     author strategy must be named as such, so results that use it aren't read as the search's own finding.
    - Openings depend on the seed (the first explore card is visible), so the table is "what recurs across seeds"; decide
      how many seeds make it stable.
 6. **Spirit evaluation** (goal 3 in full): survival and win rate against a cohort of known-balanced spirits at matched adversary

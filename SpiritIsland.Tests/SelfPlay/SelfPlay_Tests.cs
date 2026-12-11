@@ -149,7 +149,7 @@ public class SelfPlay_Tests {
 
 	[Fact]
 	public void RulesPolicy_FinishesGames() {
-		foreach( string policy in new[] { "rules", "rules2" } )
+		foreach( string policy in new[] { "rules", "rules2", "rules3", "rules2+track+reclaim+site+threat" } )
 			for( int seed = 1; seed <= 5; ++seed ) {
 				GameRecord r = GameRunner.PlayOne( River, policy, seed, seed );
 				r.Error.ShouldBeNull();
@@ -186,6 +186,9 @@ public class SelfPlay_Tests {
 		sh.Halving.ShouldBeTrue();
 		sh.RolloutPolicy.ShouldBe( "rules" );
 		Policies.Create( "mc:4:rules2", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().RolloutPolicy.ShouldBe( "rules2" );
+		Policies.Create( "mc:4:rules3", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().RolloutPolicy.ShouldBe( "rules3" );
+		Should.Throw<ArgumentException>( () => Policies.Create( "rules2+nonsense", 1 ) );
+		SpiritProfiles.For( RiverSurges.Name ).ShouldBe( ["track", "reclaim", "site"], ignoreOrder: true );
 		Should.Throw<ArgumentException>( () => Policies.Create( "mc:4:mc", 1 ) );
 	}
 
