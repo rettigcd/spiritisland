@@ -35,11 +35,17 @@ namespace SpiritIsland.SelfPlay;
 /// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
 /// - keep: never forget one of the spirit's own unique cards while another card could go.
 /// - reach: presence goes where it brings the most invaded lands within range 1 of the spirit's presence (before "site").
+/// - afford: presence from the card-play track when income already pays for the cards played a turn, else from Energy
+///   (overrides track / etrack; written for Vital Strength, whose first card-play slot gains nothing).
+/// - dahan3: a power that does more "if target land has at least 3 Dahan" targets such a land first.
+/// - defend: Defend and skip-the-Invaders powers target the land about to Ravage with most damage its Defend won't stop.
+/// - stack: a power that gathers Dahan targets a sacred site where the most Dahan can come together.
+/// - newsite: presence goes where it makes a new sacred site (Vital Strength: Defend 3 there), not onto one.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -56,7 +62,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		_extras ??= SpiritProfiles.For( gs.Spirits.Single().SpiritName ).Union( _added ).ToHashSet();
 
 		if( d.Prompt.StartsWith( "Select Growth" ) ) return Growth( gs, notDone );
-		if( d.Prompt.Contains( "Target Space" ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
+		if( d.Prompt.Contains( "Target Space" ) ) return ByCardText( gs, d.Prompt, notDone ) ?? MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
 		if( Has( "gather" ) && d.Prompt.StartsWith( "Gather" ) ) return SafestGather( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Which type do you wish to draw" ) ) {
@@ -119,9 +125,47 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 	static bool Matches( InvaderSlot slot, Space s ) => slot.Cards.Any( card => card.MatchesCard( s ) );
 
+	/// <summary> Targeting by what the card's text asks for ("dahan3", "defend", "stack"); null when no rule applies. </summary>
+	string? ByCardText( GameState gs, string prompt, string[] opts ) {
+		int colon = prompt.IndexOf( ": Target Space" );
+		if( colon <= 0 || Serialization.PowerCardRegistry.Find( prompt[..colon] )?.Instructions is not { } text ) return null;
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		var lands = opts.Select( o => (o, s: byLabel.GetValueOrDefault( o )) ).Where( x => x.s is not null ).Select( x => (x.o, s: x.s!) ).ToArray();
+		if( lands.Length == 0 ) return null;
+		Spirit spirit = gs.Spirits.Single();
+		int Invaders( Space s ) => s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City );
+		string? Best( Func<Space, int> score ) {
+			int best = lands.Max( x => score( x.s ) );
+			return Any( [.. lands.Where( x => score( x.s ) == best ).Select( x => x.o )] );
+		}
+		// "If target land has at least 3 Dahan, ...": a land that has them, then the most Invaders.
+		if( Has( "dahan3" ) && text.Contains( "at least 3 Dahan" ) )
+			return Best( s => (s.Sum( Human.Dahan ) >= 3 ? 100 : 0) + Invaders( s ) );
+		// Defend / skipping the Invaders' actions: the land about to Ravage with the most damage its Defend doesn't stop.
+		if( Has( "defend" ) && (text.Contains( "Defend" ) || text.Contains( "skip" )) ) {
+			int Unstopped( Space s ) => !Matches( gs.InvaderDeck.Ravage, s ) ? 0
+				: Math.Max( 0, s.InvaderTokens().Sum( t => s[t] * t.Attack ) - s.Defend.Count );
+			int Score( Space s ) => 10 * Unstopped( s ) + (text.Contains( "Remove 1 Blight" ) ? s.Blight.Count : 0)
+				+ (Matches( gs.InvaderDeck.Build, s ) && text.Contains( "skip" ) ? 1 : 0);
+			if( lands.Any( x => Score( x.s ) > 0 ) ) return Best( Score );
+		}
+		// Gathering Dahan: into a sacred site (Defend there, and a Dahan stack), where most Dahan can come together.
+		if( Has( "stack" ) && text.StartsWith( "Gather" ) && text.Contains( "Dahan" ) ) {
+			int up = GatherCount().Match( text ) is { Success: true } m ? int.Parse( m.Groups[1].Value ) : 1;
+			int Score( Space s ) => (spirit.Presence.CountOn( s ) >= 2 ? 100 : 0)
+				+ 10 * (s.Sum( Human.Dahan ) + Math.Min( up, s.Adjacent.Sum( a => a.Sum( Human.Dahan ) ) )) + Invaders( s );
+			return Best( Score );
+		}
+		return null;
+	}
+
+	[GeneratedRegex( @"Gather up to (\d+) Dahan" )]
+	private static partial Regex GatherCount();
+
 	/// <summary> Options like "2 cardplay => A7": a track slot and a land. Random unless an extra rule says otherwise. </summary>
 	string PlacePresence( GameState gs, string[] opts ) {
-		if( Has( "track" ) && opts.Where( o => o.Contains( "cardplay" ) ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
+		if( Has( "afford" ) && Afford( gs, opts ) is { Length: > 0 } afforded ) opts = afforded;
+		else if( Has( "track" ) && opts.Where( o => o.Contains( "cardplay" ) ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
 		else if( Has( "etrack" ) && opts.Where( o => o.Contains( "energy =>" ) ).ToArray() is { Length: > 0 } energy ) opts = energy;
 		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
 		Space? Land( string o ) => o.LastIndexOf( " => " ) is int i and >= 0 && byLabel.TryGetValue( o[(i + 4)..], out Space? s ) ? s : null;
@@ -131,9 +175,35 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		int Score( string o ) => Land( o ) is not { } s ? 0
 			: (Has( "reach" ) ? 100 * NewlyReached( s ) : 0)
 			+ (Has( "site" ) ? 10 * spirit.Presence.CountOn( s ) : 0)
+			+ (Has( "newsite" ) ? NewSite( gs, s ) : 0)
 			+ (Has( "threat" ) ? s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City ) : 0);
 		int best = opts.Max( Score );
 		return Any( [.. opts.Where( o => Score( o ) == best )] );
+	}
+
+	/// <summary>
+	/// "newsite": a land where one more presence makes a new sacred site (exactly 1 there now) scores most, more where the
+	/// Invaders will Ravage or Build next or there are Dahan; a land that already is one scores nothing.
+	/// </summary>
+	static int NewSite( GameState gs, Space s ) {
+		int count = gs.Spirits.Single().Presence.CountOn( s );
+		if( count >= 2 ) return 0;
+		int bonus = (Matches( gs.InvaderDeck.Ravage, s ) ? 4 : 0) + (Matches( gs.InvaderDeck.Build, s ) ? 2 : 0) + Math.Min( 3, s.Sum( Human.Dahan ) );
+		return count == 1 ? 50 + bonus : bonus;
+	}
+
+	/// <summary>
+	/// "afford": the card-play track when this turn's income already pays for the cards it plays (at the mean cost of the cards
+	/// it owns), else the Energy track. Empty when neither track is offered.
+	/// </summary>
+	static string[] Afford( GameState gs, string[] opts ) {
+		Spirit spirit = gs.Spirits.Single();
+		PowerCard[] owned = [.. spirit.Hand, .. spirit.DiscardPile, .. spirit.InPlay];
+		double cost = owned.Length > 0 ? owned.Average( c => c.Cost ) : 2;
+		string[] cardPlay = [.. opts.Where( o => o.Contains( "cardplay" ) )];
+		string[] energy = [.. opts.Where( o => o.Contains( "energy =>" ) )];
+		bool wantPlays = spirit.EnergyPerTurn >= cost * spirit.NumberOfCardsPlayablePerTurn;
+		return wantPlays && cardPlay.Length > 0 ? cardPlay : energy.Length > 0 ? energy : cardPlay;
 	}
 
 	/// <summary> Options like "E@1 on A4 => A5". Higher threat where it is, lower where it goes. </summary>

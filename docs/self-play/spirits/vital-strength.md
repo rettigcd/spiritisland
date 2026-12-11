@@ -1,0 +1,68 @@
+# Vital Strength of the Earth: how it works and how to play it
+
+A study of the spirit's parts (code in `SpiritIsland.Basegame/Spirits/VitalStrength/`), what each is for, and what the
+self-play policy does with them. Written 2026-12-11, when `look:8:rules3:2` won 8 of 100 (seeds 1-100) with it.
+
+## The parts
+
+**Special rule, Earth's Vitality: Defend 3 in every land where it has a sacred site** (2+ presence). This is the spirit.
+A Ravage by 1 Town + 1 Explorer (3 damage) does nothing to a defended land: no Blight, no Dahan lost, and the Dahan there
+strike back for 2 damage each. Lands with a sacred site and Dahan are where Invaders die, and destroyed Towns and Cities are
+where its fear comes from. It starts with one: 2 presence on its highest Mountain, 1 on its highest Jungle.
+
+**Growth** (pick one):
+- Reclaim All + presence at range 2: spreading out, a new land.
+- Gain a Power Card + presence at **range 0**: on a land it already has presence in, so it makes or deepens a sacred
+  site. The only growth that builds Defend 3 where it already stands.
+- Gain 2 Energy + presence at range 1.
+
+**Presence tracks:**
+- Energy: 2, 3, 4, 6, 7, 8. Income 2 to start, and three of its four cards cost 3: it can't play a $3 card every turn.
+- Card plays: 1, **1**, 2, 2, 3, 4. The first presence off this track gains nothing (still 1 play); the second gives 2.
+  Energy first pays at once (+1 a turn, enough for a $3 card each turn); a second card play is only useful once there is
+  energy to pay for two cards (5-6 a turn).
+
+**Starting cards:**
+- *Guard the Healing Land* ($3, Fast, range 1 from a sacred site): remove 1 Blight, Defend 4. For a land about to Ravage
+  that has no Defend of its own (a sacred site's land already has 3), or to take Blight back.
+- *A Year of Perfect Stillness* ($3, Fast, range 1): Invaders skip every action in the land this turn: Ravage, Build and
+  Explore. For the land whose Ravage would hurt most and can't be defended (Towns and Cities, no Dahan).
+- *Rituals of Destruction* ($3, Slow, range 1 from a sacred site, land with Dahan): 2 damage; **with 3+ Dahan, 5 damage and
+  2 fear**. Its whole value is the 3-Dahan condition: 5 damage clears a Town and a City's worth of land, and 2 fear.
+- *Draw of the Fruitful Earth* ($1, Slow, range 1): gather up to 2 Explorers and 2 Dahan. The setup card: Dahan into a
+  sacred-site land make it a killing ground (they survive the Ravage and strike back) and reach Rituals' 3 Dahan; Explorers
+  into it die there.
+
+**Innate, Gift of Strength** (Fast, targets a spirit, itself solo): repeat a power card this turn costing up to 1
+(1 sun 2 earth 2 plant), up to 3 (2 sun 3 earth 2 plant) or up to 6 (2 sun 4 earth 3 plant). The middle tier needs three
+of its starting cards in play (Guard + Stillness + Rituals) and then repeats a $3 card: a second Rituals or Guard for free.
+
+## How it should play
+
+1. **Stop every early Ravage.** Solo, the Blight card holds only 3 Blight: three undefended Ravages flip it (seed 1: by
+   round 4). Each Ravage land needs a sacred site, Guard, Stillness, or enough Dahan to win the fight.
+2. **Sacred sites where the Invaders will come, with Dahan.** Growth's range-0 presence turns a 1-presence land into
+   Defend 3; presence alone in a land about to Ravage, with no Defend, is just destroyed (seed 1, round 2: A1).
+3. **Energy before card plays**, then card plays when two cards a turn are affordable.
+4. **Draw, then Rituals:** gather Dahan into a sacred-site land to reach 3, then Rituals there (5 damage, 2 fear); both are
+   Slow, so Draw resolves first in the same turn, or sets up the next.
+5. **Guard and Stillness where there is no Defend yet**, never on a land a sacred site already covers.
+6. Elements toward Gift of Strength's middle tier once three cards are played a turn.
+
+## What the policy did (seed 1, look:8:rules3:2, lost round 6 to Blight)
+
+- Round 1: presence from the card-play track (the slot that gains nothing).
+- Round 2: a lone presence into A1, about to Ravage, no Defend: destroyed.
+- Round 3: Guard on A8, a sacred site (Defend 3 against 3 damage, nothing to stop); the land that Ravaged and took Blight
+  (A3) was out of range of every sacred site.
+- Rituals twice on A6, with 1 Dahan (2 damage, no fear); Draw of the Fruitful Earth gathered an Explorer, never Dahan to
+  set up Rituals. The Draw-then-Rituals combination never happened.
+- The Blight card flipped in round 4.
+
+Over 100 games: 8 wins; 66 Blighted Island (47 at Terror Level 1, about 2 fear cards), 26 time ran out (round 11). It
+lasts, but never builds the Dahan stacks that make its damage and fear.
+
+Why the search can't find it: the continuations are played by `rules3`, which aims every power at the land with most
+Invaders. In them Rituals never meets 3 Dahan, so gathering Dahan shows no gain within two Invader phases, and the
+search, which only compares continuations, has no way to see it. The fix belongs in the continuation policy: it has to
+play the spirit's cards the way they are meant to be played.

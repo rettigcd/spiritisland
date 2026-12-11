@@ -42,6 +42,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
 		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
 		// With SharedSeeds, the same continuation seeds for every option (same reshuffles, same random picks).
+		if( Halving && options.Length > 2 ) return ChooseByHalving( options, save, target );
 		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
@@ -52,6 +53,31 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
 		return best;
+	}
+
+	/// <summary>
+	/// Sequential halving (SELFPLAY_HALVING=1): the same total of continuations as the flat search (options x n), spent in
+	/// ceil(log2 options) rounds; after each round the better half of the options (by mean so far) goes on. Close options get
+	/// many continuations, clearly bad ones few.
+	/// </summary>
+	public static bool Halving { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_HALVING" ) == "1";
+
+	string ChooseByHalving( string[] options, JsonObject save, int target ) {
+		int budget = options.Length * rolloutsPerOption;
+		int rounds = (int)Math.Ceiling( Math.Log2( options.Length ) );
+		var sum = options.ToDictionary( o => o, _ => 0.0 );
+		var count = options.ToDictionary( o => o, _ => 0 );
+		List<string> alive = [.. options];
+		for( int r = 0; r < rounds && alive.Count > 1; ++r ) {
+			int each = Math.Max( 1, budget / (alive.Count * rounds) );
+			foreach( string option in alive )
+				for( int i = 0; i < each; ++i ) {
+					sum[option] += Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target );
+					++count[option];
+				}
+			alive = [.. alive.OrderByDescending( o => sum[o] / count[o] ).Take( (alive.Count + 1) / 2 )];
+		}
+		return alive[0];
 	}
 
 	double Rollout( JsonObject save, string option, int rolloutSeed, int targetRound )
