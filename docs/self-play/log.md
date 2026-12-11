@@ -599,3 +599,7 @@ Decision: the second-fit weights are now the evaluation's defaults, and PLAYALL 
 
 River Surges in Sunlight passes 50%: look:16:rules3:2 (fitted weights, play-all), held-out seeds 101-400: 189/300 = 63% (seeds 1-100: 60%). Wins: 95 at Terror Level 2, 76 at TL1, 16 at TL3; losses: 93 Blighted Island, 11 time, 7 River destroyed. About 98 s a game (16 cores shared by 16 games). Also tried: a three-phase horizon, 22/100 (worse than two phases).
 Lightning at look:16 next.
+
+## 2026-12-11 11:52
+
+Lightning's Swift Strike, look:16:rules3:2, seeds 1-100: 49 wins (look:8: 42), 50 losses to Blighted Island. Trying look:32.
