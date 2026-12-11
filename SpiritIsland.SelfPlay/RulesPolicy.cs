@@ -30,13 +30,14 @@ namespace SpiritIsland.SelfPlay;
 ///   cards (pieces arrive before the damage lands).
 /// - aim: the spirit's own "Select space to" damage/destroy/remove/Strife goes where the most invaders are, as for targeting.
 /// - energy: in Growth, when the hand has enough cards but too few are affordable this turn, the group gaining most Energy.
+/// - etrack: presence comes from the Energy track when that is offered (with "track", "track" wins).
 /// - costly: play the most expensive card first (cost as a rough measure of power); with "elements", it breaks ties.
 /// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -116,6 +117,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 	/// <summary> Options like "2 cardplay => A7": a track slot and a land. Random unless an extra rule says otherwise. </summary>
 	string PlacePresence( GameState gs, string[] opts ) {
 		if( Has( "track" ) && opts.Where( o => o.Contains( "cardplay" ) ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
+		else if( Has( "etrack" ) && opts.Where( o => o.Contains( "energy =>" ) ).ToArray() is { Length: > 0 } energy ) opts = energy;
 		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
 		Space? Land( string o ) => o.LastIndexOf( " => " ) is int i and >= 0 && byLabel.TryGetValue( o[(i + 4)..], out Space? s ) ? s : null;
 		Spirit spirit = gs.Spirits.Single();

@@ -169,3 +169,10 @@ Gated tuning of `costly`: 6 spirits took it (Devouring Teeth, Finder, Lightning,
 seeds 201-400: payoff mean 6.038 -> 6.067, better 489 / worse 302, wins 17 -> 17. Per spirit: Lightning 104 / 55
 (+0.32 rounds), Stone 113 / 57, Devouring Teeth 91 / 59, Vengeance 65 / 30, Volcano 87 / 69, Finder 29 / 32.
 **Adopted.**
+
+### Presence from the Energy track (`etrack`)
+
+`etrack`: when placing presence, take it from the Energy track (after `track`'s card-play preference, where a spirit has
+both). As `rules3+etrack` against `rules3` (seeds 1-200): **better in 2,180 games, worse in 1,409; wins 49 -> 91; +0.12
+rounds** - the largest single gain since `blight`. Eyes Watch 18 -> 51 wins, Grinning Trickster +97 net games, Devouring
+Teeth +81, Fathomless Mud +78; Heart of the Wildfire -15, River -13. Gated per-spirit tuning follows.

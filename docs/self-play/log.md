@@ -460,3 +460,7 @@ Step 4: gated per-spirit tuning of `energy`: 5 spirits took it. Held-out seeds 2
 ## 2026-12-10 22:36
 
 Step 4: gated per-spirit tuning of `costly`: 6 spirits took it. Held-out seeds 201-400: payoff mean 6.038 -> 6.067, better 489 / worse 302 (Lightning 104 / 55 and +0.32 rounds, Stone 113 / 57, Devouring Teeth 91 / 59, Vengeance 65 / 30, Volcano 87 / 69, Finder 29 / 32). **Adopted**; `SpiritProfiles.cs` regenerated. Overall `rules3` on held-out seeds is now 6.07 against `rules2`'s 5.28.
+
+## 2026-12-10 22:38
+
+Step 4: extra **`etrack`** (presence from the Energy track when offered; after `track` where a spirit has both). Against `rules3`, seeds 1-200: better 2,180 / worse 1,409, wins 49 -> 91, +0.12 rounds: the biggest single gain since `blight`. Eyes Watch 18 -> 51 wins; Heart of the Wildfire and River slightly worse. Running gated per-spirit tuning.
