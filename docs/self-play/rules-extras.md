@@ -79,3 +79,30 @@ Notes:
 - Where tuning loses to all four on the check seeds (e.g. Ocean 6.03 against 6.51), the choice was noise on the
   training seeds. These subsets are a starting point. Re-tune when the extras or the engine change.
 - None of this is a strategy given by the author: it is learned by self-play, so every spirit is treated the same way.
+
+## Re-tuned on the fixed engine, with `elements` (32 subsets)
+
+Several engine fixes changed play, not just crashes: Bringer's dream rule, Settle Into Hunting-Grounds, and the hidden fear
+victories. So the whole matrix was re-run on the fixed engine with a fifth extra, **`elements`**: play the card that
+covers most of what the spirit's unmet innate tiers still lack. That is every subset of `track`, `reclaim`, `site`,
+`threat` and `elements`: 32 policies x 37 spirits x 400 seeds.
+
+- `elements` alone against `rules2` (seeds 1-200) is even overall (2,735 better, 2,662 worse), but it is chosen for 23 of
+  37 spirits once combined with the others.
+- Held-out seeds 201-400: `rules2` 5.28 invader cards, all five extras 5.52, **per-spirit 5.66** (the 16-subset `rules3`
+  scored 5.55). Better than `rules2` in 4,345 games, worse in 2,062.
+
+## Newer rules, added one at a time
+
+Rules for prompts that were still random, each tested first as `rules3+rule` against `rules3` (seeds 1-200):
+
+| Rule | What it does | Better / worse | Rounds |
+|---|---|---|---|
+| `gather` | gather Dahan from safe lands, Invaders from threatened ones | 331 / 351 | same |
+| `minor` | always draw minors | 3,019 / 2,742 | +0.02 |
+| `major` | always draw majors | 2,533 / 3,101 | -0.06 |
+| `pick` | keep the drawn card that helps the innates most; forget the one that helps least | 2,477 / 2,334 | -0.01 |
+| **`blight`** | Blight that cascades, or is placed by choice, goes to the land with least Blight, then least own Presence, then fewest Dahan | **1,670 / 692** | **+0.18** |
+
+`gather` is not adopted. The others go through per-spirit greedy tuning: each is added to a spirit's set only if it beats
+that set on seeds 1-200.
