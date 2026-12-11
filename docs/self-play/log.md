@@ -594,3 +594,8 @@ Same policy (look:8:rules3:2, second-fit weights, PLAYALL):
 River, seeds 1-100: look:16:rules3:2 60 wins (5 of the 100 timed out at 300 s while two batches shared the machine; counted as losses); inner rules3+reach 32 (worse).
 
 Decision: the second-fit weights are now the evaluation's defaults, and PLAYALL is on by default (SELFPLAY_PLAYALL=0 turns it off). Checking River look:16 on seeds 101-400, and Lightning at look:16.
+
+## 2026-12-11 11:42
+
+River Surges in Sunlight passes 50%: look:16:rules3:2 (fitted weights, play-all), held-out seeds 101-400: 189/300 = 63% (seeds 1-100: 60%). Wins: 95 at Terror Level 2, 76 at TL1, 16 at TL3; losses: 93 Blighted Island, 11 time, 7 River destroyed. About 98 s a game (16 cores shared by 16 games). Also tried: a three-phase horizon, 22/100 (worse than two phases).
+Lightning at look:16 next.
