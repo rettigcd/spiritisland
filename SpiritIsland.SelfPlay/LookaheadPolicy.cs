@@ -26,8 +26,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// </summary>
 	public static bool SharedSeeds { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_SHARED_SEEDS" ) == "1";
 
-	/// <summary> SELFPLAY_PLAYALL=1: play cards while any is affordable (never "Done" in "Play power card"). </summary>
-	public static bool PlayAll { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_PLAYALL" ) == "1";
+	/// <summary> Play cards while any is affordable (never "Done" in "Play power card"); SELFPLAY_PLAYALL=0 turns it off. </summary>
+	public static bool PlayAll { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_PLAYALL" ) != "0";
 
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		string[] options = decision.Options;
@@ -71,7 +71,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		} ).GetAwaiter().GetResult();
 
 	/// <summary>
-	/// How good the board looks just after an Invader phase (higher is better). Hand-written; each weight is in
+	/// How good the board looks just after an Invader phase (higher is better): a weighted sum of hand-picked features, the
+	/// weights fitted to self-play games (see <see cref="LoadWeights"/>). Each weight is in
 	/// <see cref="Weights"/>, which SELFPLAY_EVAL ("name=value,...") can change for tuning:
 	/// - the game's result, if it ended (win +1000, loss -1000);
 	/// - Blight on the island (blight), and once the Blight card has flipped (flipped: the next run-out loses);
@@ -139,10 +140,14 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	public static readonly IReadOnlyDictionary<string, double> Weights = LoadWeights();
 
 	static Dictionary<string, double> LoadWeights() {
+		// Fitted (scripts/fit_eval.py) to 300 River games played with an earlier fit, look:8:rules3:2 (2026-12-11); the
+		// hand-set weights before them: blight 10, flipped 40, explorer 1, town 2.5, city 4, ravage 8, build 2, dahan 1,
+		// fearCard 6, fear 0.5, presence 2, destroyed 4, energy 1, plays 2, the rest 0.
 		var w = new Dictionary<string, double> {
-			["blight"] = 10, ["flipped"] = 40, ["explorer"] = 1, ["town"] = 2.5, ["city"] = 4, ["ravage"] = 8, ["build"] = 2,
-			["dahan"] = 1, ["fearCard"] = 6, ["fear"] = 0.5, ["presence"] = 2, ["destroyed"] = 4, ["energy"] = 1, ["plays"] = 2,
-			["lands"] = 0, ["sites"] = 0, ["unreached"] = 0, ["hand"] = 0, ["cards"] = 0, ["block"] = 0, ["pool"] = 0, ["poolFlipped"] = 0, ["round"] = 0,
+			["blight"] = 1.932, ["flipped"] = 1.805, ["explorer"] = 1.629, ["town"] = 3.992, ["city"] = 8.459, ["ravage"] = 0, ["build"] = 2.548,
+			["dahan"] = 0, ["fearCard"] = 1.458, ["fear"] = 0.834, ["presence"] = 0, ["destroyed"] = 0, ["energy"] = 1.416, ["plays"] = 4.713,
+			["lands"] = 1.026, ["sites"] = 1.136, ["unreached"] = 3.982, ["hand"] = 0, ["cards"] = 1.324, ["block"] = 0.682, ["pool"] = 0.878,
+			["poolFlipped"] = 0, ["round"] = 0,
 		};
 		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );
