@@ -550,3 +550,12 @@ River look:8, seeds 1-100, coverage weights (SELFPLAY_EVAL; baseline 8 wins, 8.4
 The 13 wins: 8 at Terror Level 1 (island cleared, rounds 5-10), 4 at TL2, 1 at TL3. 5 losses had 7 fear cards (TL3, Cities left). So a new term, block: Invaders that stand between the island and a fear victory at the current Terror Level (any Invader at TL1, Towns and Cities at TL2, Cities at TL3).
 
 Engine bug found by seed 44 (fixed, with a test): after Dream of the Untouched Land added a board to the solo game, "each board" fear cards failed looking for that board's spirit.
+
+## 2026-12-11 08:58
+
+River, seeds 1-100, unreached=8:
+- look:16: 13 wins (look:8: 13), 9.4 rounds, 3.3 fear cards; fewer losses to blight (63), more to time (21).
+- look:8 looking past two Invader phases (look:8:rules3:2): 20 wins, 8.8 rounds. Best so far. (Without the coverage term the two-phase horizon was worse; with it, it is better.)
+- inner rules3+reach (new extra: presence goes where it brings most invaded lands within range 1): 13 wins, the same.
+
+Learning the weights: SELFPLAY_FEATURES=<folder> makes each game write the evaluation's features at the start of every round with the game's result (Evaluate is now a weighted sum of LookaheadPolicy.Features; new features pool, poolFlipped and round; "cards" now counts cards in play too). SpiritIsland.SelfPlay/scripts/fit_eval.py fits a logistic model of winning (weights kept >= 0). On 300 River games (look:4, unreached=8, seeds 101-400, 23 wins, 2,553 positions) it predicts held-out games somewhat better than the base rate (log-likelihood -0.266 against -0.318). Strongest: fear cards, pieces blocking a fear victory, Towns, destroyed presence, flipped card. Blight on the island hardly counts once those are known.
