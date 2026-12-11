@@ -619,3 +619,8 @@ The goal set on 2026-12-11 (River, Lightning and one more spirit above 50% wins,
 Author's next target: the remaining low-complexity spirits (Shadows, Vital Strength, and the Horizons spirits Devouring
 Teeth, Fathomless Mud, Rising Heat, Sun Bright Whirlwind) above 50%, one at a time. A mixed six-spirit screen was started
 and stopped at the author's request; Shadows first, look:8:rules3:2 on seeds 1-100 with the River-fitted weights.
+
+## 2026-12-11 18:09
+
+Shadows Flicker Like Flame, look:8:rules3:2, seeds 1-100: 74 wins (losses: 23 Blighted Island, 3 Shadows destroyed),
+5.0 rounds. River-fitted weights unchanged. Confirming on 101-300.
