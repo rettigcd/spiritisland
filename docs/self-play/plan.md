@@ -143,10 +143,10 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      by elements for innates) follow the same test: better alone first, then better as rollouts.
    - UCT only if more rollouts stop paying.
    - **Per-spirit play (author, 2026-12-10: "each spirit has their own strengths").** Layer 1 done: four switchable extra
-     rules, tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`, `rules-extras.md`). Now nine extras
-     (`track`, `reclaim`, `site`, `threat`, `elements`, `blight`, `pick`, `minor`, `major`); the current table (2026-12-10)
-     gives 5.22 -> 5.80 invader cards over `rules2` on held-out seeds and 4 -> 15 wins, better in 4,998 games, worse in
-     1,688. With the first, four-extra table as rollouts it paid too: **`mc:10:rules3` wins 10 of 96** (3 for `mc:10:rules2`), 8.05 rounds against 7.77
+     rules, tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`, `rules-extras.md`). Now eleven extras
+     in use (`track`, `reclaim`, `site`, `threat`, `elements`, `blight`, `pick`, `minor`, `major`, `energy`, `costly`);
+     on held-out seeds the current table scores a payoff mean of 6.07 against `rules2`'s 5.28 (invader cards 5.22 ->
+     about 5.8; wins 4 -> 17). With the first, four-extra table as rollouts it paid too: **`mc:10:rules3` wins 10 of 96** (3 for `mc:10:rules2`), 8.05 rounds against 7.77
      (`search-flat-mc.md`). **`mc:<n>:rules3` is now the search to build on.** Use `--timeout 1800` for it: games run longer.
      **How a new rule is added** (decided 2026-12-10): write it as an extra; test it as `rules3+rule` against `rules3` on
      seeds 1-200 (a minute); then tune per spirit. Step 1 is every subset of the core extras (`track`, `reclaim`, `site`,
@@ -154,7 +154,8 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      time, kept for a spirit only if it beats that spirit's current set on seeds 1-200 in
      significantly more games than it loses (sign test z > 1.64; `tune5.py`; adopting on the mean alone took noise). Then check on seeds 201-400
      (`tune2.py`/`tune3.py` in the scratchpad; `SELFPLAY_PROFILES` tries a profile without a rebuild). Rules tried and not
-     adopted: `gather`, `adverse`, `aim`, `order` (`rules-extras.md`). Remaining:
+     adopted: `gather`, `adverse`, `aim`, `order`, `cards` (`rules-extras.md`). What paid lately: rules for
+     frequent decisions (growth, which card to play), tuned per spirit with the gate. Remaining:
      - Done: `mc:10:rules3` with the new table on the 96 games: 11 wins (10 before), 8.25 rounds (8.04), better in 55,
        worse in 40 (`search-flat-mc.md`). Rollout quality still pays, but with shrinking returns; more search budget
        (`mc:20:rules3`) is the next thing to measure against it.
