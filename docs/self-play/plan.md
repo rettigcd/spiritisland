@@ -154,7 +154,10 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      the payoff ranks survival first and 8 rollouts rarely contain a 0.5% win. Options: a payoff term for win progress
      (fear toward the next Terror Level, invaders destroyed), more rollouts for the finalists' parent decisions, or a
      win-only re-scoring of the final beam with many rollouts. Test each by whether the free search then finds the
-     author's line (or one that wins as often).
+     author's line (or one that wins as often). Tried: 32 rollouts per option makes the search converge on the author's
+     rounds 1-2 (12 of 16 seeds) and score as well; `--payoff progress` changes little. Wins stay too rare to rank lines,
+     so **openings are ranked by survival, with 32 rollouts per option** (`openings-river.md`). Open: round 3 (search
+     reclaims, author grows) - test whether a downstream policy that reclaims earlier changes it.
    - Then run it over all spirits (a few seeds each).
    - Check the result against what the author knows (`strategies/Lightning.txt`, `strategies/thunderspeaker.txt`,
      `strategies/River.txt`). Decision (2026-12-10, with the author): these strategies are a **check and a competitor, never

@@ -10,18 +10,28 @@ namespace SpiritIsland.SelfPlay;
 /// </summary>
 public static class Payoff {
 
+	/// <summary>
+	/// "survival" (default): as above. "progress": a fear card earned counts as much as an invader card drawn, so progress
+	/// toward a fear victory competes with time survived instead of only breaking ties. Set by --payoff; passed to worker
+	/// processes through the environment, which they inherit.
+	/// </summary>
+	public static bool Progress { get; set; } = Environment.GetEnvironmentVariable( EnvVar ) == "progress";
+	public const string EnvVar = "SELFPLAY_PAYOFF";
+
+	static int FearWeight => Progress ? 10_000 : 100;
+
 	public static double Of( GameState gs ) {
 		ActionScope.Initialize( gs.RootScope );
 		GameScore score = GameScore.Of( gs );
 		if( score.Victory ) return 1_000_000 + score.Total;
 		Fear fear = gs.Fear;
 		int fearCards = fear.ResolvedCardCount + fear.ActivatedCards.Count;
-		return 10_000 * score.InvaderCardsOut + 100 * fearCards + Math.Clamp( score.Dahan - score.Blight, -99, 99 );
+		return 10_000 * score.InvaderCardsOut + FearWeight * fearCards + Math.Clamp( score.Dahan - score.Blight, -99, 99 );
 	}
 
 	/// <summary> The same payoff for a finished game's record (for comparing policies on the runner's own output). </summary>
 	public static double Of( GameRecord r )
-		=> r.Won ? 1_000_000 + r.Score : 10_000 * r.InvaderCardsOut + 100 * r.FearCardsEarned + Math.Clamp( r.Dahan - r.Blight, -99, 99 );
+		=> r.Won ? 1_000_000 + r.Score : 10_000 * r.InvaderCardsOut + FearWeight * r.FearCardsEarned + Math.Clamp( r.Dahan - r.Blight, -99, 99 );
 }
 
 /// <summary> Hides from a lookahead what the spirit hasn't seen, by reshuffling it (determinization). </summary>
