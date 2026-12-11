@@ -502,3 +502,7 @@ Fixed both save/restore mismatches open in `engine-bugs.md`; `eng:4` can now run
 - Found on the way (rulings list in `engine-bugs.md`): Boon of Swarming Bedevilment used the caster's presence, not the target's. That card, Encompassing Ward and Rain and Mud gave Defend in a land only once a piece next arrived or left there; they now set it everywhere when played. Test `BoonOfSwarmingBedevilment_Tests`.
 
 All 1,943 tests pass. Plan step 9 updated: `eng:4` results and the next steps (seeds 51-200, gated per-spirit adoption, held-out check, then distilling it into cheap rules).
+
+## 2026-12-11 00:08
+
+Step 9, the author's energy question: added an `energyByRound` column to every CSV (per round: energy-track income, energy spent on cards, energy left, cards played / card plays allowed; `PowerMeter.EnergyByRound`). `rules3` on all spirits, seeds 1-400 splits the spirits into "no energy left, card plays unused" (Keeper, Lightning, Shadows, Thunderspeaker...) and "energy piling up, every play used" (Volcano, Stone, Downpour, Many Minds). Their tuned profiles take the opposite track to what that suggests, so I tested the flip for six of them: it loses badly (617 better / 1,585 worse). Decision: no fixed per-spirit track rule from these numbers; the timing (which track when) is what matters, which is what `eng` searches. Written up in `engine-study.md`. Started `eng:4` on all spirits, seeds 1-400, with the fixed engine (about two hours), for gated per-spirit adoption.
