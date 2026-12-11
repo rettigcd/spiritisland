@@ -372,3 +372,11 @@ Step 8:
 - Scorching Convergence: my earlier quota fix threw when the target land was the only origin (no other origin). Fixed.
 
 Rerunning every crashed game from the extras runs (104) on the current build: 102 now end normally. The 2 left are the open Finder gateway bug. The full suite passes (1,918).
+
+## 2026-12-10 21:01
+
+Step 4: **`mc:10:rules3` on the 96 benchmark games wins 10** (Lightning 7, River 2, Vital Strength 1), against 3 for `mc:10:rules2` and 5 for `mc:10:rules`. Rounds rose from 7.77 to 8.05, better in 55 games and worse in 37. Details are in `search-flat-mc.md`.
+- River won under search for the first time (seeds 3 and 24).
+- 10 games passed the 300-second timeout. They were long games, not hangs, and I reran them with `--timeout 1800`.
+
+Decision: `mc:<n>:rules3` is the search to build on. Search runs use a longer timeout from now on.
