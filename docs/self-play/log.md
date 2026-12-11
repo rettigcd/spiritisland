@@ -432,3 +432,9 @@ Step 4: counted which prompts `rules3` still answers at random (37 spirits x 2 s
 Step 4: per-spirit greedy tuning of `adverse` and `aim`: 24 and 26 spirits took them on seeds 1-200, but on held-out seeds 201-400 nothing moved (payoff mean 5.997 -> 6.000, invader cards 5.79 -> 5.80, wins 15 -> 15). Decision: not adopted, `SpiritProfiles` unchanged; the choices were training noise. A third extra, **`order`** (resolve Gather cards first, Damage/Destroy cards last, by card text), is worse outright (1,683 better / 1,768 worse, wins 44 -> 22): not adopted. Lesson recorded in the plan: the next rule should target a frequent prompt, or be spirit-specific.
 
 Step 8: `order`'s runs found an engine loop: Finder's **Open the Ways** was offered again right after it resolved, so a policy that always picks it never ends the phase (12 games hit the memory cap). It is now offered only when Finder's last action was something else ("once between Actions"); test `Finder_Tests.OpenTheWays_OnlyOnceBetweenActions`, ruling in `engine-bugs.md`.
+
+## 2026-12-10 22:07
+
+Step 4: re-tuned `gather`, `adverse` and `aim` per spirit with a significance gate (adopt only if better in significantly more games than worse on seeds 1-200, sign test z > 1.64). Few spirits took them (2, 8, 4), and held-out seeds 201-400 did not move (payoff mean 5.997 -> 5.992, wins 15 -> 14). Decision: none adopted; `rules3` stays as tuned. The gate is the better tuning method from now on (fewer noise adoptions).
+
+Step 8: Finder #151 (`rules3`): saving threw "No land labelled 'A3:A4'" when Finder's gateway had an end on a woven land that had since been unwoven. That end no longer exists, so the gateway links nothing in play; it is now saved as none. Test `Spirit_Tests.FinderOfPathsUnseen_GatewayOnAnUnwovenLand_IsSavedAsNone`.

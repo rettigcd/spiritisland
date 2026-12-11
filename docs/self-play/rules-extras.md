@@ -141,4 +141,6 @@ each tested as `rules3+rule` against the tuned `rules3` (seeds 1-200):
 `adverse` and `aim` are small: the prompts are rare (a blight card's choices come only once the island is blighted). In
 greedy tuning 24 spirits took `adverse` and 26 took `aim`, but on held-out seeds 201-400 nothing moved (payoff mean 5.997
 -> 6.000, invader cards 5.79 -> 5.80, wins 15 -> 15): the choices were training noise. **Not adopted**; the table is
-unchanged. `order` is worse outright and not adopted (its runs found the Open the Ways loop, now fixed).
+unchanged. Re-tuned with a stricter gate (a spirit takes a rule only if it is better in significantly more games than
+worse, one-sided sign test z > 1.64), with `gather` too: 2 spirits took `gather`, 8 `adverse`, 4 `aim`, and held-out
+play still did not move (payoff mean 5.997 -> 5.992, wins 15 -> 14). `order` is worse outright and not adopted (its runs found the Open the Ways loop, now fixed).
