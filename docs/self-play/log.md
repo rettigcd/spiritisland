@@ -442,3 +442,9 @@ Step 8: Finder #151 (`rules3`): saving threw "No land labelled 'A3:A4'" when Fin
 ## 2026-12-10 22:09
 
 Step 4: `mc:10:rules3` with the re-tuned table, on the 96 benchmark games (`--timeout 1800`, no errors, 26 minutes): 11 wins against 10 with the old table, 8.25 rounds against 8.04, better in 55 games and worse in 40 (95 finished in both). Better rollouts still help the search, by less than they gained alone. Next to measure: more budget (`mc:20:rules3`).
+
+## 2026-12-10 22:27
+
+Step 4: two Growth extras. **`energy`** (when the hand has enough cards but too few are affordable, take the growth that gains most Energy): 612 better / 377 worse against `rules3`, +0.03 rounds. **`cards`** (gain a Power Card when the hand is no bigger than the plays per turn): 1,229 / 1,344, wins 44 -> 36, not adopted. `energy` goes to gated per-spirit tuning.
+
+Step 8: `cards`' runs found a real rules bug in Ravage (Rising Heat #127): removing Strife from several identical strifed Invaders called `ReplaceAsync(orig, count, ...)`, which replaces **one** piece with `count`. So with 2 strifed Towns, 1 kept its Strife and a third Town appeared; here the Ravage then threw, because Blistering Heat had also changed the arriving Town and the Ravage's own tally pointed at a piece that wasn't there. Fixed: Strife is removed one piece at a time, and the Ravage tallies the pieces that actually arrived. Test `Strife_Tests.Ravage_RemovesStrifeFromEachOfSeveralIdenticalInvaders`. Rare in practice: 1 of 7,400 `rules3` games changed. The "Cannot remove" exception now names the land and its pieces.

@@ -29,11 +29,13 @@ namespace SpiritIsland.SelfPlay;
 /// - order: of the actions to resolve, Gather first, then Push/Move, then other cards and innates, then Damage/Destroy
 ///   cards (pieces arrive before the damage lands).
 /// - aim: the spirit's own "Select space to" damage/destroy/remove/Strife goes where the most invaders are, as for targeting.
+/// - energy: in Growth, when the hand has enough cards but too few are affordable this turn, the group gaining most Energy.
+/// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -76,6 +78,15 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 			|| Has( "reclaim" ) && spirit.DiscardPile.Count > 0
 				&& spirit.Hand.Count( c => c.Cost <= spirit.Energy + spirit.EnergyPerTurn ) < spirit.NumberOfCardsPlayablePerTurn;
 		if( reclaimNow && opts.FirstOrDefault( o => o.StartsWith( "Reclaim" ) ) is { } reclaim ) return reclaim;
+		int plays = spirit.NumberOfCardsPlayablePerTurn;
+		if( Has( "energy" ) && spirit.Hand.Count >= plays
+			&& spirit.Hand.Count( c => c.Cost <= spirit.Energy + spirit.EnergyPerTurn ) < plays ) {
+			int Energy( string o ) => GainEnergy().Matches( o ).Sum( m => int.Parse( m.Groups[1].Value ) );
+			int most = opts.Max( Energy );
+			if( most > 0 ) return Any( [.. opts.Where( o => Energy( o ) == most )] );
+		}
+		if( Has( "cards" ) && spirit.Hand.Count <= plays
+			&& opts.Where( o => o.Contains( "Gain Power Card" ) ).ToArray() is { Length: > 0 } gain ) return Any( gain );
 		string[] place = [.. opts.Where( o => o.StartsWith( "Place Presence" ) || o.StartsWith( "Add Presence" ) )];
 		if( place.Length > 0 ) return Any( place );
 		string[] card = [.. opts.Where( o => o.StartsWith( "Gain Power Card" ) )];
@@ -125,6 +136,9 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		int best = moves.Max( x => x.gain );
 		return Any( [.. moves.Where( x => x.gain == best ).Select( x => x.o )] );
 	}
+
+	[GeneratedRegex( @"Gain (\d+) Energy" )]
+	private static partial Regex GainEnergy();
 
 	[GeneratedRegex( @"^[ETC]@\d+ on (\S+) => (\S+)$" )]
 	private static partial Regex InvaderMove();
