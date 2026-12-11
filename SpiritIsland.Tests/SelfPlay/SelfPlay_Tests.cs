@@ -149,12 +149,27 @@ public class SelfPlay_Tests {
 
 	[Fact]
 	public void RulesPolicy_FinishesGames() {
-		foreach( string policy in new[] { "rules", "rules2", "rules3", "rules3+gather", "rules2+track+reclaim+site+threat+elements+gather" } )
+		foreach( string policy in new[] { "rules", "rules2", "rules3", "rules3+gather", "rules3+adverse+aim", "rules2+track+reclaim+site+threat+elements+gather" } )
 			for( int seed = 1; seed <= 5; ++seed ) {
 				GameRecord r = GameRunner.PlayOne( River, policy, seed, seed );
 				r.Error.ShouldBeNull();
 				r.Finished.ShouldBeTrue();
 			}
+	}
+
+	[Theory]
+	[InlineData( "Select space to Build", true, false )]
+	[InlineData( "Select space to Replace 1 town with a city or Replace 1 explorer with 1 town", true, false )]
+	[InlineData( "Select invader to upgrade", true, false )]
+	[InlineData( "Select space to Add 1 Town  Add 1 City", true, false )]
+	[InlineData( "Select space to Add 1 Strife.", false, true )]
+	[InlineData( "Select space to 1 damage to Invaders", false, true )]
+	[InlineData( "Select space to Add 1 Wilds.", false, false )]
+	[InlineData( "Select space to Add 1 blight", false, false )]
+	[InlineData( "Select space to Destroy 1 Presence", false, false )]
+	public void RulesPolicy_SortsLandPrompts( string prompt, bool forTheInvaders, bool aimsAtInvaders ) {
+		RulesPolicy.ForTheInvaders( prompt ).ShouldBe( forTheInvaders );
+		RulesPolicy.AimsAtInvaders( prompt ).ShouldBe( aimsAtInvaders );
 	}
 
 	[Fact]
