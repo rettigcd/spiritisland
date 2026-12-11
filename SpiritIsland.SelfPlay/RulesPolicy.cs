@@ -26,12 +26,14 @@ namespace SpiritIsland.SelfPlay;
 /// - blight: Blight that cascades or is added by choice goes where there is least Blight, then least own presence, Dahan.
 /// - adverse: where the player chooses for the Invaders (a blight card's Build, Add Town/City, upgrade), the land they harm
 ///   least: not about to Ravage, then not about to Build, then without Blight, then fewest Dahan.
+/// - order: of the actions to resolve, Gather first, then Push/Move, then other cards and innates, then Damage/Destroy
+///   cards (pieces arrive before the damage lands).
 /// - aim: the spirit's own "Select space to" damage/destroy/remove/Strife goes where the most invaders are, as for targeting.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -59,6 +61,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( Has( "pick" ) && d.Prompt.StartsWith( "Select power card to forget" ) ) return ByInnates( gs, notDone, best: false ) ?? Any( notDone );
 		if( Has( "blight" ) && (d.Prompt.StartsWith( "Cascade blight" ) || d.Prompt.StartsWith( "Select space to Add" ) && d.Prompt.EndsWith( "blight" )) )
 			return LeastHarmedByBlight( gs, notDone ) ?? Any( notDone );
+		if( Has( "order" ) && d.Prompt.StartsWith( "Select " ) && d.Prompt.EndsWith( " to resolve" ) ) return ResolveOrder( notDone );
 		if( Has( "adverse" ) && ForTheInvaders( d.Prompt ) ) return LeastHarmedByInvaders( gs, notDone ) ?? Any( notDone );
 		if( Has( "aim" ) && AimsAtInvaders( d.Prompt ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
@@ -209,6 +212,20 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( scored.Length == 0 ) return null;
 		int least = scored.Min( x => x.harm );
 		return Any( [.. scored.Where( x => x.harm == least ).Select( x => x.o )] );
+	}
+
+	/// <summary> Card options ("Title $cost (Speed)") ranked by their text: Gather 0, Push/Move 1, other 2, Damage/Destroy 3. </summary>
+	string ResolveOrder( string[] opts ) {
+		static int Rank( string o ) {
+			string? text = o.LastIndexOf( " $" ) is int i and > 0 ? Serialization.PowerCardRegistry.Find( o[..i] )?.Instructions : null;
+			if( text is null ) return 2;
+			if( text.Contains( "Gather", StringComparison.OrdinalIgnoreCase ) ) return 0;
+			if( text.Contains( "Push", StringComparison.OrdinalIgnoreCase ) || text.Contains( "Move", StringComparison.OrdinalIgnoreCase ) ) return 1;
+			if( text.Contains( "Damage", StringComparison.OrdinalIgnoreCase ) || text.Contains( "Destroy", StringComparison.OrdinalIgnoreCase ) ) return 3;
+			return 2;
+		}
+		int first = opts.Min( Rank );
+		return Any( [.. opts.Where( o => Rank( o ) == first )] );
 	}
 
 	string Any( string[] opts ) => opts[_rnd.Next( opts.Length )];

@@ -153,10 +153,12 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      `threat`, `elements`; 32 runs per seed range). Step 2 adds the newer rules (`blight`, `pick`, `minor`/`major`) one at a
      time, kept for a spirit only if it beats that spirit's current set on seeds 1-200. Then check on seeds 201-400
      (`tune2.py`/`tune3.py` in the scratchpad; `SELFPLAY_PROFILES` tries a profile without a rebuild). Rules tried and not
-     adopted: `gather`. Remaining:
+     adopted: `gather`, `adverse`, `aim`, `order` (`rules-extras.md`). Remaining:
      - Re-run `mc:10:rules3` on the 96 games with the new table (the 10 wins were with the four-extra table).
-     - More rules for prompts still answered at random: "Select Power Option" (which half of a card), Isolate, presence
-       moves with Beasts/Dahan, which card to reclaim.
+     - More rules for prompts still answered at random. Counted (2026-12-10): resolve order (1,040 of 5,794 decisions;
+       a text-based order lost), Gather (180), Select Power Option (48), presence moves, which card to reclaim. The
+       land-choice rules for rare prompts (`adverse`, `aim`) measured nothing on held-out seeds, so the next rule should
+       target a frequent prompt or be spirit-specific (layer 2).
      - Layer 2: hand-written rules for one spirit (e.g. River's Bounty gathers Dahan into a land about to Ravage), each
        kept only if it beats `rules3` for that spirit on held-out seeds. Sources: the author's strategies and what the
        openings search finds.
