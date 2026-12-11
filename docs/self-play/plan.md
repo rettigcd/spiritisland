@@ -151,7 +151,8 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      **How a new rule is added** (decided 2026-12-10): write it as an extra; test it as `rules3+rule` against `rules3` on
      seeds 1-200 (a minute); then tune per spirit. Step 1 is every subset of the core extras (`track`, `reclaim`, `site`,
      `threat`, `elements`; 32 runs per seed range). Step 2 adds the newer rules (`blight`, `pick`, `minor`/`major`) one at a
-     time, kept for a spirit only if it beats that spirit's current set on seeds 1-200. Then check on seeds 201-400
+     time, kept for a spirit only if it beats that spirit's current set on seeds 1-200 in
+     significantly more games than it loses (sign test z > 1.64; `tune5.py`; adopting on the mean alone took noise). Then check on seeds 201-400
      (`tune2.py`/`tune3.py` in the scratchpad; `SELFPLAY_PROFILES` tries a profile without a rebuild). Rules tried and not
      adopted: `gather`, `adverse`, `aim`, `order` (`rules-extras.md`). Remaining:
      - Re-run `mc:10:rules3` on the 96 games with the new table (the 10 wins were with the four-extra table).
