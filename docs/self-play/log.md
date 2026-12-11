@@ -482,3 +482,7 @@ New step 9, the engine study, from the author's direction: study growth, presenc
 ## 2026-12-10 23:00
 
 Step 9: built `--engine-table` (`EngineTable.cs`), the static half of the engine study, and generated `engine-table.md` for all 37 spirits: tracks slot by slot, starting hand, energy to play the k cheapest cards, and for each innate tier the smallest sets of starting cards that reach it. 74 of 215 innate tiers can't be reached from the starting hand alone (they need track elements or new cards).
+
+## 2026-12-10 23:12
+
+Step 4: `mc:20:rules3` on the 96 benchmark games (same rules table as the `mc:10` run): wins 10 against 11, rounds 8.81 against 8.22, better 46 / worse 50. Twice the budget buys a little survival and nothing else. **Decision: budget is not the lever and UCT waits; improve the rules** (which also improves the search's rollouts).
