@@ -129,12 +129,12 @@ repo today.
 Steps keep their numbers as they finish, so the log's references to them stay valid. Done: 1 (the runner), 2 (both baselines:
 `baseline-random.md`, and `rules` in `log.md`).
 
-3. **The "too simple" metric - run it and read it.** Built into the search: the `searched`, `mattered` and `meanSpread` columns
+3. **On hold (author, 2026-12-10): the "too simple" metric.** The author's priority is a policy that plays a spirit well; this waits. **The "too simple" metric - run it and read it.** Built into the search: the `searched`, `mattered` and `meanSpread` columns
    (decisions with a real choice; how many had a best option clearly better than the worst; best minus worst in rounds).
    Remaining: run `mc` over all spirits (about 100 s a game, so e.g. 37 spirits x 16 seeds is about an hour on 16 cores), and
    check the measure means something: it should rank spirits known to be simple (e.g. River) below ones known to be fiddly.
    The noise threshold (twice the standard error) may need tuning once real numbers are in.
-4. **Make the search stronger, then decide on UCT.** Measured (`search-flat-mc.md`): `mc:10` beats random in 96 of 96 games;
+4. **Priority (author, 2026-12-10): make the policy play well.** **Make the search stronger, then decide on UCT.** Measured (`search-flat-mc.md`): `mc:10` beats random in 96 of 96 games;
    rules rollouts (`mc:10:rules`) beat `mc:10` in 72 of 96 and **win 5** (Lightning 4, Vital Strength 1); successive halving
    (`sh:10`) gains nothing at this budget. Decision: **`mc:<n>:rules` is the search to build on.** Remaining, in order:
    - More rollouts (`mc:20:rules`) on the same 96 games: is strength still rising with budget? (Running.)

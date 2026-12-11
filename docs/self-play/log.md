@@ -295,3 +295,10 @@ Step 5, River openings with more rollouts and with a progress payoff (same 16 se
 
 Decision: rank openings by survival, with 32 rollouts per option. Wins are too rare (0.5% at most) to rank by.
 Still open: in round 3 the search reclaims, where the author grows again.
+
+## 2026-12-10 19:58
+
+Author's decision: the priority is a policy that plays a spirit well; the "too simple" metric (step 3) is on hold. I stopped the all-spirit survey.
+Plan for strength:
+- The lever that has paid most is better rollouts (`rules2` beat doubling the rollouts).
+- Next is `rules3`. Each new rule must first beat `rules2` on its own (7,400 games, about a minute), then as rollouts on the 96 benchmark games (`mc:10:rules3` against `mc:10:rules2`).
