@@ -629,3 +629,21 @@ Shadows Flicker Like Flame, look:8:rules3:2, seeds 1-100: 74 wins (losses: 23 Bl
 
 Shadows held-out (101-300), look:8:rules3:2: 142/200 = 71% (55 Blighted Island, 3 destroyed). Shadows done. Next:
 Vital Strength of the Earth, look:8 on 1-100.
+
+## 2026-12-11 18:30
+
+Vital Strength, look:8:rules3:2, seeds 1-100: 8 wins (66 Blighted Island, mostly Terror Level 1; 26 time ran out). On
+the author's suggestion, studied the spirit part by part before tuning further: docs/self-play/spirits/vital-strength.md.
+A replay (seed 1) showed the policy never using it as designed: card-play track first (its first slot gains nothing),
+lone presence into a land about to Ravage, Guard on a land its sacred site already defended, Rituals on 1 Dahan (2
+damage, no fear), Draw of the Fruitful Earth gathering an Explorer instead of Dahan. The continuations play rules3,
+which aims every power at the most Invaders, so the Draw-then-Rituals setup never pays inside them and the search can't
+see it.
+
+New rules3 extras, opt-in (no profile uses them yet): afford (card-play track only when income pays for the plays),
+dahan3 (an "at least 3 Dahan" power targets such a land), defend (Defend / skip powers target the land about to Ravage
+with most damage its Defend won't stop), stack (gathering Dahan into a sacred site), newsite (presence makes new sacred
+sites; "site" stacked 6 presence on one land). Also LookaheadPolicy sequential halving (SELFPLAY_HALVING=1, off by
+default, untested).
+
+Side tests on seeds 1-50, stopped or partial: fearCard=5,fear=2: 5/25 wins against 3 on the same seeds; look:16: 0/7.
