@@ -144,3 +144,15 @@ greedy tuning 24 spirits took `adverse` and 26 took `aim`, but on held-out seeds
 unchanged. Re-tuned with a stricter gate (a spirit takes a rule only if it is better in significantly more games than
 worse, one-sided sign test z > 1.64), with `gather` too: 2 spirits took `gather`, 8 `adverse`, 4 `aim`, and held-out
 play still did not move (payoff mean 5.997 -> 5.992, wins 15 -> 14). `order` is worse outright and not adopted (its runs found the Open the Ways loop, now fixed).
+
+### Growth rules
+
+Growth is chosen every round; its rule was crude (reclaim at 1 card, else place presence, else gain a card). Two extras,
+as `rules3+rule` against `rules3` (seeds 1-200):
+
+| Rule | What it does | Better / worse | Wins | Rounds |
+|---|---|---|---|---|
+| `energy` | when the hand has enough cards but too few are affordable this turn, take the growth that gains most Energy | 612 / 377 | 44 -> 43 | +0.03 |
+| `cards` | when the hand holds no more cards than the spirit plays a turn, take a growth that gains a Power Card | 1,229 / 1,344 | 44 -> 36 | -0.03 |
+
+`cards` is not adopted. `energy` goes through gated per-spirit tuning.
