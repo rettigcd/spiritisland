@@ -103,6 +103,20 @@ public class WeaveTogether_Tests {
 		gs.Spaces_Unfiltered.Any(s => s.Label == "B2").ShouldBeTrue();
 	}
 
+	[Fact]
+	public async Task Unweaving_PutsTheLandsBackInTheirPlaces() {
+		// The board's order is the order the Invaders act in, and a restored game builds the board in the original order:
+		// lands put back at the end made a restored game Ravage in a different order (found by the self-play runner).
+		var gs = new SoloGameState(new LureOfTheDeepWilderness(), Boards.B);
+		string[] before = [.. gs.Board.Spaces_Unfiltered.Select( s => s.Label )];
+		await When_WeaveTogether(gs, gs.Board[2], gs.Board[4]);
+
+		await gs.TriggerTimePasses();
+
+		gs.Board.Spaces_Unfiltered.Select( s => s.Label ).ToArray().ShouldBe( before );
+		gs.Board[2].Label.ShouldBe( "B2" );
+	}
+
 	static async Task<Space> When_WeaveTogether(SoloGameState gs,SpaceSpec targetSpace, SpaceSpec otherSpace) {
 		// When: Weave Together played on B4 & B2
 		await WeaveTogetherTheFabricOfPlace.ActAsync(gs.Spirit.Target(targetSpace)).AwaitUser(user => {
