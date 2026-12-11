@@ -164,3 +164,8 @@ seeds 201-400: payoff mean 5.997 -> 6.038, wins 15 -> 17, better in 339 games an
 **`costly`** (play the most expensive affordable card first; with `elements`, the tie-break) is even overall (1,782 /
 1,723, wins 44 -> 33) but strongly spirit-dependent: Lightning +67 net games, Stone's Unyielding Defiance +56, Devouring
 Teeth +28; Serpent -44, Sharp Fangs -25. A case for per-spirit tuning.
+
+Gated tuning of `costly`: 6 spirits took it (Devouring Teeth, Finder, Lightning, Stone, Vengeance, Volcano). Held-out
+seeds 201-400: payoff mean 6.038 -> 6.067, better 489 / worse 302, wins 17 -> 17. Per spirit: Lightning 104 / 55
+(+0.32 rounds), Stone 113 / 57, Devouring Teeth 91 / 59, Vengeance 65 / 30, Volcano 87 / 69, Finder 29 / 32.
+**Adopted.**
