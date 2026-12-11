@@ -508,6 +508,25 @@ public class HookActionList_Tests {
 	}
 
 	[Fact]
+	public async Task Gateway_SavedWhileAnEndIsWoven_RestoresItself() {
+		// Found by the self-play runner (Finder #308): one end of Finder's gateway was woven into another land, and saving
+		// looked the end up by its label ("B2"), which is detached from the island while woven.
+		var gs = new SoloGameState( new LureOfTheDeepWilderness(), Boards.B );
+		gs.Tokens[gs.Board[2]].Given_ClearAll();
+		gs.Tokens[gs.Board[4]].Given_ClearAll();
+		SpaceSpec b2 = gs.Board[2];
+		var gateway = new GatewayToken( gs.Spirit.Presence.Token, gs.Tokens[b2], gs.Tokens[gs.Board[1]] );
+		await WeaveTogetherTheFabricOfPlace.ActAsync( gs.Spirit.Target( gs.Board[2] ) ).AwaitUser( user => {
+			user.NextDecision.HasPrompt( "Join B2 to" ).Choose( "B4" );
+		} );
+		var ctx = new SpiritIsland.Serialization.GameStateSerializationContext( gs );
+
+		ctx.SpaceSpecByLabel( "B2" ).ShouldBe( b2 ); // the woven-away land itself
+		JsonArray json = SpaceEntitySerialization.Serialize( gateway, ctx );
+		SpaceEntitySerialization.Deserialize( json, ctx ).ShouldBeSameAs( gateway ); // found again on its woven-away end
+	}
+
+	[Fact]
 	public async Task TimePassesActionRegistry_ResolvesPourTimeSideways_ResetInvaderActionCounts() {
 		var gs = new SoloGameState();
 		var ctx = CtxFor( gs );

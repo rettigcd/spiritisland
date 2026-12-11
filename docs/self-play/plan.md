@@ -185,7 +185,12 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    reaches new paths, so run it over the full matrix (37 spirits x 200 seeds, about a minute for a non-search policy) before
    using it. Rulings made while fixing are listed for the author in `engine-bugs.md`. Recurring shape: a mover with an
    unlimited ("all") quota meets a piece that can't move and loops; fix it at the mover's caller, since `TokenMover` lets a
-   player pick a frozen piece on purpose (Stubborn Solidity's tests).
+   player pick a frozen piece on purpose (Stubborn Solidity's tests). Other recurring shapes: a handler treating a
+   *replaced* piece as added (skip `AddReason.AsReplacement`), and a power assuming a land or piece is still there.
+   Status (2026-12-10): every crash from the extras runs is fixed except one (Finder's gateway when its land is woven;
+   2 games; diagnosis in `engine-bugs.md`). Some fixes changed play, not just crashes. Bringer's dream rule applied to
+   every destroy; Settle Into Hunting-Grounds froze presence for the rest of the game; a fear card earning the last fear
+   card hid a win. So results from before these fixes are slightly off for those spirits.
 
 ## Open questions
 
