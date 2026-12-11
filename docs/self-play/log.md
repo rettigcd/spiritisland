@@ -559,3 +559,9 @@ River, seeds 1-100, unreached=8:
 - inner rules3+reach (new extra: presence goes where it brings most invaded lands within range 1): 13 wins, the same.
 
 Learning the weights: SELFPLAY_FEATURES=<folder> makes each game write the evaluation's features at the start of every round with the game's result (Evaluate is now a weighted sum of LookaheadPolicy.Features; new features pool, poolFlipped and round; "cards" now counts cards in play too). SpiritIsland.SelfPlay/scripts/fit_eval.py fits a logistic model of winning (weights kept >= 0). On 300 River games (look:4, unreached=8, seeds 101-400, 23 wins, 2,553 positions) it predicts held-out games somewhat better than the base rate (log-likelihood -0.266 against -0.318). Strongest: fear cards, pieces blocking a fear victory, Towns, destroyed presence, flipped card. Blight on the island hardly counts once those are known.
+
+## 2026-12-11 09:26
+
+River, fitted weights (fit_eval.py on the 300 look:4 games), look:8:rules3:2: seeds 1-100: 23 wins (hand-set unreached=8: 20); held-out seeds 101-400: 70/300 = 23%. The weights hold up on unseen seeds. These 300 games were logged too; refitting on them (a better player's games) moves weight to Cities (8.5 per City), card plays, reach (unreached 4) and Towns; it predicts held-out games better (log-likelihood -0.455 against -0.593). Testing it next.
+
+Seed 7 (a round-6 loss) replayed: River ended with 12 Energy unspent, answering "Done" to "Play power card" with playable cards, and the City at A2 stayed out of reach the whole game. New switch SELFPLAY_PLAYALL=1: no "Done" while a card is affordable. Being tested.

@@ -39,6 +39,14 @@ the author judge the play. Method:
 - Keep the all-spirit `rules3` run as a regression check, and log each change with its effect on the win rate.
 - What generalizes (reading the Invader cards ahead, defending the land about to Ravage) goes into the shared rules.
 
+Where River stands (seeds 1-100): `rules3` 0%, `eng:4` 0%; the lookahead (`look`, `LookaheadPolicy`) is the way forward.
+Best so far: `look:8:rules3:2` (two Invader phases ahead) with `SELFPLAY_EVAL=unreached=8`, 20 wins. Next:
+- Weights fitted to self-play data (`SELFPLAY_FEATURES` + `scripts/fit_eval.py`), then refit on games the improved policy
+  played (a few rounds of this).
+- A three-phase horizon; more rollouts where the horizon is longer.
+- Replays of the remaining losses (mostly Blighted Island in rounds 7-11) for what the evaluation misses.
+- Once the settings settle, make them the defaults and check on seeds 101-400.
+
 ## What the repo already has (checked 2026-12-10)
 
 - **`SpiritIsland.Mcp/Agent/AgentGame.cs`** - the headless harness. Single spirit only (`GameState.Spirits.Single()` at lines 178
