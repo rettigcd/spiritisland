@@ -24,11 +24,14 @@ namespace SpiritIsland.SelfPlay;
 /// - minor / major: always draw that type of Power Card.
 /// - pick: keep the drawn card that does most for unmet innate tiers (as "elements"); forget the one that does least.
 /// - blight: Blight that cascades or is added by choice goes where there is least Blight, then least own presence, Dahan.
+/// - adverse: where the player chooses for the Invaders (a blight card's Build, Add Town/City, upgrade), the land they harm
+///   least: not about to Ravage, then not about to Build, then without Blight, then fewest Dahan.
+/// - aim: the spirit's own "Select space to" damage/destroy/remove/Strife goes where the most invaders are, as for targeting.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -56,6 +59,8 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( Has( "pick" ) && d.Prompt.StartsWith( "Select power card to forget" ) ) return ByInnates( gs, notDone, best: false ) ?? Any( notDone );
 		if( Has( "blight" ) && (d.Prompt.StartsWith( "Cascade blight" ) || d.Prompt.StartsWith( "Select space to Add" ) && d.Prompt.EndsWith( "blight" )) )
 			return LeastHarmedByBlight( gs, notDone ) ?? Any( notDone );
+		if( Has( "adverse" ) && ForTheInvaders( d.Prompt ) ) return LeastHarmedByInvaders( gs, notDone ) ?? Any( notDone );
+		if( Has( "aim" ) && AimsAtInvaders( d.Prompt ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
 		if( Has( "elements" ) && d.Prompt.StartsWith( "Play power card" ) ) return TowardInnates( gs, notDone ) ?? Any( notDone );
@@ -174,6 +179,33 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		Space? Land( string o ) => byLabel.GetValueOrDefault( o.LastIndexOf( " => " ) is int i and >= 0 ? o[(i + 4)..] : o );
 		var scored = opts.Select( o => (o, land: Land( o )) ).Where( x => x.land is not null )
 			.Select( x => (x.o, harm: 100 * x.land!.Blight.Count + 10 * spirit.Presence.CountOn( x.land ) + x.land.Sum( Human.Dahan )) ).ToArray();
+		if( scored.Length == 0 ) return null;
+		int least = scored.Min( x => x.harm );
+		return Any( [.. scored.Where( x => x.harm == least ).Select( x => x.o )] );
+	}
+
+	/// <summary> Prompts where the player places or upgrades Invaders for the island (blight cards, events). </summary>
+	public static bool ForTheInvaders( string prompt ) => prompt.StartsWith( "Select space to Build" )
+		|| prompt.StartsWith( "Select space to Replace" )
+		|| prompt.StartsWith( "Select invader to upgrade" )
+		|| prompt.StartsWith( "Select space to Add" ) && InvaderWords().IsMatch( prompt );
+
+	[GeneratedRegex( @"\b(Explorer|Town|City)\b" )]
+	private static partial Regex InvaderWords();
+
+	/// <summary> Hurting or removing Invaders, not the spirit's own pieces, Dahan or Blight. </summary>
+	public static bool AimsAtInvaders( string prompt ) => prompt.StartsWith( "Select space to" ) && AimWords().IsMatch( prompt );
+
+	[GeneratedRegex( @"(?i)^(?!.*\b(presence|dahan|blight|beast|wilds|disease|badland)).*\b(damage|destroy|remove|strife)\b" )]
+	private static partial Regex AimWords();
+
+	/// <summary> Options are lands ("A5") or pieces on them ("T@2 on A4"): the land where more Invaders hurt least. </summary>
+	string? LeastHarmedByInvaders( GameState gs, string[] opts ) {
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		Space? Land( string o ) => byLabel.GetValueOrDefault( o.LastIndexOf( " on " ) is int i and >= 0 ? o[(i + 4)..] : o );
+		var scored = opts.Select( o => (o, land: Land( o )) ).Where( x => x.land is not null )
+			.Select( x => (x.o, harm: (Matches( gs.InvaderDeck.Ravage, x.land! ) ? 1000 : 0) + (Matches( gs.InvaderDeck.Build, x.land! ) ? 100 : 0)
+				+ (x.land!.Blight.Count > 0 ? 10 : 0) + x.land.Sum( Human.Dahan )) ).ToArray();
 		if( scored.Length == 0 ) return null;
 		int least = scored.Min( x => x.harm );
 		return Any( [.. scored.Where( x => x.harm == least ).Select( x => x.o )] );

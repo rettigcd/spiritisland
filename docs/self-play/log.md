@@ -422,3 +422,7 @@ Step 8: the tuning runs hit three new crashes, all fixed with tests:
 - Ocean's Hungry Grasp #118, #335: `Board.Ocean` cast to `SingleSpaceSpec`, but Weave Together the Fabric of Place had joined the Ocean to a land. `Board.Ocean` now returns the space holding the board's Ocean, woven or not (ruling in `engine-bugs.md`).
 - Downpour #187: unweaving an empty land built a quota with no token classes. Skipped when there is nothing to distribute.
 - Fractured Days #347: Pact of the Joined Hunt on a spirit with no lands. Now does nothing.
+
+## 2026-12-10 21:48
+
+Step 4: counted which prompts `rules3` still answers at random (37 spirits x 2 seeds): resolve order of Fast/Slow actions (1,040), Gather (180), the choices a blight card makes the player take for the Invaders (Build / Add Town or City / upgrade, about 350), Select Power Option (48). Added two extras: **`adverse`** (choices for the Invaders go where they harm least: not about to Ravage, then not about to Build, then no Blight, then fewest Dahan) and **`aim`** (the spirit's own "Select space to" damage/Strife/destroy/remove goes to the most Invaders). As `rules3+rule` against `rules3`, seeds 1-200: `adverse` 224 better / 122 worse, `aim` 210 / 141. Running them through per-spirit greedy tuning.

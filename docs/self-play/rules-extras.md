@@ -124,3 +124,18 @@ Held-out seeds 201-400 (37 spirits x 200 games):
 12 of the 15 wins are Eyes Watch from the Trees. Serpent got worse on the held-out seeds (5.37 -> 5.03), so its additions
 were noise on the training seeds. The runs found three new engine bugs (Ocean's Drowning on a woven ocean, Weave Together
 the Fabric of Place unweaving an empty land, Pact of the Joined Hunt on a spirit with no lands), fixed before adopting.
+
+### Second batch: prompts the player answers for the Invaders
+
+A count of prompts still answered at random (`rules3`, 37 spirits x seeds 401-402, 5,794 decisions) put the order of
+resolving Fast/Slow actions first (1,040), then Gather (180), then choices a blight card makes the player take for the
+Invaders: where to Build, Add Town/City or upgrade (about 350 together), then Select Power Option (48). Two new extras,
+each tested as `rules3+rule` against the tuned `rules3` (seeds 1-200):
+
+| Rule | What it does | Better / worse |
+|---|---|---|
+| `adverse` | a Build, Add Town/City or upgrade chosen for the Invaders goes to the land it harms least: not about to Ravage, then not about to Build, then without Blight, then fewest Dahan | 224 / 122 |
+| `aim` | the spirit's own "Select space to" damage/destroy/remove/Strife goes to the land with most Invaders, as for targeting | 210 / 141 |
+
+Both are small: the prompts are rare (a blight card's choices come only once the island is blighted). Both go through
+per-spirit greedy tuning.
