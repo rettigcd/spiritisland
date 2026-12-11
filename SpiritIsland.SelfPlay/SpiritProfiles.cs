@@ -49,5 +49,20 @@ public static class SpiritProfiles {
 	};
 
 	public static IReadOnlySet<string> For( string spiritName )
-		=> ( Extras.TryGetValue( spiritName, out string[]? extras ) ? extras : RulesPolicy.Extras ).ToHashSet();
+		=> ( Override.TryGetValue( spiritName, out string[]? o ) ? o
+			: Extras.TryGetValue( spiritName, out string[]? extras ) ? extras
+			: RulesPolicy.Extras ).ToHashSet();
+
+	/// <summary> For tuning without a rebuild: a JSON file of { spirit: "rules2+extra+..." } named by this variable
+	/// (inherited by worker processes) replaces the table for the spirits it lists. </summary>
+	public const string OverrideEnvVar = "SELFPLAY_PROFILES";
+
+	static readonly Dictionary<string, string[]> Override = LoadOverride();
+
+	static Dictionary<string, string[]> LoadOverride() {
+		string? path = Environment.GetEnvironmentVariable( OverrideEnvVar );
+		if( string.IsNullOrEmpty( path ) ) return [];
+		var json = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>( File.ReadAllText( path ) ) ?? [];
+		return json.ToDictionary( p => p.Key, p => p.Value.Split( '+' ).Skip( 1 ).ToArray() );
+	}
 }

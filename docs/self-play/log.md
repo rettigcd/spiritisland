@@ -403,3 +403,9 @@ Step 8, two engine bugs these runs found:
 - **Strife lowering Health** (Panic): adding Strife to a damaged Invader made it arrive already dead, and the engine refused to place it. It is now destroyed on arrival (`Space.SinkAsync`). Test: `FixedBugs_Tests.StrifeLoweringHealth_DestroysADamagedInvaderThatGainsStrife`, which fails without the fix.
 - **Returning destroyed Presence to a track** (`Cmd.ReturnUpToNDestroyedToTrack`, Volcano's Powered by the Furnace of the Earth) never worked. It took the larger of N and the destroyed count, where it should take the smaller, and it moved the piece onto a track, which can't take one. Test: `PresenceDestroyed_Tests.ReturningDestroyedPresence_UncoversATrackSlot`, which fails without the fix.
 Full suite: 1,920 pass.
+
+## 2026-12-10 21:30
+
+Step 8: **Finder's gateway with one end woven** is fixed, the last open bug. Weave Together detaches the original lands until time passes. They keep their own pieces and mods, but saving looked them up by label among the island's lands only, and threw. Label lookups (`GameStateSerializationContext`) now also search the original lands inside woven lands. Test: `HookActionList_Tests.Gateway_SavedWhileAnEndIsWoven_RestoresItself`, which fails without the fix. Finder #308 now ends normally under both policies.
+The bug list is empty. Full suite: 1,921 pass.
+Also added `SELFPLAY_PROFILES`: a JSON file of per-spirit extras that overrides `SpiritProfiles` without a rebuild, for tuning.

@@ -12,21 +12,9 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
-Every crash from the `random`, `rules` and `rules2` runs on seeds 1-200, and from the `mc` runs on the 96 benchmark games, is
-fixed (see `log.md`). Below: the crashes from the extras runs (`rules2` with every subset of `track`, `reclaim`, `site`,
-`threat`; all 37 spirits; seeds 1-400; 16 x 14,800 games). "Games" counts every policy that hit it, so one seed can count
-up to 16 times. Each seed listed reproduces it with the policy given (`--policy`).
-
-| Games | Exception, where | Spirit #seed (policy) |
-|---|---|---|
-| 2 | InvalidOperationException: Sequence contains no matching element - `GameStateSerializationContext.SpaceSpecByLabel` (GameStateSerializationContext.cs:9) | Finder Of Paths Unseen #308 (`rules2+track`) |
-
-Diagnosis of the last one (Finder #308, `rules2`, both with and without `track`): Weave Together the Fabric of Place
-merged A5, one end of Finder's gateway, into a woven land. `GatewayToken` keeps its ends as `SpaceSpec`s and saves them
-by label, but "A5" no longer exists while the land is woven, so saving the checkpoint throws. The gateway's own linking
-(`GetLinked` compares `SpaceSpec`s) is also stale while woven. A proper fix makes the gateway resolve an end through the
-woven land that contains it, and makes saving and restoring find a woven land's original lands. Not done yet: 2 games in
-about 240,000.
+None. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
+on the 96 benchmark games; and the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
+1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
 
 ## Rulings made while fixing (for the author to review)
 
