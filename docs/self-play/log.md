@@ -426,3 +426,9 @@ Step 8: the tuning runs hit three new crashes, all fixed with tests:
 ## 2026-12-10 21:48
 
 Step 4: counted which prompts `rules3` still answers at random (37 spirits x 2 seeds): resolve order of Fast/Slow actions (1,040), Gather (180), the choices a blight card makes the player take for the Invaders (Build / Add Town or City / upgrade, about 350), Select Power Option (48). Added two extras: **`adverse`** (choices for the Invaders go where they harm least: not about to Ravage, then not about to Build, then no Blight, then fewest Dahan) and **`aim`** (the spirit's own "Select space to" damage/Strife/destroy/remove goes to the most Invaders). As `rules3+rule` against `rules3`, seeds 1-200: `adverse` 224 better / 122 worse, `aim` 210 / 141. Running them through per-spirit greedy tuning.
+
+## 2026-12-10 21:57
+
+Step 4: per-spirit greedy tuning of `adverse` and `aim`: 24 and 26 spirits took them on seeds 1-200, but on held-out seeds 201-400 nothing moved (payoff mean 5.997 -> 6.000, invader cards 5.79 -> 5.80, wins 15 -> 15). Decision: not adopted, `SpiritProfiles` unchanged; the choices were training noise. A third extra, **`order`** (resolve Gather cards first, Damage/Destroy cards last, by card text), is worse outright (1,683 better / 1,768 worse, wins 44 -> 22): not adopted. Lesson recorded in the plan: the next rule should target a frequent prompt, or be spirit-specific.
+
+Step 8: `order`'s runs found an engine loop: Finder's **Open the Ways** was offered again right after it resolved, so a policy that always picks it never ends the phase (12 games hit the memory cap). It is now offered only when Finder's last action was something else ("once between Actions"); test `Finder_Tests.OpenTheWays_OnlyOnceBetweenActions`, ruling in `engine-bugs.md`.

@@ -136,6 +136,9 @@ each tested as `rules3+rule` against the tuned `rules3` (seeds 1-200):
 |---|---|---|
 | `adverse` | a Build, Add Town/City or upgrade chosen for the Invaders goes to the land it harms least: not about to Ravage, then not about to Build, then without Blight, then fewest Dahan | 224 / 122 |
 | `aim` | the spirit's own "Select space to" damage/destroy/remove/Strife goes to the land with most Invaders, as for targeting | 210 / 141 |
+| `order` | resolve Gather cards first, then Push/Move, then the rest, Damage/Destroy cards last | 1,683 / 1,768; wins 44 -> 22 |
 
-Both are small: the prompts are rare (a blight card's choices come only once the island is blighted). Both go through
-per-spirit greedy tuning.
+`adverse` and `aim` are small: the prompts are rare (a blight card's choices come only once the island is blighted). In
+greedy tuning 24 spirits took `adverse` and 26 took `aim`, but on held-out seeds 201-400 nothing moved (payoff mean 5.997
+-> 6.000, invader cards 5.79 -> 5.80, wins 15 -> 15): the choices were training noise. **Not adopted**; the table is
+unchanged. `order` is worse outright and not adopted (its runs found the Open the Ways loop, now fixed).
