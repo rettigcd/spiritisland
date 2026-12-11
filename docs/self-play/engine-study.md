@@ -36,3 +36,13 @@ plays and card draws (minor or major, which card to keep or forget) in rounds 1-
 `--policy`. Options are scored by rollouts that stop at the end of round 4 and score the power score of the whole line.
 Presence options are tried once per track slot (the land matters little to the engine). Example, River seed 1 (beam 2,
 4 rollouts): best line 28.25 against `rules3`'s own 27.25.
+
+## The static table
+
+`--engine-table` (`EngineTable.cs`) writes `engine-table.md`: per spirit, both presence tracks slot by slot, the
+starting hand (cost, speed, elements), the energy needed to play the k cheapest cards, and for each innate tier the
+smallest sets of starting cards whose elements reach it. This answers "which card combos trigger innates" for the
+starting hand: e.g. River reaches Massive Flooding's first tier with any 2 of its 4 cards and its second with any 3;
+Lightning needs 3 cards for its first tier, and its third and fourth tiers are out of reach from cards alone.
+**74 of the 215 innate tiers can't be reached from the starting hand alone**: they need elements from the tracks or
+from new cards, so for those spirits which track slots to uncover, and which cards to gain, is part of the innate plan.

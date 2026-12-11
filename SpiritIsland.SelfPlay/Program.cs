@@ -42,6 +42,8 @@ Setup[] setups = Args.Setups( opts );
 int[] seeds = Args.Seeds( opts );
 int threads = int.Parse( opts.GetValueOrDefault( "threads", Environment.ProcessorCount.ToString( CultureInfo.InvariantCulture ) ), CultureInfo.InvariantCulture );
 
+if( opts.ContainsKey( "engine-table" ) ) return EngineTable.Run( Args.Setups( opts ) ); // step 9: innate tiers vs hand, costs vs energy
+
 if( opts.ContainsKey( "openings" ) ) { // step 5: beam search over round-1 openings, rollouts by --policy
 	int Opt( string key, int dflt ) => int.Parse( opts.GetValueOrDefault( key, dflt.ToString( CultureInfo.InvariantCulture ) ), CultureInfo.InvariantCulture );
 	var search = new OpeningSearch( Opt( "rollouts", 8 ), Opt( "beam", 4 ), Opt( "final", 64 ), policy, Opt( "opening-rounds", 1 ) ) {
@@ -102,6 +104,8 @@ static class Args {
 		  --in-process                   no worker processes: an engine crash ends the run
 		  --out <file.csv>               one row per game                         [selfplay-<time>.csv]
 		  --replay                       one setup, one seed: print every decision
+		  --engine-table                 step 9: per spirit, tracks, starting hand, energy to play k cards, and the
+		                                 starting cards that reach each innate tier (markdown)
 		  --openings                     step 5: per setup and seed, beam-search the round-1 opening (growth,
 		                                 presence, cards played); --policy plays everything else  
 		    --rollouts <n>               per option, while searching              [8]

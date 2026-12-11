@@ -478,3 +478,7 @@ Step 8: Shroud of Silent Mist #3: Strangling Firevine threw when its origin Sand
 ## 2026-12-10 22:58
 
 New step 9, the engine study, from the author's direction: study growth, presence tracks, card plays and innates so the policy knows how to maximize Powers played. Built **`PowerMeter`**: per round, a card played counts 1 + cost/2 and each innate tier met counts 1; rounds 1-4 weigh 1.75 / 1.5 / 1.25 / 1. The sum, the **power score**, is now a CSV column. Checked it means something (seeds 1-200, all spirits): `random` 10.0, `rules2` 15.0, `rules3` 21.4, the same order as their results; within a spirit it correlates with the outcome at 0.29 on average. Built **`--payoff powers`** for the opening search: over rounds 1-4, searching growth, presence track, card plays and card draws, rollouts stopping after round 4. River seed 1: best line 28.25 against `rules3`'s 27.25. Next: run it for every spirit.
+
+## 2026-12-10 23:00
+
+Step 9: built `--engine-table` (`EngineTable.cs`), the static half of the engine study, and generated `engine-table.md` for all 37 spirits: tracks slot by slot, starting hand, energy to play the k cheapest cards, and for each innate tier the smallest sets of starting cards that reach it. 74 of 215 innate tiers can't be reached from the starting hand alone (they need track elements or new cards).
