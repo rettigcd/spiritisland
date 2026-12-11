@@ -188,7 +188,7 @@ public class SelfPlay_Tests {
 		Policies.Create( "mc:4:rules2", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().RolloutPolicy.ShouldBe( "rules2" );
 		Policies.Create( "mc:4:rules3", 1 ).ShouldBeOfType<FlatMonteCarloPolicy>().RolloutPolicy.ShouldBe( "rules3" );
 		Should.Throw<ArgumentException>( () => Policies.Create( "rules2+nonsense", 1 ) );
-		SpiritProfiles.For( RiverSurges.Name ).ShouldBe( ["track", "reclaim", "site"], ignoreOrder: true );
+		SpiritProfiles.For( RiverSurges.Name ).ShouldBe( ["track", "reclaim", "site", "blight"], ignoreOrder: true );
 		Should.Throw<ArgumentException>( () => Policies.Create( "mc:4:mc", 1 ) );
 	}
 
