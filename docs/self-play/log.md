@@ -452,3 +452,7 @@ Step 8: `cards`' runs found a real rules bug in Ravage (Rising Heat #127): remov
 ## 2026-12-10 22:29
 
 Step 4: extra **`costly`** (play the most expensive affordable card first; the tie-break under `elements`). Even overall against `rules3` (1,782 better / 1,723 worse, wins 44 -> 33) but strongly spirit-dependent: Lightning +67 net games, Stone +56; Serpent -44. To be tuned per spirit (gated) after `energy`.
+
+## 2026-12-10 22:32
+
+Step 4: gated per-spirit tuning of `energy`: 5 spirits took it. Held-out seeds 201-400: payoff mean 5.997 -> 6.038, wins 15 -> 17, better 339 / worse 161 (Shadows 108 / 10, Behemoth 104 / 58, Hearth 51 / 31, Eyes Watch 72 / 56, Lure 4 / 6). **Adopted**: `SpiritProfiles.cs` regenerated. First rule since the greedy table to survive held-out seeds. Next: `costly`, gated, from this table.
