@@ -34,11 +34,12 @@ namespace SpiritIsland.SelfPlay;
 /// - costly: play the most expensive card first (cost as a rough measure of power); with "elements", it breaks ties.
 /// - cards: in Growth, when the hand holds no more cards than the spirit plays a turn, a group that gains a Power Card.
 /// - keep: never forget one of the spirit's own unique cards while another card could go.
+/// - reach: presence goes where it brings the most invaded lands within range 1 of the spirit's presence (before "site").
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -125,8 +126,11 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
 		Space? Land( string o ) => o.LastIndexOf( " => " ) is int i and >= 0 && byLabel.TryGetValue( o[(i + 4)..], out Space? s ) ? s : null;
 		Spirit spirit = gs.Spirits.Single();
+		var reached = spirit.Presence.Lands.SelectMany( l => l.Adjacent.Append( l ) ).ToHashSet();
+		int NewlyReached( Space s ) => s.Adjacent.Append( s ).Count( l => l.HasInvaders() && !reached.Contains( l ) );
 		int Score( string o ) => Land( o ) is not { } s ? 0
-			: (Has( "site" ) ? 10 * spirit.Presence.CountOn( s ) : 0)
+			: (Has( "reach" ) ? 100 * NewlyReached( s ) : 0)
+			+ (Has( "site" ) ? 10 * spirit.Presence.CountOn( s ) : 0)
 			+ (Has( "threat" ) ? s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City ) : 0);
 		int best = opts.Max( Score );
 		return Any( [.. opts.Where( o => Score( o ) == best )] );

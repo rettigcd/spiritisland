@@ -76,44 +76,58 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// - Dahan (dahan); fear cards earned (fearCard) and fear in the pool (fear);
 	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays);
 	/// - coverage: lands with presence (lands), sacred sites up to 2 (sites), invaded lands beyond range 1 of all presence
-	///   (unreached); cards in hand (hand) and owned (cards);
-	/// - Invaders a fear victory at this Terror Level still needs gone (block).
+	///   (unreached); cards in hand (hand) and owned, played ones too (cards);
+	/// - Invaders a fear victory at this Terror Level still needs gone (block); Blight left on the Blight card (pool), and
+	///   once it has flipped (poolFlipped); the round (round: a control when fitting weights, no use in a search).
 	/// </summary>
 	public static double Evaluate( GameState gs ) {
 		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? 1000 : -1000;
 		var w = Weights;
+		return Features( gs ).Sum( f => w[f.Key] * f.Value );
+	}
+
+	/// <summary> What <see cref="Evaluate"/> weighs, by weight name, signed so that a positive weight means "good". </summary>
+	public static Dictionary<string, double> Features( GameState gs ) {
 		Spirit spirit = gs.Spirits.Single();
-		double v = 0;
+		var f = Weights.Keys.ToDictionary( k => k, _ => 0.0 );
 		foreach( Space s in gs.Spaces_Existing ) {
-			v -= w["blight"] * s.Blight.Count;
-			int attack = 0;
-			double invaders = 0;
+			f["blight"] -= s.Blight.Count;
+			int attack = 0, count = 0;
 			foreach( HumanToken t in s.InvaderTokens() ) {
 				int n = s[t];
 				attack += n * t.Attack;
-				invaders += n * (t.Class == Human.City ? w["city"] : t.Class == Human.Town ? w["town"] : w["explorer"]);
+				count += n;
+				f[t.Class == Human.City ? "city" : t.Class == Human.Town ? "town" : "explorer"] -= n;
 			}
-			v -= invaders;
-			if( invaders > 0 && Matches( gs.InvaderDeck.Ravage, s ) && attack - s.Defend.Count >= 2 ) v -= w["ravage"];
-			if( invaders > 0 && Matches( gs.InvaderDeck.Build, s ) ) v -= w["build"];
-			v += w["dahan"] * s.Sum( Human.Dahan );
-			v += w["presence"] * spirit.Presence.CountOn( s );
+			if( count > 0 && Matches( gs.InvaderDeck.Ravage, s ) && attack - s.Defend.Count >= 2 ) f["ravage"] -= 1;
+			if( count > 0 && Matches( gs.InvaderDeck.Build, s ) ) f["build"] -= 1;
+			f["dahan"] += s.Sum( Human.Dahan );
+			f["presence"] += spirit.Presence.CountOn( s );
 		}
-		if( gs.BlightCard.CardFlipped ) v -= w["flipped"];
+		if( gs.BlightCard.CardFlipped ) {
+			f["flipped"] = -1;
+			f["poolFlipped"] = gs.BlightCard.BlightCount;
+		}
+		f["pool"] = gs.BlightCard.BlightCount;
 		// Pieces between the island and a fear victory at this Terror Level (1: any Invader, 2: Towns and Cities, 3: Cities).
 		int tl = gs.Fear.TerrorLevel;
-		v -= w["block"] * gs.Spaces_Existing.Sum( s => s.Sum( Human.City ) + (tl <= 2 ? s.Sum( Human.Town ) : 0) + (tl <= 1 ? s.Sum( Human.Explorer ) : 0) );
+		f["block"] = -gs.Spaces_Existing.Sum( s => s.Sum( Human.City ) + (tl <= 2 ? s.Sum( Human.Town ) : 0) + (tl <= 1 ? s.Sum( Human.Explorer ) : 0) );
 		Fear fear = gs.Fear;
-		v += w["fearCard"] * (fear.ResolvedCardCount + fear.ActivatedCards.Count) + w["fear"] * fear.EarnedFear;
-		v -= w["destroyed"] * spirit.Presence.Destroyed.Count;
+		f["fearCard"] = fear.ResolvedCardCount + fear.ActivatedCards.Count;
+		f["fear"] = fear.EarnedFear;
+		f["destroyed"] = -spirit.Presence.Destroyed.Count;
 		// Board coverage: lands with presence, and invaded lands out of range 1 of all presence (powers can't reach them).
 		Space[] lands = [.. spirit.Presence.Lands];
-		v += w["lands"] * lands.Length + w["sites"] * Math.Min( 2, lands.Count( spirit.Presence.IsSacredSite ) );
+		f["lands"] = lands.Length;
+		f["sites"] = Math.Min( 2, lands.Count( spirit.Presence.IsSacredSite ) );
 		var reach = lands.Concat( lands.SelectMany( l => l.Adjacent ) ).ToHashSet();
-		v -= w["unreached"] * gs.Spaces_Existing.Count( s => s.HasInvaders() && !reach.Contains( s ) );
-		v += w["hand"] * spirit.Hand.Count + w["cards"] * (spirit.Hand.Count + spirit.DiscardPile.Count);
-		v += w["energy"] * spirit.Presence.EnergyPerTurn + w["plays"] * spirit.Presence.CardPlayPerTurn;
-		return v;
+		f["unreached"] = -gs.Spaces_Existing.Count( s => s.HasInvaders() && !reach.Contains( s ) );
+		f["hand"] = spirit.Hand.Count;
+		f["cards"] = spirit.Hand.Count + spirit.DiscardPile.Count + spirit.InPlay.Count;
+		f["energy"] = spirit.Presence.EnergyPerTurn;
+		f["plays"] = spirit.Presence.CardPlayPerTurn;
+		f["round"] = gs.RoundNumber;
+		return f;
 	}
 
 	/// <summary> The evaluation's weights: these defaults, changed by SELFPLAY_EVAL ("name=value,...", inherited by workers). </summary>
@@ -123,7 +137,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		var w = new Dictionary<string, double> {
 			["blight"] = 10, ["flipped"] = 40, ["explorer"] = 1, ["town"] = 2.5, ["city"] = 4, ["ravage"] = 8, ["build"] = 2,
 			["dahan"] = 1, ["fearCard"] = 6, ["fear"] = 0.5, ["presence"] = 2, ["destroyed"] = 4, ["energy"] = 1, ["plays"] = 2,
-			["lands"] = 0, ["sites"] = 0, ["unreached"] = 0, ["hand"] = 0, ["cards"] = 0, ["block"] = 0,
+			["lands"] = 0, ["sites"] = 0, ["unreached"] = 0, ["hand"] = 0, ["cards"] = 0, ["block"] = 0, ["pool"] = 0, ["poolFlipped"] = 0, ["round"] = 0,
 		};
 		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );

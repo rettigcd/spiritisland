@@ -21,6 +21,7 @@ public static class GameRunner {
 		AgentGame? game = null;
 		IPolicy? policy = null;
 		var meter = new PowerMeter();
+		var features = new List<Dictionary<string, double>>();
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
@@ -28,7 +29,7 @@ public static class GameRunner {
 				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
 			};
 			policy = Policies.Create( policyName, agentSeed );
-			int shownRound = 0;
+			int shownRound = 0, featuresRound = 0;
 			while( game.GetDecision() is { } d ) {
 				if( ++decisions > MaxDecisions ) { error = $"Not finished after {MaxDecisions} decisions."; break; }
 				options += d.Options.Length;
@@ -37,6 +38,11 @@ public static class GameRunner {
 					shownRound = game.GameState.RoundNumber;
 					ActionScope.Initialize( game.GameState.RootScope );
 					trace( $"    board: {game.GameState.Tokens}  | blight card {game.GameState.BlightCard.BlightCount}{(game.GameState.BlightCard.CardFlipped ? " (flipped)" : "")}" );
+				}
+				if( FeaturesDir is not null && game.GameState.RoundNumber != featuresRound ) { // the board at the start of each round
+					featuresRound = game.GameState.RoundNumber;
+					ActionScope.Initialize( game.GameState.RootScope );
+					features.Add( LookaheadPolicy.Features( game.GameState ) );
 				}
 				string choice = policy.Choose( game, d );
 				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
@@ -48,7 +54,20 @@ public static class GameRunner {
 		}
 		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error )
 			with { Powers = meter.Score, PowerCards = meter.Cards, PowerTiers = meter.Tiers, PowersByRound = meter.ByRound, EnergyByRound = meter.EnergyByRound };
+		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
+	}
+
+	/// <summary> SELFPLAY_FEATURES=&lt;folder&gt;: each game writes the evaluation's features at the start of every round, with
+	/// the game's result, one JSON line per round (for fitting <see cref="LookaheadPolicy"/>'s weights). </summary>
+	static readonly string? FeaturesDir = Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
+
+	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features ) {
+		Directory.CreateDirectory( FeaturesDir! );
+		string name = new string( setup.Spirit.Where( char.IsLetter ).ToArray() ) + "-" + gameSeed + ".jsonl";
+		File.WriteAllLines( Path.Combine( FeaturesDir!, name ), features.Select( f => System.Text.Json.JsonSerializer.Serialize( new {
+			spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, fearCards = rec.FearCardsEarned, f
+		} ) ) );
 	}
 
 	static GameRecord Record( Setup setup, string policy, int gameSeed, int agentSeed, AgentGame? game, int decisions, int options, long ms, string? error ) {
