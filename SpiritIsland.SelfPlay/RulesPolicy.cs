@@ -19,11 +19,12 @@ namespace SpiritIsland.SelfPlay;
 /// - reclaim: reclaim as soon as the hand can't fill this turn's card plays (not only at 1 card).
 /// - site: presence goes to a land where the spirit already has presence (sacred sites: range and innate thresholds).
 /// - threat: presence goes to the land with the most invaders, weighted as for targeting.
+/// - elements: play the card that covers most of what the spirit's unmet innate tiers still lack.
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
 
@@ -43,6 +44,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
+		if( Has( "elements" ) && d.Prompt.StartsWith( "Play power card" ) ) return TowardInnates( gs, notDone ) ?? Any( notDone );
 		return Any( notDone );
 	}
 
@@ -116,6 +118,20 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 	[GeneratedRegex( @"^([ETC])@(\d+)" )]
 	private static partial Regex InvaderOption();
+
+	/// <summary> Options like "Flash Floods $2 (Fast)": the card whose elements fill most of what unmet innate tiers lack. </summary>
+	string? TowardInnates( GameState gs, string[] opts ) {
+		Spirit spirit = gs.Spirits.Single();
+		CountDictionary<Element> have = spirit.Elements.Elements;
+		var unmet = spirit.InnatePowers.SelectMany( i => i.DrawableOptions ).Select( t => t.Elements )
+			.Where( need => need.Any( p => have[p.Key] < p.Value ) ).ToArray();
+		int Fills( PowerCard card ) => unmet.Sum( need => need.Sum( p => Math.Min( card.Elements[p.Key], Math.Max( 0, p.Value - have[p.Key] ) ) ) );
+		var scored = opts.Select( o => (o, card: spirit.Hand.FirstOrDefault( c => o.StartsWith( c.Title + " $" ) )) )
+			.Where( x => x.card is not null ).Select( x => (x.o, fills: Fills( x.card! )) ).ToArray();
+		if( scored.Length == 0 ) return null;
+		int best = scored.Max( x => x.fills );
+		return Any( [.. scored.Where( x => x.fills == best ).Select( x => x.o )] );
+	}
 
 	string Any( string[] opts ) => opts[_rnd.Next( opts.Length )];
 }

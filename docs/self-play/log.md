@@ -380,3 +380,11 @@ Step 4: **`mc:10:rules3` on the 96 benchmark games wins 10** (Lightning 7, River
 - 10 games passed the 300-second timeout. They were long games, not hangs, and I reran them with `--timeout 1800`.
 
 Decision: `mc:<n>:rules3` is the search to build on. Search runs use a longer timeout from now on.
+
+## 2026-12-10 21:03
+
+Step 4, per-spirit play: a fifth extra rule, **`elements`**. Choosing a card to play, it prefers the card whose elements cover most of what the spirit's unmet innate tiers still lack. Until now, card plays were random.
+Alone against `rules2` (all spirits, seeds 1-200, on the fixed engine) it is even overall: better 2,735, worse 2,662. Per spirit it differs: Grinning Trickster 105/65 and Downpour 94/58 gain, while River 55/100 and Fractured Days 35/108 lose.
+
+Decision: `elements` joins the per-spirit tuning. The matrix grows to 32 subsets.
+Also rerunning the 16-subset matrix on the fixed engine; the first runs have had 0 crashes.
