@@ -388,3 +388,18 @@ Alone against `rules2` (all spirits, seeds 1-200, on the fixed engine) it is eve
 
 Decision: `elements` joins the per-spirit tuning. The matrix grows to 32 subsets.
 Also rerunning the 16-subset matrix on the fixed engine; the first runs have had 0 crashes.
+
+## 2026-12-10 21:21
+
+Step 4, more extra rules for the prompts the policy still answered at random. Counted over 24 games: draws 76, gathers 55, forgets 47, card picks 78, Blight cascades 40.
+- `gather`: gather Dahan from safe lands and Invaders from threatened ones. Against `rules3` on seeds 1-200 it changes few games (331 better, 351 worse). Not adopted.
+- `minor` / `major`: always draw that type. `minor` 3,019 / 2,742 (slightly better); `major` 2,533 / 3,101 (worse).
+- `pick`: keep the drawn card that does most for unmet innate tiers, and forget the one that does least: 2,477 / 2,334.
+- **`blight`**: Blight that cascades, or is added where the player chooses, goes to the land with least Blight, then least own Presence, then fewest Dahan. **1,670 / 692, +0.18 rounds**: the clearest gain of any single rule so far.
+- `rules3+extra` now means each spirit's tuned extras plus that one, so a new rule can be tested on top of the tuned policy.
+Decision: test each new rule as `rules3+rule`, then fold it into the per-spirit tuning.
+
+Step 8, two engine bugs these runs found:
+- **Strife lowering Health** (Panic): adding Strife to a damaged Invader made it arrive already dead, and the engine refused to place it. It is now destroyed on arrival (`Space.SinkAsync`). Test: `FixedBugs_Tests.StrifeLoweringHealth_DestroysADamagedInvaderThatGainsStrife`, which fails without the fix.
+- **Returning destroyed Presence to a track** (`Cmd.ReturnUpToNDestroyedToTrack`, Volcano's Powered by the Furnace of the Earth) never worked. It took the larger of N and the destroyed count, where it should take the smaller, and it moved the piece onto a track, which can't take one. Test: `PresenceDestroyed_Tests.ReturningDestroyedPresence_UncoversATrackSlot`, which fails without the fix.
+Full suite: 1,920 pass.

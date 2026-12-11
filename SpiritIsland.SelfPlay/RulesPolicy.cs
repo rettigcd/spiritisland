@@ -20,12 +20,17 @@ namespace SpiritIsland.SelfPlay;
 /// - site: presence goes to a land where the spirit already has presence (sacred sites: range and innate thresholds).
 /// - threat: presence goes to the land with the most invaders, weighted as for targeting.
 /// - elements: play the card that covers most of what the spirit's unmet innate tiers still lack.
+/// - gather: gather Dahan from lands that aren't about to Ravage, and Invaders from lands that are (or will Build).
+/// - minor / major: always draw that type of Power Card.
+/// - pick: keep the drawn card that does most for unmet innate tiers (as "elements"); forget the one that does least.
+/// - blight: Blight that cascades or is added by choice goes where there is least Blight, then least own presence, Dahan.
 /// </summary>
-/// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>.
+/// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
+	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
 
 	readonly Random _rnd = new( seed );
@@ -37,11 +42,20 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 		GameState gs = game.GameState;
 		ActionScope.Initialize( gs.RootScope ); // board and hand are read through the ambient scope
-		_extras ??= SpiritProfiles.For( gs.Spirits.Single().SpiritName );
+		_extras ??= SpiritProfiles.For( gs.Spirits.Single().SpiritName ).Union( _added ).ToHashSet();
 
 		if( d.Prompt.StartsWith( "Select Growth" ) ) return Growth( gs, notDone );
 		if( d.Prompt.Contains( "Target Space" ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
+		if( Has( "gather" ) && d.Prompt.StartsWith( "Gather" ) ) return SafestGather( gs, notDone ) ?? Any( notDone );
+		if( d.Prompt.StartsWith( "Which type do you wish to draw" ) ) {
+			if( Has( "minor" ) && notDone.Contains( "minor" ) ) return "minor";
+			if( Has( "major" ) && notDone.Contains( "major" ) ) return "major";
+		}
+		if( Has( "pick" ) && d.Prompt.EndsWith( "Power Card" ) && d.Prompt.StartsWith( "Select" ) ) return ByInnates( gs, notDone, best: true ) ?? Any( notDone );
+		if( Has( "pick" ) && d.Prompt.StartsWith( "Select power card to forget" ) ) return ByInnates( gs, notDone, best: false ) ?? Any( notDone );
+		if( Has( "blight" ) && (d.Prompt.StartsWith( "Cascade blight" ) || d.Prompt.StartsWith( "Select space to Add" ) && d.Prompt.EndsWith( "blight" )) )
+			return LeastHarmedByBlight( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
 		if( Has( "elements" ) && d.Prompt.StartsWith( "Play power card" ) ) return TowardInnates( gs, notDone ) ?? Any( notDone );
@@ -107,6 +121,23 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 	[GeneratedRegex( @"^[ETC]@\d+ on (\S+) => (\S+)$" )]
 	private static partial Regex InvaderMove();
 
+	/// <summary> Options like "D@2 on A4 => A5" or "E@1 on A4 => A5": the destination is the target, so only where from matters.
+	/// Dahan: from the least threatened land (keep defenders where a Ravage comes). Invaders: from the most threatened. </summary>
+	string? SafestGather( GameState gs, string[] opts ) {
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		int Threat( string label ) => !byLabel.TryGetValue( label, out Space? s ) ? 0
+			: (Matches( gs.InvaderDeck.Ravage, s ) ? 2 : 0) + (Matches( gs.InvaderDeck.Build, s ) ? 1 : 0);
+		var moves = opts.Select( o => (o, m: PieceMove().Match( o )) ).Where( x => x.m.Success )
+			.Select( x => (x.o, gain: (x.m.Groups[1].Value == "D" ? -1 : 1) * Threat( x.m.Groups[2].Value )) )
+			.ToArray();
+		if( moves.Length == 0 ) return null;
+		int best = moves.Max( x => x.gain );
+		return Any( [.. moves.Where( x => x.gain == best ).Select( x => x.o )] );
+	}
+
+	[GeneratedRegex( @"^([ETCD])@\d+\S* on (\S+) => (\S+)$" )]
+	private static partial Regex PieceMove();
+
 	/// <summary> Options like "T@1 on A4": the invader letter and its remaining health. </summary>
 	string? WeakestInvader( string[] opts ) {
 		var invaders = opts.Select( o => (o, m: InvaderOption().Match( o )) ).Where( x => x.m.Success )
@@ -120,17 +151,32 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 	private static partial Regex InvaderOption();
 
 	/// <summary> Options like "Flash Floods $2 (Fast)": the card whose elements fill most of what unmet innate tiers lack. </summary>
-	string? TowardInnates( GameState gs, string[] opts ) {
+	string? TowardInnates( GameState gs, string[] opts ) => ByInnates( gs, opts, best: true );
+
+	/// <summary> Card options ("Title $cost (Speed)"), scored by how much of the unmet innate tiers' missing elements the card fills. </summary>
+	string? ByInnates( GameState gs, string[] opts, bool best ) {
 		Spirit spirit = gs.Spirits.Single();
 		CountDictionary<Element> have = spirit.Elements.Elements;
 		var unmet = spirit.InnatePowers.SelectMany( i => i.DrawableOptions ).Select( t => t.Elements )
 			.Where( need => need.Any( p => have[p.Key] < p.Value ) ).ToArray();
 		int Fills( PowerCard card ) => unmet.Sum( need => need.Sum( p => Math.Min( card.Elements[p.Key], Math.Max( 0, p.Value - have[p.Key] ) ) ) );
-		var scored = opts.Select( o => (o, card: spirit.Hand.FirstOrDefault( c => o.StartsWith( c.Title + " $" ) )) )
+		var scored = opts.Select( o => (o, card: o.LastIndexOf( " $" ) is int i and > 0 ? Serialization.PowerCardRegistry.Find( o[..i] ) : null) )
 			.Where( x => x.card is not null ).Select( x => (x.o, fills: Fills( x.card! )) ).ToArray();
 		if( scored.Length == 0 ) return null;
-		int best = scored.Max( x => x.fills );
-		return Any( [.. scored.Where( x => x.fills == best ).Select( x => x.o )] );
+		int target = best ? scored.Max( x => x.fills ) : scored.Min( x => x.fills );
+		return Any( [.. scored.Where( x => x.fills == target ).Select( x => x.o )] );
+	}
+
+	/// <summary> Options are lands ("A5") or blight moves ("Blight on A4 => A5"): least Blight, then least own presence, then fewest Dahan. </summary>
+	string? LeastHarmedByBlight( GameState gs, string[] opts ) {
+		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
+		Spirit spirit = gs.Spirits.Single();
+		Space? Land( string o ) => byLabel.GetValueOrDefault( o.LastIndexOf( " => " ) is int i and >= 0 ? o[(i + 4)..] : o );
+		var scored = opts.Select( o => (o, land: Land( o )) ).Where( x => x.land is not null )
+			.Select( x => (x.o, harm: 100 * x.land!.Blight.Count + 10 * spirit.Presence.CountOn( x.land ) + x.land.Sum( Human.Dahan )) ).ToArray();
+		if( scored.Length == 0 ) return null;
+		int least = scored.Min( x => x.harm );
+		return Any( [.. scored.Where( x => x.harm == least ).Select( x => x.o )] );
 	}
 
 	string Any( string[] opts ) => opts[_rnd.Next( opts.Length )];
