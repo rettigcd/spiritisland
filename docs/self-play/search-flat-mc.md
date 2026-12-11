@@ -78,3 +78,26 @@ Same games, compared with `mc:10:rules` (95 in both; River #31 hit an engine err
   the land about to Ravage (defence), while Lightning's wins are fear victories that come from hitting many invaders. The
   payoff ranks survival above fear, so the search follows.
 - River gains most (+1.7 rounds), Lightning nothing: the threat-aware rules help a defensive spirit, not a fear one.
+
+## Per-spirit rollouts: `mc:10:rules3`
+
+Same games. The rollouts are `rules3`: `rules2` plus each spirit's own extras (`rules-extras.md`): River track, reclaim and
+site; Lightning track and reclaim; Vital Strength track. 94 games are in both runs (River #31 hit the woven-land bug in
+the `rules2` run; Lightning #6 hit a Sunset's Fire bug in this one, since fixed).
+
+| Spirit | Wins (rules2 / rules3 rollouts) | Rounds | Official score | Better / worse |
+|---|---|---|---|---|
+| Lightning's Swift Strike | 3 / **7** | 6.9 / 7.0 | 4.8 / 5.5 | 16 / 13 |
+| River Surges in Sunlight | 0 / **2** | 7.7 / 7.8 | 4.7 / 5.2 | 20 / 11 |
+| Vital Strength of the Earth | 0 / 1 | 8.7 / **9.3** | 4.8 / 5.7 | 19 / 13 |
+| All three | 3 / **10** | 7.77 / **8.05** | 4.7 / 5.5 | 55 / 37 |
+
+- **The best search so far**, on every measure: wins (10 of 96, against 3 for `rules2` rollouts and 5 for `rules`), rounds
+  and score. Against `mc:10:rules` it is better in 63 games and worse in 30.
+- The per-spirit extras that paid alone (`rules3` against `rules2`: 5.27 to 5.55 invader cards) also pay as rollouts.
+  The rule "better alone first, then better as rollouts" held.
+- River's first wins under search: seeds 3 and 24.
+- **Cost and timeouts:** 21 minutes for the 96 games on 16 cores. 10 games (8 River, 2 Vital Strength) passed the
+  300-second limit. They were long games that the search was surviving (11-12 invader cards out, 2 of them wins), not
+  hangs, and they were rerun with `--timeout 1800` (results above include them). **Search runs need a longer timeout
+  now:** better play means longer games.

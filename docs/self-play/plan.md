@@ -145,7 +145,9 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    - **Per-spirit play (author, 2026-12-10: "each spirit has their own strengths").** Layer 1 done: four switchable extra
      rules (`track`, `reclaim`, `site`, `threat`), tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`,
      `rules-extras.md`): 5.27 -> 5.55 invader cards over `rules2` on held-out seeds, better in 3,732 games, worse in 1,913.
-     Remaining: `mc:10:rules3` against `mc:10:rules2` on the 96 games (running). Layer 2: hand-written spirit-specific
+     As rollouts it paid too: **`mc:10:rules3` wins 10 of 96** (3 for `mc:10:rules2`), 8.05 rounds against 7.77
+     (`search-flat-mc.md`). **`mc:<n>:rules3` is now the search to build on.** Use `--timeout 1800` for it: games run longer.
+     Remaining: re-tune the extras now that Bringer's engine bug is fixed (its numbers changed). Layer 2: hand-written spirit-specific
      rules (e.g. River's Bounty gathers dahan into a land about to ravage), each kept only if it beats `rules3` for that
      spirit on held-out seeds. Sources: the author's strategies and what the openings search finds.
 5. **Openings table** per spirit. Built: `--openings` (`Openings.cs`). Round 1 alone has about 7 x 18 x 32 x 15 lines for
