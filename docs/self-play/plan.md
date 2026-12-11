@@ -155,7 +155,9 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      significantly more games than it loses (sign test z > 1.64; `tune5.py`; adopting on the mean alone took noise). Then check on seeds 201-400
      (`tune2.py`/`tune3.py` in the scratchpad; `SELFPLAY_PROFILES` tries a profile without a rebuild). Rules tried and not
      adopted: `gather`, `adverse`, `aim`, `order` (`rules-extras.md`). Remaining:
-     - Re-run `mc:10:rules3` on the 96 games with the new table (the 10 wins were with the four-extra table).
+     - Done: `mc:10:rules3` with the new table on the 96 games: 11 wins (10 before), 8.25 rounds (8.04), better in 55,
+       worse in 40 (`search-flat-mc.md`). Rollout quality still pays, but with shrinking returns; more search budget
+       (`mc:20:rules3`) is the next thing to measure against it.
      - More rules for prompts still answered at random. Counted (2026-12-10): resolve order (1,040 of 5,794 decisions;
        a text-based order lost), Gather (180), Select Power Option (48), presence moves, which card to reclaim. The
        land-choice rules for rare prompts (`adverse`, `aim`) measured nothing on held-out seeds, so the next rule should

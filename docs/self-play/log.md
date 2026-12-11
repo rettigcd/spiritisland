@@ -438,3 +438,7 @@ Step 8: `order`'s runs found an engine loop: Finder's **Open the Ways** was offe
 Step 4: re-tuned `gather`, `adverse` and `aim` per spirit with a significance gate (adopt only if better in significantly more games than worse on seeds 1-200, sign test z > 1.64). Few spirits took them (2, 8, 4), and held-out seeds 201-400 did not move (payoff mean 5.997 -> 5.992, wins 15 -> 14). Decision: none adopted; `rules3` stays as tuned. The gate is the better tuning method from now on (fewer noise adoptions).
 
 Step 8: Finder #151 (`rules3`): saving threw "No land labelled 'A3:A4'" when Finder's gateway had an end on a woven land that had since been unwoven. That end no longer exists, so the gateway links nothing in play; it is now saved as none. Test `Spirit_Tests.FinderOfPathsUnseen_GatewayOnAnUnwovenLand_IsSavedAsNone`.
+
+## 2026-12-10 22:09
+
+Step 4: `mc:10:rules3` with the re-tuned table, on the 96 benchmark games (`--timeout 1800`, no errors, 26 minutes): 11 wins against 10 with the old table, 8.25 rounds against 8.04, better in 55 games and worse in 40 (95 finished in both). Better rollouts still help the search, by less than they gained alone. Next to measure: more budget (`mc:20:rules3`).
