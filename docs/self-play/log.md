@@ -585,3 +585,12 @@ River, look:8:rules3:2 + PLAYALL, seeds 1-100: second fit 47 wins (45 without PL
 Lightning's Swift Strike, the same policy and River's second-fit weights, seeds 101-400: 121/300 = 40% (rules3: 2/400). A fit to those games (energy weighted 14, City 15) did worse on seeds 1-100: 33 wins. River's weights on 1-100 being run for comparison.
 
 Next for River: look:16; inner rules3+reach; a three-phase horizon.
+
+## 2026-12-11 11:01
+
+Same policy (look:8:rules3:2, second-fit weights, PLAYALL):
+- Eyes Watch from the Trees: seeds 1-100: 97 wins; held-out 101-300: 183/200 = 92% (rules3: 21%). The third spirit is past 50%.
+- Lightning's Swift Strike, seeds 1-100: 42 wins (with 101-400: about 41%).
+River, seeds 1-100: look:16:rules3:2 60 wins (5 of the 100 timed out at 300 s while two batches shared the machine; counted as losses); inner rules3+reach 32 (worse).
+
+Decision: the second-fit weights are now the evaluation's defaults, and PLAYALL is on by default (SELFPLAY_PLAYALL=0 turns it off). Checking River look:16 on seeds 101-400, and Lightning at look:16.
