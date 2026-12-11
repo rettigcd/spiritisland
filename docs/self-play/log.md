@@ -320,3 +320,11 @@ Fixed the first: **a fear card that earns the last fear card**. The engine went 
 - `InvaderPhase` (and the multiplayer `InvaderGates`) now check win/loss after each fear card.
 - Test: `Fear_Tests.FearCard_EarningTheLastFearCard_WinsBeforeTheNextCardResolves`, which fails without the fix.
 - All 5 crashed seeds (Bringer, Devouring Teeth, Eyes Watch) are now **wins**: the crash had been hiding victories.
+
+## 2026-12-10 20:31
+
+Step 8, three more engine bugs fixed:
+- **Badland damage never counted down** (`Space.UserSelected_ApplyDamageToSpecificTokensAsync`). With badlands, Veil the Night's Hunt (and Shroud's cards) asked for "badland damage (1 remaining)" again and again, until the invaders ran out, then threw "more damage than we have available". Test: `VeilTheNightsHunt_Tests.Badlands_AddOnlyTheirOwnDamage`, which fails without the fix.
+- **Relentless Gaze, "Changing Count not allowed for MovedTo"**: Consider a Harmonious Nature's replacement of Blight tried to cancel Blight being pushed in. It now applies only to Blight added: the same ruling as Vitality, listed for the author.
+- **Relentless Gaze, out of memory**: Scorching Convergence moved "all" Presence with an unlimited quota. Presence frozen by Settle Into Hunting-Grounds never moved, so it looped. The quota is now a count. This is the same recurring shape, fixed at the caller.
+All the crashed seeds I reran now end normally.
