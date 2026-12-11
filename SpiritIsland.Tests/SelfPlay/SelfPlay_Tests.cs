@@ -149,7 +149,7 @@ public class SelfPlay_Tests {
 
 	[Fact]
 	public void RulesPolicy_FinishesGames() {
-		foreach( string policy in new[] { "rules", "rules2", "rules3", "rules2+track+reclaim+site+threat+elements" } )
+		foreach( string policy in new[] { "rules", "rules2", "rules3", "rules3+gather", "rules2+track+reclaim+site+threat+elements+gather" } )
 			for( int seed = 1; seed <= 5; ++seed ) {
 				GameRecord r = GameRunner.PlayOne( River, policy, seed, seed );
 				r.Error.ShouldBeNull();
