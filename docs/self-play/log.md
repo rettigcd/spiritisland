@@ -486,3 +486,9 @@ Step 9: built `--engine-table` (`EngineTable.cs`), the static half of the engine
 ## 2026-12-10 23:12
 
 Step 4: `mc:20:rules3` on the 96 benchmark games (same rules table as the `mc:10` run): wins 10 against 11, rounds 8.81 against 8.22, better 46 / worse 50. Twice the budget buys a little survival and nothing else. **Decision: budget is not the lever and UCT waits; improve the rules** (which also improves the search's rollouts).
+
+## 2026-12-10 23:36
+
+Step 9: ran the engine search for all 37 spirits x 8 seeds (rounds 1-4, beam 4). The best lines average **31.2 power points against `rules3`'s 21.5**, ahead for every spirit (+3.9 Rising Heat to +23.7 Serpent): more cards played (10.3 vs 8.8), costlier (11.6 vs 8.6), fewer minors; the track choice flips by spirit (Bringer to energy, Many Minds to card plays). Then built **`eng:<n>`** (engine decisions in rounds 1-4 by rollouts maximizing the power score, the rest `rules3`) to test whether a better engine wins games: `eng:4` against `rules3`, all spirits, seeds 1-50: power 21.5 -> 28.4, **better in 1,069 games, worse in 685, rounds +0.24, invader cards 6.05 -> 6.28, wins 31 -> 33**. The author's idea holds: maximizing powers early improves the real outcome for most spirits (Lightning, Stone and Eyes Watch are the exceptions).
+
+Step 8: the engine search found that Starlight's "so1".."so4" growth slots were static fields shared by every Starlight in the process, and revealing "so3" assigns it an element: one game's element leaked into other games (parallel searches failed, saves replayed differently). Now built per spirit; test `StarlightTracks_Tests.EachStarlight_HasItsOwnGrowthSlots`. Two save/restore mismatches are open in `engine-bugs.md` (Many Minds #1 in the search; Towering Roots' "Destroyed Presence" option under `eng:4`, 18 games). `AgentGame.Restore`'s "saved ended" error now includes how the saved game ended.

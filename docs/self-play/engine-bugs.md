@@ -12,7 +12,12 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
-None. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
+| Games | Exception and where | Spirit #seed (policy) |
+|---|---|---|
+| 1 | "Restoring the saved game did not end it, but it was saved ended" (`AgentGame.Restore`): a game saved mid-Invader-phase (cursor [2,0]) right after it was lost by "Many Minds is Destroyed" (All Things Weaken destroyed the last presence it saw) replays without the loss: the restored board still has 2 presence and a Many Minds Beast on A6. Either the live presence tally (`SpiritPresenceToken._spaceCounts`, which `IsOnIsland` reads) had drifted from the board, or the save drops something. | Many Minds Move as One #1 (`--openings --payoff powers --opening-rounds 4`, `rules3`) |
+| 18 | "'Destroyed Presence => A1' is not an offered option" in rollouts: a restored copy doesn't offer an option the live game did. | Towering Roots #2, #5, #9 ... (`eng:4`) |
+
+Otherwise none. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
 on the 96 benchmark games; and the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
 1-400), and the per-spirit tuning runs (`rules3` with each spirit's candidate profile, seeds 1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
 
