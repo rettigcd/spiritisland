@@ -2,50 +2,51 @@ namespace SpiritIsland.SelfPlay;
 
 /// <summary>
 /// "rules3": each spirit gets the extra rules (<see cref="RulesPolicy.Extras"/>) that played it best. Chosen by self-play
-/// (docs/self-play/log.md, 2026-12-10): every combination of the four extras, all spirits, seeds 1-200; the best mean payoff
-/// per spirit, then checked on seeds 201-400 against rules2 (5.27 -> 5.55 invader cards; all four extras for everyone: 5.49).
-/// A spirit not listed gets all four. Re-tune when the extras or the engine change.
+/// (docs/self-play/log.md, docs/self-play/rules-extras.md, 2026-12-10) in two passes on seeds 1-200: every combination of
+/// the five older extras (track, reclaim, site, threat, elements), best mean payoff per spirit; then, per spirit, greedily
+/// adding blight, pick, minor and major while each one helped. Checked on seeds 201-400 against rules2: invader cards out
+/// 5.22 -> 5.80, wins 4 -> 15. A spirit not listed gets every extra. Re-tune when the extras or the engine change.
 /// </summary>
 public static class SpiritProfiles {
 
 	public static readonly IReadOnlyDictionary<string, string[]> Extras = new Dictionary<string, string[]> {
-		["A Spread of Rampant Green"] = ["track", "reclaim", "threat"],
-		["Breath of Darkness Down Your Spine"] = ["track", "site"],
-		["Bringer of Dreams and Nightmares"] = ["reclaim", "threat"],
-		["Dances Up Earthquakes"] = ["site"],
-		["Devouring Teeth Lurk Underfoot"] = ["track", "threat"],
-		["Downpour Drenches The World"] = ["track"],
-		["Ember-Eyed Behemoth"] = ["track"],
-		["Eyes Watch from the Trees"] = ["track"],
-		["Fathomless Mud of the Swamp"] = ["track"],
-		["Finder Of Paths Unseen"] = ["reclaim"],
-		["Fractured Days Split the Sky"] = ["track", "site"],
-		["Grinning Trickster Stirs Up Trouble"] = ["track", "reclaim", "site"],
-		["Heart of the Wildfire"] = ["track"],
-		["Hearth Vigil"] = ["track", "site"],
-		["Keeper of the Forbidden Wilds"] = ["track", "reclaim"],
-		["Lightning's Swift Strike"] = ["track", "reclaim"],
-		["Lure of the Deep Wilderness"] = ["track", "reclaim", "threat"],
-		["Many Minds Move as One"] = ["track", "reclaim", "site"],
-		["Ocean's Hungry Grasp"] = ["track", "reclaim"],
-		["Relentless Gaze of the Sun"] = ["track", "reclaim"],
-		["Rising Heat of Stone and Sand"] = ["track", "reclaim", "threat"],
-		["River Surges in Sunlight"] = ["track", "reclaim", "site"],
-		["Serpent Slumbering Beneath the Island"] = ["track", "reclaim", "site"],
-		["Shadows Flicker Like Flame"] = ["track"],
-		["Sharp Fangs Behind the Leaves"] = ["track", "site", "threat"],
-		["Shifting Memory Of Ages"] = ["track"],
-		["Shroud of Silent Mist"] = ["track", "reclaim"],
-		["Starlight Seeks Its Form"] = ["track"],
-		["Stone's Unyielding Defiance"] = ["site", "threat"],
-		["Sun Bright Whirlwind"] = ["track", "site"],
-		["Thunderspeaker"] = ["track", "reclaim"],
-		["Towering Roots of the Jungle"] = ["track", "reclaim"],
-		["Vengeance as a Burning Plague"] = ["track", "site"],
-		["Vital Strength of the Earth"] = ["track"],
-		["Volcano Looming High"] = ["track", "reclaim", "threat"],
-		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat"],
-		["Wounded Waters Bleeding"] = ["track", "site"],
+		["A Spread of Rampant Green"] = ["track", "reclaim", "threat", "elements", "blight", "pick", "minor"],
+		["Breath of Darkness Down Your Spine"] = ["track", "site", "blight", "pick", "minor"],
+		["Bringer of Dreams and Nightmares"] = ["track", "reclaim", "threat", "elements", "blight"],
+		["Dances Up Earthquakes"] = ["site", "elements", "blight", "pick", "minor"],
+		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "major"],
+		["Downpour Drenches The World"] = ["track", "reclaim", "elements", "blight", "minor"],
+		["Ember-Eyed Behemoth"] = ["track", "blight", "minor"],
+		["Eyes Watch from the Trees"] = ["track", "threat", "elements", "blight", "minor"],
+		["Fathomless Mud of the Swamp"] = ["track", "site", "threat", "elements", "blight"],
+		["Finder Of Paths Unseen"] = ["reclaim", "elements", "blight", "pick"],
+		["Fractured Days Split the Sky"] = ["track", "site", "blight"],
+		["Grinning Trickster Stirs Up Trouble"] = ["track", "reclaim", "elements", "blight", "minor"],
+		["Heart of the Wildfire"] = ["track", "reclaim", "elements", "blight", "pick"],
+		["Hearth Vigil"] = ["track", "site", "blight"],
+		["Keeper of the Forbidden Wilds"] = ["track", "reclaim", "elements", "blight"],
+		["Lightning's Swift Strike"] = ["track", "reclaim", "site", "elements", "blight", "pick", "minor"],
+		["Lure of the Deep Wilderness"] = ["track", "reclaim", "elements", "blight", "pick"],
+		["Many Minds Move as One"] = ["track", "reclaim", "site", "blight", "pick", "minor"],
+		["Ocean's Hungry Grasp"] = ["track", "reclaim", "threat", "elements", "blight"],
+		["Relentless Gaze of the Sun"] = ["track", "reclaim", "site", "elements"],
+		["Rising Heat of Stone and Sand"] = ["track", "reclaim", "threat", "elements", "blight", "minor"],
+		["River Surges in Sunlight"] = ["track", "reclaim", "site", "blight"],
+		["Serpent Slumbering Beneath the Island"] = ["track", "reclaim", "site", "blight", "minor"],
+		["Shadows Flicker Like Flame"] = ["track", "elements", "blight"],
+		["Sharp Fangs Behind the Leaves"] = ["track", "site", "threat", "blight"],
+		["Shifting Memory Of Ages"] = ["track", "reclaim", "elements", "blight", "pick", "major"],
+		["Shroud of Silent Mist"] = ["track", "reclaim", "site", "threat", "elements", "blight", "pick", "minor"],
+		["Starlight Seeks Its Form"] = ["track", "elements", "blight", "pick"],
+		["Stone's Unyielding Defiance"] = ["site", "threat", "blight"],
+		["Sun Bright Whirlwind"] = ["track", "site", "elements", "blight", "minor"],
+		["Thunderspeaker"] = ["track", "reclaim", "blight", "pick", "major"],
+		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick"],
+		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor"],
+		["Vital Strength of the Earth"] = ["track", "blight", "pick", "minor"],
+		["Volcano Looming High"] = ["track", "reclaim", "threat", "blight"],
+		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat", "blight", "major"],
+		["Wounded Waters Bleeding"] = ["track", "reclaim", "site", "threat", "elements", "blight", "minor"],
 	};
 
 	public static IReadOnlySet<string> For( string spiritName )

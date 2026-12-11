@@ -106,3 +106,21 @@ Rules for prompts that were still random, each tested first as `rules3+rule` aga
 
 `gather` is not adopted. The others go through per-spirit greedy tuning: each is added to a spirit's set only if it beats
 that set on seeds 1-200.
+
+### Greedy result (now `rules3`)
+
+Per spirit, starting from its 32-subset choice, each of `blight`, `pick`, `minor` and `major` was added if it raised the
+mean payoff on seeds 1-200 (`major` and `minor` exclude each other). Adopted: `blight` by 36 spirits, `minor` by 16,
+`pick` by 14, `major` by 4.
+
+Held-out seeds 201-400 (37 spirits x 200 games):
+
+| Policy | Invader cards out | Wins | Better / worse than `rules2` |
+|---|---|---|---|
+| `rules2` | 5.22 | 4 | - |
+| 32-subset `rules3` | 5.55 | 8 | |
+| **greedy `rules3`** | **5.80** | **15** | **4,998 / 1,688** |
+
+12 of the 15 wins are Eyes Watch from the Trees. Serpent got worse on the held-out seeds (5.37 -> 5.03), so its additions
+were noise on the training seeds. The runs found three new engine bugs (Ocean's Drowning on a woven ocean, Weave Together
+the Fabric of Place unweaving an empty land, Pact of the Joined Hunt on a spirit with no lands), fixed before adopting.

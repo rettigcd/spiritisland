@@ -14,7 +14,7 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 None. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
 on the 96 benchmark games; and the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
-1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
+1-400), and the per-spirit tuning runs (`rules3` with each spirit's candidate profile, seeds 1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
 
 ## Rulings made while fixing (for the author to review)
 
@@ -27,4 +27,5 @@ on the 96 benchmark games; and the extras runs (`rules2` with every subset of th
 - **Call to Guard** ignores a replaced piece (an Invader losing Strife mid-Ravage), like Keep Watch below.
 - **To Dream a Thousand Deaths** (Bringer) now applies only to Bringer's own Powers, as its text says ("When your Powers would Destroy..."). It used to turn *every* "destroy" in the game into Fear and pushes, including fear cards, other effects and blight cards (Ravage damage was not affected). Bringer's results from before 2026-12-10 are affected.
 - **Keep Watch for New Incursions** ignores a replaced piece (e.g. an Invader losing Strife mid-Ravage): it was already in the land, not added or moved in.
+- **Ocean's Drowning on a woven Ocean** (`Board.Ocean`): when Weave Together the Fabric of Place joins a board's Ocean to a land, that board's "Ocean" is the joined space, so Swallow the Land-Dwellers and the other Drowning effects move pieces into it, and Gather/Sweep into the Sea use it. Reclaimed by the Deeps adds sunk lands' adjacency to it but leaves its outline alone.
 - **Loyal Guardian** offers to Bring only as many presence as were in the land when the Dahan left. Presence that cannot move (Settle Into Hunting-Grounds) was otherwise offered forever.

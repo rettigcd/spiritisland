@@ -143,9 +143,10 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      by elements for innates) follow the same test: better alone first, then better as rollouts.
    - UCT only if more rollouts stop paying.
    - **Per-spirit play (author, 2026-12-10: "each spirit has their own strengths").** Layer 1 done: four switchable extra
-     rules (`track`, `reclaim`, `site`, `threat`), tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`,
-     `rules-extras.md`): 5.27 -> 5.55 invader cards over `rules2` on held-out seeds, better in 3,732 games, worse in 1,913.
-     As rollouts it paid too: **`mc:10:rules3` wins 10 of 96** (3 for `mc:10:rules2`), 8.05 rounds against 7.77
+     rules, tuned per spirit by self-play into **`rules3`** (`SpiritProfiles.cs`, `rules-extras.md`). Now nine extras
+     (`track`, `reclaim`, `site`, `threat`, `elements`, `blight`, `pick`, `minor`, `major`); the current table (2026-12-10)
+     gives 5.22 -> 5.80 invader cards over `rules2` on held-out seeds and 4 -> 15 wins, better in 4,998 games, worse in
+     1,688. With the first, four-extra table as rollouts it paid too: **`mc:10:rules3` wins 10 of 96** (3 for `mc:10:rules2`), 8.05 rounds against 7.77
      (`search-flat-mc.md`). **`mc:<n>:rules3` is now the search to build on.** Use `--timeout 1800` for it: games run longer.
      **How a new rule is added** (decided 2026-12-10): write it as an extra; test it as `rules3+rule` against `rules3` on
      seeds 1-200 (a minute); then tune per spirit. Step 1 is every subset of the core extras (`track`, `reclaim`, `site`,
@@ -153,7 +154,7 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      time, kept for a spirit only if it beats that spirit's current set on seeds 1-200. Then check on seeds 201-400
      (`tune2.py`/`tune3.py` in the scratchpad; `SELFPLAY_PROFILES` tries a profile without a rebuild). Rules tried and not
      adopted: `gather`. Remaining:
-     - Finish the re-tune (running), regenerate `SpiritProfiles.cs`, and re-run `mc:10:rules3` on the 96 games.
+     - Re-run `mc:10:rules3` on the 96 games with the new table (the 10 wins were with the four-extra table).
      - More rules for prompts still answered at random: "Select Power Option" (which half of a card), Isolate, presence
        moves with Beasts/Dahan, which card to reclaim.
      - Layer 2: hand-written rules for one spirit (e.g. River's Bounty gathers Dahan into a land about to Ravage), each
@@ -196,8 +197,7 @@ Steps keep their numbers as they finish, so the log's references to them stay va
    unlimited ("all") quota meets a piece that can't move and loops; fix it at the mover's caller, since `TokenMover` lets a
    player pick a frozen piece on purpose (Stubborn Solidity's tests). Other recurring shapes: a handler treating a
    *replaced* piece as added (skip `AddReason.AsReplacement`), and a power assuming a land or piece is still there.
-   Status (2026-12-10): every crash from the extras runs is fixed except one (Finder's gateway when its land is woven;
-   2 games; diagnosis in `engine-bugs.md`). Some fixes changed play, not just crashes. Bringer's dream rule applied to
+   Status (2026-12-10): every crash from the extras and tuning runs is fixed. Some fixes changed play, not just crashes. Bringer's dream rule applied to
    every destroy; Settle Into Hunting-Grounds froze presence for the rest of the game; a fear card earning the last fear
    card hid a win. So results from before these fixes are slightly off for those spirits.
 

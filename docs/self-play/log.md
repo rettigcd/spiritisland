@@ -413,3 +413,12 @@ Also added `SELFPLAY_PROFILES`: a JSON file of per-spirit extras that overrides 
 ## 2026-12-10 21:31
 
 Step 8: rerunning the crashes from the new 32-subset matrix on the current build, all but one were already fixed. The new one: a **Blight block** (`BlockBlightToken`) tried to cancel Blight being gathered in (Devouring Teeth #86, Entrap the Forces of Corruption). It got the same ruling as Vitality: only added Blight is stopped. Checked on the replayed seeds; listed for the author.
+
+## 2026-12-10 21:42
+
+Step 4: the greedy per-spirit tuning finished and became `rules3`. Starting from each spirit's best of the 32 subsets of the core extras, `blight`, `pick`, `minor` and `major` were each added if they raised that spirit's mean payoff on seeds 1-200. Adopted: `blight` 36 spirits, `minor` 16, `pick` 14, `major` 4. Held-out seeds 201-400: invader cards out 5.22 (`rules2`) -> 5.55 (32-subset table) -> **5.80**; wins 4 -> 8 -> **15** (12 of them Eyes Watch); better than `rules2` in 4,998 games, worse in 1,688. `SpiritProfiles.cs` regenerated. Serpent did worse on the held-out seeds (5.37 -> 5.03): its additions were noise.
+
+Step 8: the tuning runs hit three new crashes, all fixed with tests:
+- Ocean's Hungry Grasp #118, #335: `Board.Ocean` cast to `SingleSpaceSpec`, but Weave Together the Fabric of Place had joined the Ocean to a land. `Board.Ocean` now returns the space holding the board's Ocean, woven or not (ruling in `engine-bugs.md`).
+- Downpour #187: unweaving an empty land built a quota with no token classes. Skipped when there is nothing to distribute.
+- Fractured Days #347: Pact of the Joined Hunt on a spirit with no lands. Now does nothing.
