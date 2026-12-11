@@ -17,11 +17,20 @@ public sealed class PowerMeter {
 
 	readonly double[] _cards = new double[Rounds + 1];
 	readonly int[] _tiers = new int[Rounds + 1];
+	// The energy budget, per round (not scored): income from the track, energy spent on cards, energy left at the
+	// round's last decision; cards played and card plays allowed.
+	readonly int[] _income = new int[Rounds + 1], _spent = new int[Rounds + 1], _left = new int[Rounds + 1];
+	readonly int[] _played = new int[Rounds + 1], _plays = new int[Rounds + 1];
 
 	public PowerMeter Clone() {
 		var copy = new PowerMeter();
 		_cards.CopyTo( copy._cards, 0 );
 		_tiers.CopyTo( copy._tiers, 0 );
+		_income.CopyTo( copy._income, 0 );
+		_spent.CopyTo( copy._spent, 0 );
+		_left.CopyTo( copy._left, 0 );
+		_played.CopyTo( copy._played, 0 );
+		_plays.CopyTo( copy._plays, 0 );
 		return copy;
 	}
 
@@ -31,6 +40,11 @@ public sealed class PowerMeter {
 		Spirit spirit = gs.Spirits.Single();
 		_cards[round] = Math.Max( _cards[round], spirit.InPlay.Sum( c => CardPoints( c.Cost ) ) );
 		_tiers[round] = Math.Max( _tiers[round], TiersMet( spirit ) );
+		_income[round] = Math.Max( _income[round], spirit.Presence.EnergyPerTurn );
+		_spent[round] = Math.Max( _spent[round], spirit.InPlay.Sum( c => c.Cost ) );
+		_left[round] = spirit.Energy;
+		_played[round] = Math.Max( _played[round], spirit.InPlay.Count );
+		_plays[round] = Math.Max( _plays[round], spirit.NumberOfCardsPlayablePerTurn );
 	}
 
 	public static int TiersMet( Spirit spirit ) {
@@ -45,4 +59,7 @@ public sealed class PowerMeter {
 
 	/// <summary> Per round, unweighted: "cardPoints/tiers" joined by ' '. </summary>
 	public string ByRound => string.Join( " ", Enumerable.Range( 1, Rounds ).Select( r => $"{_cards[r]:0.#}/{_tiers[r]}" ) );
+
+	/// <summary> Per round: "income/spent/left played/allowed" joined by ' | '. </summary>
+	public string EnergyByRound => string.Join( " | ", Enumerable.Range( 1, Rounds ).Select( r => $"{_income[r]}/{_spent[r]}/{_left[r]} {_played[r]}/{_plays[r]}" ) );
 }

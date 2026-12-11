@@ -75,3 +75,29 @@ All spirits, seeds 1-50, against `rules3` (same table): **power score 21.5 -> 28
 off in the game's real outcome, for most spirits (Keeper +30 net games, Ocean +26, Wounded Waters +26, Devouring Teeth
 5 -> 10 wins). A few lose (Lightning -13, Stone -7, Eyes Watch -4): for them the measure misses something (Lightning's
 speed, Eyes Watch's fear) or the weights are off.
+
+## How much energy sustains the card plays? (`rules3`, all spirits, seeds 1-400)
+
+Every CSV now has an `energyByRound` column: per round, energy income from the track, energy spent on cards, energy
+left at the round's last decision, and cards played against card plays allowed. Summed over rounds 1-4, `rules3`:
+
+| Spirit | track income | spent | left after r4 | played / allowed |
+|---|---|---|---|---|
+| Keeper of the Forbidden Wilds | 7.8 | 12.8 | 0.4 | 8.0 / 10.9 |
+| Lightning's Swift Strike | 4.0 | 8.0 | 0.1 | 10.3 / 15.1 |
+| Shadows Flicker Like Flame | 0.0 | 5.4 | 0.5 | 7.6 / 11.0 |
+| Thunderspeaker | 3.9 | 5.8 | 0.2 | 5.7 / 8.7 |
+| Volcano Looming High | 13.8 | 11.4 | 8.0 | 4.8 / 4.9 |
+| Stone's Unyielding Defiance | 12.7 | 10.4 | 5.5 | 5.4 / 5.4 |
+| Downpour Drenches The World | 3.9 | 2.2 | 5.6 | 4.3 / 4.4 |
+| Many Minds Move as One | 5.8 | 1.9 | 4.7 | 7.9 / 7.9 |
+
+(Income counts the energy track only; growth's "gain energy" shows in spent + left.) Read naively, the first four are
+short of energy (none left, card plays unused) and the last four short of card plays (energy piling up, every play used).
+**Tested, and wrong:** flipping the track rule for six of them (Keeper, Lightning, Shadows, Thunderspeaker to prefer
+energy slots; Volcano and Stone to prefer card-play slots) loses badly on the real outcome: better in 617 games, worse in
+1,585 (Lightning 47 / 334, Shadows 56 / 335). Taking energy slots leaves Lightning or Shadows with one card play a round and
+energy unused (Shadows 12 left after round 4); taking card-play slots leaves Volcano short of energy. Unused card plays don't
+mean energy is the limit: those spirits play cheap cards in the spare plays. So the answer to the author's question is not
+a fixed ratio per spirit but the balance over time: which track to take *when*. That is what `eng` decides by search and
+`rules3`'s fixed preference can't.

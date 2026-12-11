@@ -17,7 +17,7 @@ public record GameRecord(
 	int Rounds, int Decisions, int OptionsOffered, long Ms,
 	string? Error,
 	int Searched = 0, int Mattered = 0, double MeanSpread = 0,
-	double Powers = 0, double PowerCards = 0, double PowerTiers = 0, string PowersByRound = ""
+	double Powers = 0, double PowerCards = 0, double PowerTiers = 0, string PowersByRound = "", string EnergyByRound = ""
 ) {
 	public bool Won => Result == "Victory";
 	public bool Finished => Result is "Victory" or "Defeat";
@@ -26,13 +26,13 @@ public record GameRecord(
 		"gameSeed", "agentSeed", "policy", "spirit", "board", "adversary", "level", "difficulty",
 		"result", "cause", "score", "invaderCardsInDeck", "invaderCardsOut", "dahan", "blight",
 		"fearCardsEarned", "fearInPool", "terrorLevel", "rounds", "decisions", "optionsOffered", "ms", "error",
-		"searched", "mattered", "meanSpread", "powers", "powerCards", "powerTiers", "powersByRound" );
+		"searched", "mattered", "meanSpread", "powers", "powerCards", "powerTiers", "powersByRound", "energyByRound" );
 
 	public string ToCsv() => string.Join( ",",
 		I( GameSeed ), I( AgentSeed ), Q( Policy ), Q( Setup.Spirit ), Q( Setup.Board ), Q( Setup.Adversary ?? "" ), I( Setup.Level ), I( Difficulty ),
 		Q( Result ), Q( Cause ), I( Score ), I( InvaderCardsInDeck ), I( InvaderCardsOut ), I( Dahan ), I( Blight ),
 		I( FearCardsEarned ), I( FearInPool ), I( TerrorLevel ), I( Rounds ), I( Decisions ), I( OptionsOffered ), I( Ms ), Q( Error ?? "" ),
-		I( Searched ), I( Mattered ), D( MeanSpread ), D( Powers ), D( PowerCards ), D( PowerTiers ), Q( PowersByRound ) );
+		I( Searched ), I( Mattered ), D( MeanSpread ), D( Powers ), D( PowerCards ), D( PowerTiers ), Q( PowersByRound ), Q( EnergyByRound ) );
 
 	static string D( double d ) => d.ToString( "0.###", CultureInfo.InvariantCulture );
 
