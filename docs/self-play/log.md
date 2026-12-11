@@ -603,3 +603,7 @@ Lightning at look:16 next.
 ## 2026-12-11 11:52
 
 Lightning's Swift Strike, look:16:rules3:2, seeds 1-100: 49 wins (look:8: 42), 50 losses to Blighted Island. Trying look:32.
+
+## 2026-12-11 12:15
+
+Lightning's Swift Strike, look:32:rules3:2 (default weights, play-all), seeds 1-100: 60 wins, 7.0 rounds, 3.5 fear cards (look:16: 49, look:8: 42). Held-out seeds 101-400 running (about 75 minutes).
