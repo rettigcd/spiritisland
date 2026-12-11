@@ -341,3 +341,11 @@ Fixes:
 - The Behemoth's quota is a count, not "all".
 
 Test: `SettleIntoHuntingGrounds_Tests.EndsWhenTimePasses`, which fails without either part. The full suite passes (1,912). The Behemoth and damage seeds I reran now end normally.
+
+## 2026-12-10 20:46
+
+Step 8, four more engine bugs fixed (the full suite passes: 1,916):
+- **Sitting out a Ravage** (`SitOutRavage`). Two Ravages in one action both sat out the same pieces (A Single Alluring Lair), and the end-of-action restore then ran twice, leaving negative counts. The negative counts surfaced as several different crashes: "Removing Count cannot be < 0" (Lure, Thunderspeaker), "We don't store dead counts" (Bringer), and the strife/`countToReplace` errors (Wandering Voice). Now a piece already sitting out isn't sat out again, and the restore covers only the pieces still sitting out. Checked on the replayed seeds.
+- **SaveDahan** ("destroy fewer Dahan"). With fewer Dahan in the land than the allotment, re-saving gave a negative count. This is a one-line clamp, checked on the replayed seeds (Shifting Memory, Sun Bright).
+- **Call to Guard** damaged an Invader that was only replaced (losing Strife mid-Ravage); it now ignores replacements, like Keep Watch. Test: `CallToGuard_Tests.InvaderLosingStrife_IsNotAdded`, which fails without the fix.
+- **Melt Earth into Quicksand** now acts only on pieces moved in (its text). It also destroys whatever the arriving piece became, so it no longer throws when the piece has changed. New `MeltEarthIntoQuicksand_Tests`; the "built" test fails without the fix. The Hearth crash (seed 83) is fixed, but the test doesn't reproduce its exact trigger.
