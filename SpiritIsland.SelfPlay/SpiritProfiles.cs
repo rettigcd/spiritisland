@@ -8,7 +8,8 @@ namespace SpiritIsland.SelfPlay;
 /// 5.22 -> 5.80, wins 4 -> 15.
 /// Then "energy", kept only where it won significantly more games than it lost on seeds 1-200 (5 spirits; wins 15 -> 17).
 /// Then "costly", gated the same way (6 spirits; held-out payoff 6.04 -> 6.07).
-/// Then "etrack", gated (15 spirits; held-out payoff 6.07 -> 6.62, wins 17 -> 53). A spirit not listed gets every extra. Re-tune when the extras or the engine change.
+/// Then "etrack", gated (15 spirits; held-out payoff 6.07 -> 6.62, wins 17 -> 53).
+/// Then pruning, gated: each older extra dropped where that did significantly better (4 removals; held-out 6.62 -> 6.68). A spirit not listed gets every extra. Re-tune when the extras or the engine change.
 /// </summary>
 public static class SpiritProfiles {
 
@@ -17,12 +18,12 @@ public static class SpiritProfiles {
 		["Breath of Darkness Down Your Spine"] = ["track", "site", "blight", "pick", "minor"],
 		["Bringer of Dreams and Nightmares"] = ["track", "reclaim", "threat", "elements", "blight"],
 		["Dances Up Earthquakes"] = ["site", "elements", "blight", "pick", "minor"],
-		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "major", "costly", "etrack"],
+		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "costly", "etrack"],
 		["Downpour Drenches The World"] = ["track", "reclaim", "elements", "blight", "minor"],
 		["Ember-Eyed Behemoth"] = ["track", "blight", "minor", "energy", "etrack"],
 		["Eyes Watch from the Trees"] = ["track", "threat", "elements", "blight", "minor", "energy", "etrack"],
 		["Fathomless Mud of the Swamp"] = ["track", "site", "threat", "elements", "blight", "etrack"],
-		["Finder Of Paths Unseen"] = ["reclaim", "elements", "blight", "pick", "costly"],
+		["Finder Of Paths Unseen"] = ["elements", "blight", "pick", "costly"],
 		["Fractured Days Split the Sky"] = ["track", "site", "blight"],
 		["Grinning Trickster Stirs Up Trouble"] = ["track", "reclaim", "elements", "blight", "minor", "etrack"],
 		["Heart of the Wildfire"] = ["track", "reclaim", "elements", "blight", "pick"],
@@ -41,13 +42,13 @@ public static class SpiritProfiles {
 		["Shifting Memory Of Ages"] = ["track", "reclaim", "elements", "blight", "pick", "major"],
 		["Shroud of Silent Mist"] = ["track", "reclaim", "site", "threat", "elements", "blight", "pick", "minor", "etrack"],
 		["Starlight Seeks Its Form"] = ["track", "elements", "blight", "pick"],
-		["Stone's Unyielding Defiance"] = ["site", "threat", "blight", "costly", "etrack"],
+		["Stone's Unyielding Defiance"] = ["site", "blight", "costly", "etrack"],
 		["Sun Bright Whirlwind"] = ["track", "site", "elements", "blight", "minor"],
 		["Thunderspeaker"] = ["track", "reclaim", "blight", "pick", "major"],
 		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick", "etrack"],
 		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor", "costly", "etrack"],
 		["Vital Strength of the Earth"] = ["track", "blight", "pick", "minor", "etrack"],
-		["Volcano Looming High"] = ["track", "reclaim", "threat", "blight", "costly", "etrack"],
+		["Volcano Looming High"] = ["reclaim", "threat", "blight", "costly", "etrack"],
 		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat", "blight", "major"],
 		["Wounded Waters Bleeding"] = ["track", "reclaim", "site", "threat", "elements", "blight", "minor"],
 	};

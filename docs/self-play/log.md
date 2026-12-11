@@ -468,3 +468,9 @@ Step 4: extra **`etrack`** (presence from the Energy track when offered; after `
 ## 2026-12-10 22:42
 
 Step 4: gated per-spirit tuning of `etrack`: 15 spirits took it and all 15 are better on held-out seeds 201-400. Payoff mean 6.067 -> 6.622, **wins 17 -> 53**, better 1,440 / worse 656 (Grinning Trickster +0.69 rounds, Devouring Teeth 1 -> 8 wins, Fathomless Mud 1 -> 9, Eyes Watch 13 -> 32). **Adopted.** Lesson: presence-track choice is a frequent, high-leverage decision. Next: prune extras per spirit with the same gate, starting with `track` (which still overrides `etrack`).
+
+## 2026-12-10 22:53
+
+Step 4: gated pruning of the older extras per spirit: only 4 removals (Devouring Teeth `major`, Finder `reclaim`, Stone `threat`, Volcano `track`); held-out payoff mean 6.622 -> 6.676, wins 53 -> 57. Adopted.
+
+Step 8: Shroud of Silent Mist #3: Strangling Firevine threw when its origin Sands was gone by the time it asked (Shroud's Flow had moved that presence). Now skips the origin's Wilds when there is no origin (one-line guard; replayed seed finishes).

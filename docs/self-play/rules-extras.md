@@ -182,3 +182,10 @@ Gated tuning: 15 spirits took `etrack`, and **every one of them is better on hel
 Teeth 124 / 42 (1 -> 8 wins), Volcano 124 / 58 (+0.69 rounds), Fathomless Mud 112 / 35 (1 -> 9 wins), Eyes Watch 108 /
 60 (13 -> 32 wins). **Adopted.** Where a spirit also has `track`, `track` still takes precedence; pruning extras per
 spirit (same gate) is next.
+
+### Pruning
+
+Each older extra was then dropped per spirit where that was significantly better on seeds 1-200 (same gate; `prune.py`).
+Only 4 removals: Devouring Teeth `major`, Finder `reclaim`, Stone `threat`, Volcano `track`. Held-out: payoff mean
+6.622 -> 6.676, wins 53 -> 57 (Devouring Teeth 8 -> 12; the other three even). Adopted, as it passed the gate and
+simplifies those profiles. So `track` stays for 33 spirits even next to `etrack`.
