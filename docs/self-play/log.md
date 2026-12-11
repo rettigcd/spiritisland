@@ -464,3 +464,7 @@ Step 4: gated per-spirit tuning of `costly`: 6 spirits took it. Held-out seeds 2
 ## 2026-12-10 22:38
 
 Step 4: extra **`etrack`** (presence from the Energy track when offered; after `track` where a spirit has both). Against `rules3`, seeds 1-200: better 2,180 / worse 1,409, wins 49 -> 91, +0.12 rounds: the biggest single gain since `blight`. Eyes Watch 18 -> 51 wins; Heart of the Wildfire and River slightly worse. Running gated per-spirit tuning.
+
+## 2026-12-10 22:42
+
+Step 4: gated per-spirit tuning of `etrack`: 15 spirits took it and all 15 are better on held-out seeds 201-400. Payoff mean 6.067 -> 6.622, **wins 17 -> 53**, better 1,440 / worse 656 (Grinning Trickster +0.69 rounds, Devouring Teeth 1 -> 8 wins, Fathomless Mud 1 -> 9, Eyes Watch 13 -> 32). **Adopted.** Lesson: presence-track choice is a frequent, high-leverage decision. Next: prune extras per spirit with the same gate, starting with `track` (which still overrides `etrack`).

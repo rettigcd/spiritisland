@@ -176,3 +176,9 @@ seeds 201-400: payoff mean 6.038 -> 6.067, better 489 / worse 302, wins 17 -> 17
 both). As `rules3+etrack` against `rules3` (seeds 1-200): **better in 2,180 games, worse in 1,409; wins 49 -> 91; +0.12
 rounds** - the largest single gain since `blight`. Eyes Watch 18 -> 51 wins, Grinning Trickster +97 net games, Devouring
 Teeth +81, Fathomless Mud +78; Heart of the Wildfire -15, River -13. Gated per-spirit tuning follows.
+
+Gated tuning: 15 spirits took `etrack`, and **every one of them is better on held-out seeds 201-400**: payoff mean
+6.067 -> 6.622, wins 17 -> 53, better 1,440 / worse 656. Largest: Grinning Trickster 144 / 49 (+0.69 rounds), Devouring
+Teeth 124 / 42 (1 -> 8 wins), Volcano 124 / 58 (+0.69 rounds), Fathomless Mud 112 / 35 (1 -> 9 wins), Eyes Watch 108 /
+60 (13 -> 32 wins). **Adopted.** Where a spirit also has `track`, `track` still takes precedence; pruning extras per
+spirit (same gate) is next.
