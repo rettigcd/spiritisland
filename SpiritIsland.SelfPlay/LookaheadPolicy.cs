@@ -28,6 +28,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		string[] options = decision.Options;
+		// A played card is always resolved: skipping it only looked better when the inner policy aimed it badly.
+		if( decision.Prompt.StartsWith( "Select " ) && decision.Prompt.EndsWith( " to resolve" ) && options.Length > 1 )
+			options = [.. options.Where( o => o != "Done" )];
 		if( options.Length < 2 ) return options[0];
 		JsonObject save = game.Save();
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
@@ -71,7 +74,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	///   the next Ravage hits, ravage more if their attack (after Defend) will blight the land; in lands the next Build hits,
 	///   build more (a Town or City is coming);
 	/// - Dahan (dahan); fear cards earned (fearCard) and fear in the pool (fear);
-	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays).
+	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays);
+	/// - coverage: lands with presence (lands), sacred sites up to 2 (sites), invaded lands beyond range 1 of all presence
+	///   (unreached); cards in hand (hand) and owned (cards).
 	/// </summary>
 	public static double Evaluate( GameState gs ) {
 		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? 1000 : -1000;
@@ -97,6 +102,12 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		Fear fear = gs.Fear;
 		v += w["fearCard"] * (fear.ResolvedCardCount + fear.ActivatedCards.Count) + w["fear"] * fear.EarnedFear;
 		v -= w["destroyed"] * spirit.Presence.Destroyed.Count;
+		// Board coverage: lands with presence, and invaded lands out of range 1 of all presence (powers can't reach them).
+		Space[] lands = [.. spirit.Presence.Lands];
+		v += w["lands"] * lands.Length + w["sites"] * Math.Min( 2, lands.Count( spirit.Presence.IsSacredSite ) );
+		var reach = lands.Concat( lands.SelectMany( l => l.Adjacent ) ).ToHashSet();
+		v -= w["unreached"] * gs.Spaces_Existing.Count( s => s.HasInvaders() && !reach.Contains( s ) );
+		v += w["hand"] * spirit.Hand.Count + w["cards"] * (spirit.Hand.Count + spirit.DiscardPile.Count);
 		v += w["energy"] * spirit.Presence.EnergyPerTurn + w["plays"] * spirit.Presence.CardPlayPerTurn;
 		return v;
 	}
@@ -108,6 +119,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		var w = new Dictionary<string, double> {
 			["blight"] = 10, ["flipped"] = 40, ["explorer"] = 1, ["town"] = 2.5, ["city"] = 4, ["ravage"] = 8, ["build"] = 2,
 			["dahan"] = 1, ["fearCard"] = 6, ["fear"] = 0.5, ["presence"] = 2, ["destroyed"] = 4, ["energy"] = 1, ["plays"] = 2,
+			["lands"] = 0, ["sites"] = 0, ["unreached"] = 0, ["hand"] = 0, ["cards"] = 0,
 		};
 		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );
