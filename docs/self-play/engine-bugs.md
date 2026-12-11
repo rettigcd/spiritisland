@@ -19,7 +19,6 @@ up to 16 times. Each seed listed reproduces it with the policy given (`--policy`
 
 | Games | Exception, where | Spirit #seed (policy) |
 |---|---|---|
-| 8 | Not finished after 20000 decisions | Ember-Eyed Behemoth #66 (`rules2+track+site+threat`); Ember-Eyed Behemoth #219 (`rules2+track`); Ember-Eyed Behemoth #293 (`rules2+site+threat`) |
 | 8 | ArgumentOutOfRangeException: Removing Count cannot be < 0 (Parameter 'Count') - `Space.SourceAsync` (Space.cs:382) | Lure of the Deep Wilderness #287 (`rules2+reclaim`); Lure of the Deep Wilderness #356 (`rules2`); Thunderspeaker #85 (`rules2+track+site+threat`) |
 | 8 | ArgumentException: We don't store dead counts - `Space.ValidateNotDestroyed` (Space.cs:97) | Bringer of Dreams and Nightmares #328 (`rules2+track+reclaim+site+threat`); Bringer of Dreams and Nightmares #337 (`rules2+track+reclaim+site`) |
 | 7 | NullReferenceException: Object reference not set to an instance of an object. - `SlowDissolutionOfWillMod.DoReplace` (SlowDissolutionOfWillMod.cs:27) | Fractured Days Split the Sky #144 (`rules2+track+reclaim+site+threat`); Fractured Days Split the Sky #320 (`rules2+reclaim+site+threat`) |

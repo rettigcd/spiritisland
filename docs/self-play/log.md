@@ -328,3 +328,16 @@ Step 8, three more engine bugs fixed:
 - **Relentless Gaze, "Changing Count not allowed for MovedTo"**: Consider a Harmonious Nature's replacement of Blight tried to cancel Blight being pushed in. It now applies only to Blight added: the same ruling as Vitality, listed for the author.
 - **Relentless Gaze, out of memory**: Scorching Convergence moved "all" Presence with an unlimited quota. Presence frozen by Settle Into Hunting-Grounds never moved, so it looped. The quota is now a count. This is the same recurring shape, fixed at the caller.
 All the crashed seeds I reran now end normally.
+
+## 2026-12-10 20:37
+
+Step 8: **Settle Into Hunting-Grounds froze the spirit's presence for the rest of the game.**
+- Its freeze is an island mod, and it ended through `IRunWhenTimePasses`, which island mods never run. So the presence could never move again, and the beast and badland stand-ins stayed.
+- With the Behemoth's "move all" (The Behemoth Rises), the frozen Incarna looped until 20,000 decisions.
+
+Fixes:
+- The freeze is now `IEndWhenTimePasses` plus per-land cleanup.
+- `Tokens_ForIsland` gives every land's time-passes cleanup a snapshot of the island mods, so cleanup still sees a mod that ends in the same pass. Before, it depended on the order of the lands.
+- The Behemoth's quota is a count, not "all".
+
+Test: `SettleIntoHuntingGrounds_Tests.EndsWhenTimePasses`, which fails without either part. The full suite passes (1,912). The Behemoth and damage seeds I reran now end normally.
