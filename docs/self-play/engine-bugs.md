@@ -23,7 +23,6 @@ up to 16 times. Each seed listed reproduces it with the policy given (`--policy`
 | 6 | NullReferenceException: Object reference not set to an instance of an object. - `Spirit.Target` (Spirit.cs:508) | Towering Roots of the Jungle #202 (`rules2+reclaim+site+threat`) |
 | 4 | KeyNotFoundException: The given key 'Endless Dark:1BoDDYS-' was not present in the dictionar - `DistanceFromOceanCalculator.get_Item` (SweepIntoTheSea.cs:70) | Breath of Darkness Down Your Spine #118 (`rules2+site+threat`) |
 | 4 | NullReferenceException: Object reference not set to an instance of an object. - `TargetSpaceCtx.Target` (TargetSpaceCtx.cs:32) | Shroud of Silent Mist #270 (`rules2+reclaim+threat`) |
-| 3 | ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'c - `Space.AddRemoveStrifeAsync` (Space.cs:253) | Wandering Voice Keens Delirium #80 (`rules2+track+reclaim+threat`); Wandering Voice Keens Delirium #322 (`rules2+reclaim+threat`) |
 | 2 | InvalidOperationException: Sequence contains no matching element - `GameStateSerializationContext.SpaceSpecByLabel` (GameStateSerializationContext.cs:9) | Finder Of Paths Unseen #308 (`rules2+track`) |
 
 ## Rulings made while fixing (for the author to review)
