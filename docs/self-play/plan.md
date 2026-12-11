@@ -218,12 +218,17 @@ Steps keep their numbers as they finish, so the log's references to them stay va
      average, 0.03-0.73).
    - **The search** (built): `--openings --payoff powers --opening-rounds 4` beam-searches growth, presence track, card
      plays and card draws over rounds 1-4, scoring rollouts by the power score (rollouts stop after round 4; presence
-     options are tried once per track slot, since the land matters little here). Next: run it for all spirits, several seeds.
-   - Then: read off per spirit what the best lines do (track order, when to reclaim, which cards together, energy at
-     each round) and answer the author's two questions per spirit; turn what recurs into per-spirit rules (e.g. a track
-     schedule), each kept only if it beats `rules3` on held-out seeds by the game's real outcome, not just the power score.
-   - Also a static table per spirit: each innate tier's element needs against the starting hand's elements (which
-     subsets of cards reach it), and the hand's cost against energy income at each energy-track position.
+     options are tried once per track slot, since the land matters little here). Run for all 37 spirits x 8 seeds: best
+     lines 31.2 against `rules3`'s 21.5 (findings in `engine-study.md`).
+   - **The static table** (built, `--engine-table`, `engine-table.md`): each innate tier's element needs against the
+     starting hand, and the hand's cost against energy income per energy-track position.
+   - **The policy `eng:<n>`** (built): engine decisions in rounds 1-4 chosen by rollouts that maximize the power score,
+     everything else `rules3`. Against `rules3` (all spirits, seeds 1-50) it wins on the real outcome: better in 1,069
+     games, worse in 685, wins 31 -> 33. Worse for Lightning, Stone and Eyes Watch. About 7 s a game.
+   - Next: run `eng:4` on seeds 51-200 (the two restore bugs that broke some of its games are fixed, 2026-12-11), adopt
+     it per spirit with the sign-test gate, and check on held-out seeds 201-400. Then distill what it does into cheap
+     per-spirit rules (a track schedule, card-pair preferences), so the result doesn't need the search. Answer "how much
+     energy sustains the card plays" from the search lines (energy spent and gained per round).
 
 ## Open questions
 
