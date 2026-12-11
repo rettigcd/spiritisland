@@ -101,3 +101,18 @@ the `rules2` run; Lightning #6 hit a Sunset's Fire bug in this one, since fixed)
   300-second limit. They were long games that the search was surviving (11-12 invader cards out, 2 of them wins), not
   hangs, and they were rerun with `--timeout 1800` (results above include them). **Search runs need a longer timeout
   now:** better play means longer games.
+
+### With the re-tuned `rules3` (nine extras)
+
+The same 96 games with the greedy per-spirit table (`rules-extras.md`), which plays better alone (5.55 -> 5.80 invader
+cards on held-out seeds). Old table (A) against new (B), on the 95 games both finished:
+
+| Spirit | Wins A / B | Rounds A / B | Better / worse (B) |
+|---|---|---|---|
+| Lightning's Swift Strike | 7 / 7 | 7.00 / 6.97 | 19 / 12 |
+| River Surges in Sunlight | 2 / 2 | 7.81 / **8.22** | 19 / 13 |
+| Vital Strength of the Earth | 1 / 2 | 9.28 / **9.53** | 17 / 15 |
+| All three | 10 / **11** | 8.04 / **8.25** | 55 / 40 |
+
+Better rollouts help the search again, but by less than the extras gained alone: wins barely move, survival is up
+0.2 rounds. No errors or timeouts at `--timeout 1800`; 26 minutes on 16 cores.
