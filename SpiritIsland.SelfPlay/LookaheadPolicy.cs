@@ -26,11 +26,12 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
 		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
+		// The same continuation seeds for every option (same reshuffles, same random picks): options are compared on equal luck.
+		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
 		foreach( string option in options ) {
-			double mean = Enumerable.Range( 0, rolloutsPerOption )
-				.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target ) );
+			double mean = seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target ) );
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
 		return best;
@@ -53,42 +54,58 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		} ).GetAwaiter().GetResult();
 
 	/// <summary>
-	/// How good the board looks just after an Invader phase, in rough "blight" units (higher is better). Hand-written;
-	/// the weights are first guesses, to be tuned on the spirit in focus:
+	/// How good the board looks just after an Invader phase (higher is better). Hand-written; each weight is in
+	/// <see cref="Weights"/>, which SELFPLAY_EVAL ("name=value,...") can change for tuning:
 	/// - the game's result, if it ended (win +1000, loss -1000);
-	/// - Blight on the island (-10 each), and -40 once the Blight card has flipped (the next run-out loses);
-	/// - Invaders: Explorer 1, Town 2.5, City 4 (each is future damage and stands between the spirits and a fear victory);
-	///   in lands the next Ravage hits, -8 more if their attack (after Defend) will blight the land; in lands the next Build
-	///   hits, -2 (a Town or City is coming);
-	/// - Dahan +1 each; fear cards earned +6 each, fear in the pool +0.5 each;
-	/// - presence on the island +2 each, destroyed presence -4 each; the engine: +1 per energy and +2 per card play a turn.
+	/// - Blight on the island (blight), and once the Blight card has flipped (flipped: the next run-out loses);
+	/// - Invaders, Explorer / Town / City (explorer, town, city): future damage, and in the way of a fear victory; in lands
+	///   the next Ravage hits, ravage more if their attack (after Defend) will blight the land; in lands the next Build hits,
+	///   build more (a Town or City is coming);
+	/// - Dahan (dahan); fear cards earned (fearCard) and fear in the pool (fear);
+	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays).
 	/// </summary>
 	public static double Evaluate( GameState gs ) {
 		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? 1000 : -1000;
+		var w = Weights;
 		Spirit spirit = gs.Spirits.Single();
 		double v = 0;
 		foreach( Space s in gs.Spaces_Existing ) {
-			int blight = s.Blight.Count;
-			v -= 10 * blight;
+			v -= w["blight"] * s.Blight.Count;
 			int attack = 0;
 			double invaders = 0;
 			foreach( HumanToken t in s.InvaderTokens() ) {
 				int n = s[t];
 				attack += n * t.Attack;
-				invaders += n * (t.Class == Human.City ? 4 : t.Class == Human.Town ? 2.5 : 1);
+				invaders += n * (t.Class == Human.City ? w["city"] : t.Class == Human.Town ? w["town"] : w["explorer"]);
 			}
 			v -= invaders;
-			if( invaders > 0 && Matches( gs.InvaderDeck.Ravage, s ) && attack - s.Defend.Count >= 2 ) v -= 8;
-			if( invaders > 0 && Matches( gs.InvaderDeck.Build, s ) ) v -= 2;
-			v += s.Sum( Human.Dahan );
-			v += 2 * spirit.Presence.CountOn( s );
+			if( invaders > 0 && Matches( gs.InvaderDeck.Ravage, s ) && attack - s.Defend.Count >= 2 ) v -= w["ravage"];
+			if( invaders > 0 && Matches( gs.InvaderDeck.Build, s ) ) v -= w["build"];
+			v += w["dahan"] * s.Sum( Human.Dahan );
+			v += w["presence"] * spirit.Presence.CountOn( s );
 		}
-		if( gs.BlightCard.CardFlipped ) v -= 40;
+		if( gs.BlightCard.CardFlipped ) v -= w["flipped"];
 		Fear fear = gs.Fear;
-		v += 6 * (fear.ResolvedCardCount + fear.ActivatedCards.Count) + 0.5 * fear.EarnedFear;
-		v -= 4 * spirit.Presence.Destroyed.Count;
-		v += spirit.Presence.EnergyPerTurn + 2 * spirit.Presence.CardPlayPerTurn;
+		v += w["fearCard"] * (fear.ResolvedCardCount + fear.ActivatedCards.Count) + w["fear"] * fear.EarnedFear;
+		v -= w["destroyed"] * spirit.Presence.Destroyed.Count;
+		v += w["energy"] * spirit.Presence.EnergyPerTurn + w["plays"] * spirit.Presence.CardPlayPerTurn;
 		return v;
+	}
+
+	/// <summary> The evaluation's weights: these defaults, changed by SELFPLAY_EVAL ("name=value,...", inherited by workers). </summary>
+	public static readonly IReadOnlyDictionary<string, double> Weights = LoadWeights();
+
+	static Dictionary<string, double> LoadWeights() {
+		var w = new Dictionary<string, double> {
+			["blight"] = 10, ["flipped"] = 40, ["explorer"] = 1, ["town"] = 2.5, ["city"] = 4, ["ravage"] = 8, ["build"] = 2,
+			["dahan"] = 1, ["fearCard"] = 6, ["fear"] = 0.5, ["presence"] = 2, ["destroyed"] = 4, ["energy"] = 1, ["plays"] = 2,
+		};
+		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
+			string[] kv = pair.Split( '=' );
+			if( kv.Length != 2 || !w.ContainsKey( kv[0].Trim() ) ) throw new ArgumentException( $"SELFPLAY_EVAL: bad entry '{pair}'. Names: {string.Join( ", ", w.Keys )}" );
+			w[kv[0].Trim()] = double.Parse( kv[1], System.Globalization.CultureInfo.InvariantCulture );
+		}
+		return w;
 	}
 
 	static bool Matches( InvaderSlot slot, Space s ) => slot.Cards.Any( card => card.MatchesCard( s ) );
