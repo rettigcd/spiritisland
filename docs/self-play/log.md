@@ -456,3 +456,7 @@ Step 4: extra **`costly`** (play the most expensive affordable card first; the t
 ## 2026-12-10 22:32
 
 Step 4: gated per-spirit tuning of `energy`: 5 spirits took it. Held-out seeds 201-400: payoff mean 5.997 -> 6.038, wins 15 -> 17, better 339 / worse 161 (Shadows 108 / 10, Behemoth 104 / 58, Hearth 51 / 31, Eyes Watch 72 / 56, Lure 4 / 6). **Adopted**: `SpiritProfiles.cs` regenerated. First rule since the greedy table to survive held-out seeds. Next: `costly`, gated, from this table.
+
+## 2026-12-10 22:36
+
+Step 4: gated per-spirit tuning of `costly`: 6 spirits took it. Held-out seeds 201-400: payoff mean 6.038 -> 6.067, better 489 / worse 302 (Lightning 104 / 55 and +0.32 rounds, Stone 113 / 57, Devouring Teeth 91 / 59, Vengeance 65 / 30, Volcano 87 / 69, Finder 29 / 32). **Adopted**; `SpiritProfiles.cs` regenerated. Overall `rules3` on held-out seeds is now 6.07 against `rules2`'s 5.28.

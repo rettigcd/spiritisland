@@ -6,7 +6,8 @@ namespace SpiritIsland.SelfPlay;
 /// the five older extras (track, reclaim, site, threat, elements), best mean payoff per spirit; then, per spirit, greedily
 /// adding blight, pick, minor and major while each one helped. Checked on seeds 201-400 against rules2: invader cards out
 /// 5.22 -> 5.80, wins 4 -> 15.
-/// Then "energy", kept only where it won significantly more games than it lost on seeds 1-200 (5 spirits; wins 15 -> 17). A spirit not listed gets every extra. Re-tune when the extras or the engine change.
+/// Then "energy", kept only where it won significantly more games than it lost on seeds 1-200 (5 spirits; wins 15 -> 17).
+/// Then "costly", gated the same way (6 spirits; held-out payoff 6.04 -> 6.07). A spirit not listed gets every extra. Re-tune when the extras or the engine change.
 /// </summary>
 public static class SpiritProfiles {
 
@@ -15,18 +16,18 @@ public static class SpiritProfiles {
 		["Breath of Darkness Down Your Spine"] = ["track", "site", "blight", "pick", "minor"],
 		["Bringer of Dreams and Nightmares"] = ["track", "reclaim", "threat", "elements", "blight"],
 		["Dances Up Earthquakes"] = ["site", "elements", "blight", "pick", "minor"],
-		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "major"],
+		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "major", "costly"],
 		["Downpour Drenches The World"] = ["track", "reclaim", "elements", "blight", "minor"],
 		["Ember-Eyed Behemoth"] = ["track", "blight", "minor", "energy"],
 		["Eyes Watch from the Trees"] = ["track", "threat", "elements", "blight", "minor", "energy"],
 		["Fathomless Mud of the Swamp"] = ["track", "site", "threat", "elements", "blight"],
-		["Finder Of Paths Unseen"] = ["reclaim", "elements", "blight", "pick"],
+		["Finder Of Paths Unseen"] = ["reclaim", "elements", "blight", "pick", "costly"],
 		["Fractured Days Split the Sky"] = ["track", "site", "blight"],
 		["Grinning Trickster Stirs Up Trouble"] = ["track", "reclaim", "elements", "blight", "minor"],
 		["Heart of the Wildfire"] = ["track", "reclaim", "elements", "blight", "pick"],
 		["Hearth Vigil"] = ["track", "site", "blight", "energy"],
 		["Keeper of the Forbidden Wilds"] = ["track", "reclaim", "elements", "blight"],
-		["Lightning's Swift Strike"] = ["track", "reclaim", "site", "elements", "blight", "pick", "minor"],
+		["Lightning's Swift Strike"] = ["track", "reclaim", "site", "elements", "blight", "pick", "minor", "costly"],
 		["Lure of the Deep Wilderness"] = ["track", "reclaim", "elements", "blight", "pick", "energy"],
 		["Many Minds Move as One"] = ["track", "reclaim", "site", "blight", "pick", "minor"],
 		["Ocean's Hungry Grasp"] = ["track", "reclaim", "threat", "elements", "blight"],
@@ -39,13 +40,13 @@ public static class SpiritProfiles {
 		["Shifting Memory Of Ages"] = ["track", "reclaim", "elements", "blight", "pick", "major"],
 		["Shroud of Silent Mist"] = ["track", "reclaim", "site", "threat", "elements", "blight", "pick", "minor"],
 		["Starlight Seeks Its Form"] = ["track", "elements", "blight", "pick"],
-		["Stone's Unyielding Defiance"] = ["site", "threat", "blight"],
+		["Stone's Unyielding Defiance"] = ["site", "threat", "blight", "costly"],
 		["Sun Bright Whirlwind"] = ["track", "site", "elements", "blight", "minor"],
 		["Thunderspeaker"] = ["track", "reclaim", "blight", "pick", "major"],
 		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick"],
-		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor"],
+		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor", "costly"],
 		["Vital Strength of the Earth"] = ["track", "blight", "pick", "minor"],
-		["Volcano Looming High"] = ["track", "reclaim", "threat", "blight"],
+		["Volcano Looming High"] = ["track", "reclaim", "threat", "blight", "costly"],
 		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat", "blight", "major"],
 		["Wounded Waters Bleeding"] = ["track", "reclaim", "site", "threat", "elements", "blight", "minor"],
 	};
