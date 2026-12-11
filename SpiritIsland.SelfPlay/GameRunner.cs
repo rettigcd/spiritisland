@@ -20,6 +20,7 @@ public static class GameRunner {
 		string? error = null;
 		AgentGame? game = null;
 		IPolicy? policy = null;
+		var meter = new PowerMeter();
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
@@ -30,6 +31,7 @@ public static class GameRunner {
 			while( game.GetDecision() is { } d ) {
 				if( ++decisions > MaxDecisions ) { error = $"Not finished after {MaxDecisions} decisions."; break; }
 				options += d.Options.Length;
+				meter.Observe( game.GameState );
 				string choice = policy.Choose( game, d );
 				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
 				game.Select( d.Version, choice );
@@ -38,7 +40,8 @@ public static class GameRunner {
 			error ??= Describe( ex );
 			trace?.Invoke( "    EXCEPTION (outside the engine, e.g. in the policy): " + ex );
 		}
-		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error );
+		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error )
+			with { Powers = meter.Score, PowerCards = meter.Cards, PowerTiers = meter.Tiers, PowersByRound = meter.ByRound };
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
 	}
 

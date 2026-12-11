@@ -20,9 +20,10 @@ if( opts.ContainsKey( "list" ) ) {
 
 string policy = opts.GetValueOrDefault( "policy", "random" );
 if( opts.TryGetValue( "payoff", out string? payoff ) ) {
-	if( payoff is not ("survival" or "progress") ) throw new ArgumentException( $"--payoff is 'survival' or 'progress', not '{payoff}'." );
+	if( payoff is not ("survival" or "progress" or "powers") ) throw new ArgumentException( $"--payoff is 'survival', 'progress' or 'powers', not '{payoff}'." );
 	Environment.SetEnvironmentVariable( Payoff.EnvVar, payoff ); // worker processes inherit it
 	Payoff.Progress = payoff == "progress";
+	Payoff.Powers = payoff == "powers";
 }
 Policies.Create( policy, 0 ); // fail fast on an unknown name
 

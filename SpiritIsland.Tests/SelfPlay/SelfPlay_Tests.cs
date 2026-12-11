@@ -157,6 +157,19 @@ public class SelfPlay_Tests {
 			}
 	}
 
+	[Fact]
+	public void PowerMeter_WeighsBiggerCardsAndEarlierRounds() {
+		PowerMeter.CardPoints( 0 ).ShouldBe( 1 );
+		PowerMeter.CardPoints( 2 ).ShouldBe( 2 );
+		PowerMeter.RoundWeight( 1 ).ShouldBeGreaterThan( PowerMeter.RoundWeight( 4 ) );
+		PowerMeter.RoundWeight( PowerMeter.Rounds ).ShouldBe( 1 );
+
+		GameRecord r = GameRunner.PlayOne( River, "rules3", 1, 1 );
+		r.Powers.ShouldBeGreaterThan( 0 );
+		r.Powers.ShouldBe( r.PowerCards + r.PowerTiers, 0.001 );
+		r.PowersByRound.Split( ' ' ).Length.ShouldBe( PowerMeter.Rounds );
+	}
+
 	[Theory]
 	[InlineData( "Select space to Build", true, false )]
 	[InlineData( "Select space to Replace 1 town with a city or Replace 1 explorer with 1 town", true, false )]
