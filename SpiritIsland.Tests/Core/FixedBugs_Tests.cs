@@ -27,6 +27,19 @@ public class FixedBugs_Tests {
 		return (gs, gs.Spirit, land);
 	}
 
+	/// <summary> Found by the self-play runner (River, seed 44): Dream of the Untouched Land added a second board to a solo game,
+	/// and every "each board" effect after it (the fear card Overseas Trade Seems Safer) failed looking for that board's spirit. </summary>
+	[Fact]
+	public async Task ABoardAddedToASoloGame_IsActedForByTheSpirit() {
+		var gs = new SoloGameState();
+		Board added = BoardFactory.Build( "B", gs.Island.AvailableConnections()[0] );
+		gs.Island.AddBoard( added.Sides[0], gs.Island.Boards[0].Sides[0] );
+		await using ActionScope scope = await ActionScope.Start( ActionCategory.Default );
+
+		gs.Island.Boards.Length.ShouldBe( 2 );
+		gs.Island.Boards[1].FindSpirit().ShouldBe( gs.Spirit );
+	}
+
 	/// <summary> Found by the self-play runner (Eyes Watch, Nerves Fray with Panic in play): while Strife lowers Health, adding
 	/// Strife to a damaged Town made the replacement arrive already dead, and the engine refused to place it. It is destroyed. </summary>
 	[Fact]
