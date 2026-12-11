@@ -28,10 +28,16 @@ public static class GameRunner {
 				else if( trace is not null && e.Level <= LogLevel.Info ) trace( "    log: " + e.Msg( LogLevel.Info ) );
 			};
 			policy = Policies.Create( policyName, agentSeed );
+			int shownRound = 0;
 			while( game.GetDecision() is { } d ) {
 				if( ++decisions > MaxDecisions ) { error = $"Not finished after {MaxDecisions} decisions."; break; }
 				options += d.Options.Length;
 				meter.Observe( game.GameState );
+				if( trace is not null && game.GameState.RoundNumber != shownRound ) { // the board, once a round
+					shownRound = game.GameState.RoundNumber;
+					ActionScope.Initialize( game.GameState.RootScope );
+					trace( $"    board: {game.GameState.Tokens}  | blight card {game.GameState.BlightCard.BlightCount}{(game.GameState.BlightCard.CardFlipped ? " (flipped)" : "")}" );
+				}
 				string choice = policy.Choose( game, d );
 				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
 				game.Select( d.Version, choice );

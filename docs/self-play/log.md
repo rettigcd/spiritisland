@@ -510,3 +510,20 @@ Step 9, the author's energy question: added an `energyByRound` column to every C
 ## 2026-12-11 06:55
 
 Decision (author): focus on one spirit at a time until it wins more than half its solo games; River Surges in Sunlight first, then Lightning's Swift Strike. The all-spirit tuning improved results broadly but left nearly every spirit losing. Added "Current focus" to the plan. The `eng:4` 1-400 run was cut off halfway by a session end; restarted for the remaining 19 spirits, to be recorded but not pursued further for now. First-half result (18 spirits, gated on seeds 1-200, checked on 201-400): `eng:4` adopted for 11, which on held-out seeds were better in 1,287 games and worse in 608, wins 21 -> 45. Found: a stack overflow in `ReduceHealthByStrife` (Breath of Darkness, 1 game).
+
+## 2026-12-11 07:20
+
+River focus, first steps. Baseline `rules3`: **0 wins in 400**, every loss around round 5, almost all to Blighted Island, 0.4 fear cards a game. A replay showed plain mistakes: it draws Majors it can't afford, forgets unique cards at random, and wastes damage on Cities.
+
+Built **`look:<n>[:<inner>[:<phases>]]`** (`LookaheadPolicy.cs`): each decision with a choice is decided by n continuations per option, played by `rules3` only until the next Invader phase is over, then scored by a hand-written board evaluation (blight, the Blight card's state, Invaders weighted by type and by whether the next Ravage will blight their land or the next Build hits it, Dahan, fear, presence, the engine). The replay trace now prints the board once a round.
+
+River, seeds 1-100 (paired with `rules3`):
+
+| policy | wins | rounds | fear cards | invader cards out |
+|---|---|---|---|---|
+| `rules3` | 0 | 5.27 | 0.41 | 6.27 |
+| `look:2` | 4 | 7.01 | 1.21 | 8.02 |
+| `look:4` | 5 | 7.60 | 1.62 | 8.59 |
+| `look:8` | 6 | 8.40 | 2.02 | 9.43 |
+
+Decisions from tries that lost: searching every decision, the engine's included (leaving growth, tracks and draws to `rules3` gave 1 win and 6.4 rounds); never forgetting a unique card is worse for River (better in 16, worse in 49; trading one for a Major pays), so not used; looking past two Invader phases is worse (6.4 rounds: longer `rules3` continuations add noise). More continuations help steadily; `look:8` costs about 2 minutes a game. Added a `keep` extra to the rules (never forget a unique card) for other spirits to try. Open: one `look:2` game hit "'Blight on A3 => A4' is not an offered option" (seed 77), to diagnose.

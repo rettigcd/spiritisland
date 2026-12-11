@@ -9,11 +9,14 @@ namespace SpiritIsland.SelfPlay;
 /// decision with a real choice, each option gets <paramref name="rolloutsPerOption"/> continuations played by the inner
 /// policy (rules3 by default) until the next Invader phase is over; the board is then scored by <see cref="Evaluate"/> and
 /// the option with the best mean is taken. Unseen cards are reshuffled for each continuation.
+/// Every decision is searched, the engine's too: leaving growth, tracks and card draws to the inner policy did worse (River,
+/// seeds 1-100: 1 win and 6.4 rounds against 4 and 7.0), and so did never forgetting a unique card (better in 16 games,
+/// worse in 49: River does well trading a unique card for a Major).
+/// <paramref name="phases"/>: how many Invader phases to look past (1: the next one).
 /// </summary>
-public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inner = "rules3" ) : IPolicy {
+public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inner = "rules3", int phases = 1 ) : IPolicy {
 
 	readonly Random _rnd = new( seed );
-	readonly IPolicy _inner = Policies.Create( inner, seed );
 	public string Inner { get; } = inner;
 
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
@@ -22,7 +25,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		JsonObject save = game.Save();
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
-		int target = phase is Phase.Slow ? round + 1 : round;
+		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
 		foreach( string option in options ) {
