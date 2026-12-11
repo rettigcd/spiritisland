@@ -48,7 +48,23 @@ Where it stands: the lookahead (`look`, `LookaheadPolicy`) with evaluation weigh
 | Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | 49% (1-100) | **62%** (101-400), 60% (1-100) |
 | Eyes Watch from the Trees | 21% | **92%** (101-300), 97% (1-100) | - | - |
 
-The goal for this focus (River, Lightning and one more above 50%) is met. Open:
+The goal for this focus (River, Lightning and one more above 50%) is met.
+
+**Next target (author, 2026-12-11): the remaining low-complexity spirits above 50%, one at a time:** Shadows Flicker Like
+Flame, Vital Strength of the Earth, then the Horizons spirits (Devouring Teeth Lurk Underfoot, Fathomless Mud of the Swamp,
+Rising Heat of Stone and Sand, Sun Bright Whirlwind). For each: look:8 on seeds 1-100; if short, more rollouts, then
+diagnose losses; confirm on held-out seeds 101-300.
+
+| Spirit | look:8:rules3:2 (1-100) | best setting | held-out |
+|---|---|---|---|
+| Shadows Flicker Like Flame | running | | |
+| Vital Strength of the Earth | | | |
+| Devouring Teeth Lurk Underfoot | | | |
+| Fathomless Mud of the Swamp | | | |
+| Rising Heat of Stone and Sand | | | |
+| Sun Bright Whirlwind | | | |
+
+Open:
 - The all-spirit picture with the fitted lookahead (look:8 is ~50 s a game on 16 cores, so a sample of seeds per spirit),
   to find which spirits the River-fitted weights do not suit.
 - Cost: look:32 is ~160 s a game. Cheaper ways to the same strength: fewer rollouts where options are clearly apart
