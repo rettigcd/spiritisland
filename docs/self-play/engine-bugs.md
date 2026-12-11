@@ -36,5 +36,6 @@ about 240,000.
 - **Consider a Harmonious Nature** (Relentless Gaze): "destroy presence instead of adding Blight" now ignores Blight pushed or gathered in, like Vitality.
 - **Melt Earth into Quicksand** now destroys only Invaders/Dahan *moved* in, as its text says; it used to destroy pieces built, explored or added there too.
 - **Call to Guard** ignores a replaced piece (an Invader losing Strife mid-Ravage), like Keep Watch below.
+- **To Dream a Thousand Deaths** (Bringer) now applies only to Bringer's own Powers, as its text says ("When your Powers would Destroy..."). It used to turn *every* "destroy" in the game into Fear and pushes, including fear cards, other effects and blight cards (Ravage damage was not affected). Bringer's results from before 2026-12-10 are affected.
 - **Keep Watch for New Incursions** ignores a replaced piece (e.g. an Invader losing Strife mid-Ravage): it was already in the land, not added or moved in.
 - **Loyal Guardian** offers to Bring only as many presence as were in the land when the Dahan left. Presence that cannot move (Settle Into Hunting-Grounds) was otherwise offered forever.
