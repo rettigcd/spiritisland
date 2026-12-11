@@ -539,3 +539,14 @@ Also tried for River: giving every option the same continuation seeds (`look`, c
 River lookahead: never "Done" in a "Select Fast/Slow to resolve" prompt while a card or innate is left. The seed-11 replay showed look:8 skipping River's Bounty and Wash Away after paying for them (the continuations aimed them badly, so skipping scored better). River, look:8, seeds 1-100: 8 wins, 8.4 rounds (was 5 and 8.1).
 
 Also new evaluation terms, off by default (weights 0): lands (lands with presence), sites (sacred sites, up to 2), unreached (invaded lands beyond range 1 of all presence), hand and cards (cards in hand / owned). The same replay stacked 9 presence on A1 while a City and 2 Towns on A8, out of reach, blighted the island. First tries: lands=3,unreached=5: 8 wins but 9.4 rounds and 2.7 fear cards (longer games); adding hand=1: 2 wins, 6.4 rounds (a card in hand is worth more than playing it, so it stops playing cards).
+
+## 2026-12-11 08:34
+
+River look:8, seeds 1-100, coverage weights (SELFPLAY_EVAL; baseline 8 wins, 8.4 rounds, 2.0 fear cards):
+- lands=3,unreached=5,sites=5: 9 wins, 9.1 rounds, 2.7 fear cards.
+- lands=3,unreached=5,cards=2: 0 wins, 6.6 rounds. ("cards" counts hand + discard, and cards played this turn are in neither when the board is scored, so it punishes playing cards.)
+- unreached=8: 13 wins, 9.2 rounds, 2.6 fear cards. Best so far.
+- lands=3,unreached=5,fearCard=15,fear=2: 8 wins, 9.0 rounds, 3.0 fear cards.
+The 13 wins: 8 at Terror Level 1 (island cleared, rounds 5-10), 4 at TL2, 1 at TL3. 5 losses had 7 fear cards (TL3, Cities left). So a new term, block: Invaders that stand between the island and a fear victory at the current Terror Level (any Invader at TL1, Towns and Cities at TL2, Cities at TL3).
+
+Engine bug found by seed 44 (fixed, with a test): after Dream of the Untouched Land added a board to the solo game, "each board" fear cards failed looking for that board's spirit.
