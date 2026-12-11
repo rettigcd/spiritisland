@@ -19,9 +19,6 @@ up to 16 times. Each seed listed reproduces it with the policy given (`--policy`
 
 | Games | Exception, where | Spirit #seed (policy) |
 |---|---|---|
-| 14 | Worker passed the memory cap (2 GB) | Relentless Gaze of the Sun #66 (`rules2+track+site+threat`); Relentless Gaze of the Sun #192 (`rules2+reclaim+site+threat`); Relentless Gaze of the Sun #279 (`rules2+reclaim+site+threat`) |
-| 13 | InvalidOperationException: Changing Count not allowed for MovedTo. - `AddingTokenArgs.set_Count` (AddingTokenArgs.cs:21) | Relentless Gaze of the Sun #106 (`rules2+track+site+threat`); Relentless Gaze of the Sun #149 (`rules2+track+reclaim+threat`); Relentless Gaze of the Sun #161 (`rules2+threat`) |
-| 9 | Exception: somehow we did more damage than we have available - `CombinedDamage.TrackDamageDone` (CombinedDamage.cs:29) | Devouring Teeth Lurk Underfoot #46 (`rules2+reclaim+site`); Shroud of Silent Mist #49 (`rules2+reclaim+site+threat`); Shroud of Silent Mist #309 (`rules2+reclaim+site`) |
 | 8 | Not finished after 20000 decisions | Ember-Eyed Behemoth #66 (`rules2+track+site+threat`); Ember-Eyed Behemoth #219 (`rules2+track`); Ember-Eyed Behemoth #293 (`rules2+site+threat`) |
 | 8 | ArgumentOutOfRangeException: Removing Count cannot be < 0 (Parameter 'Count') - `Space.SourceAsync` (Space.cs:382) | Lure of the Deep Wilderness #287 (`rules2+reclaim`); Lure of the Deep Wilderness #356 (`rules2`); Thunderspeaker #85 (`rules2+track+site+threat`) |
 | 8 | ArgumentException: We don't store dead counts - `Space.ValidateNotDestroyed` (Space.cs:97) | Bringer of Dreams and Nightmares #328 (`rules2+track+reclaim+site+threat`); Bringer of Dreams and Nightmares #337 (`rules2+track+reclaim+site`) |
@@ -41,5 +38,6 @@ up to 16 times. Each seed listed reproduces it with the policy given (`--policy`
 - **Vitality vs. moved Blight** (`VitalityToken`): Vitality now stops only Blight that is *added*, not Blight pushed or gathered in. A move can't have its count changed (the engine threw), and "Vitality: Blight may not be added" reads as about adding. If moved Blight should be stopped too, the move itself has to be refused earlier.
 - **Cleaning up Messes is a Drag** now really ignores Let's See What Happens (the card it uses runs in a scope marked `LetsSeeWhatHappens.ScopeKey`), as its text says.
 - **Hearth: a Dahan that dies when it loses the +4** (`HearthToken`). Destroyed anyway: it is destroyed once, as an ordinary Dahan. Moved or removed out of Hearth's land: it is destroyed on the way out, and nothing arrives. Losing the bonus as it leaves seemed to mean exactly that, but the rules don't say so outright.
+- **Consider a Harmonious Nature** (Relentless Gaze): "destroy presence instead of adding Blight" now ignores Blight pushed or gathered in, like Vitality.
 - **Keep Watch for New Incursions** ignores a replaced piece (e.g. an Invader losing Strife mid-Ravage): it was already in the land, not added or moved in.
 - **Loyal Guardian** offers to Bring only as many presence as were in the land when the Dahan left. Presence that cannot move (Settle Into Hunting-Grounds) was otherwise offered forever.
