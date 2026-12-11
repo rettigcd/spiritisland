@@ -19,11 +19,14 @@ up to 16 times. Each seed listed reproduces it with the policy given (`--policy`
 
 | Games | Exception, where | Spirit #seed (policy) |
 |---|---|---|
-| 7 | NullReferenceException: Object reference not set to an instance of an object. - `SlowDissolutionOfWillMod.DoReplace` (SlowDissolutionOfWillMod.cs:27) | Fractured Days Split the Sky #144 (`rules2+track+reclaim+site+threat`); Fractured Days Split the Sky #320 (`rules2+reclaim+site+threat`) |
-| 6 | NullReferenceException: Object reference not set to an instance of an object. - `Spirit.Target` (Spirit.cs:508) | Towering Roots of the Jungle #202 (`rules2+reclaim+site+threat`) |
-| 4 | KeyNotFoundException: The given key 'Endless Dark:1BoDDYS-' was not present in the dictionar - `DistanceFromOceanCalculator.get_Item` (SweepIntoTheSea.cs:70) | Breath of Darkness Down Your Spine #118 (`rules2+site+threat`) |
-| 4 | NullReferenceException: Object reference not set to an instance of an object. - `TargetSpaceCtx.Target` (TargetSpaceCtx.cs:32) | Shroud of Silent Mist #270 (`rules2+reclaim+threat`) |
 | 2 | InvalidOperationException: Sequence contains no matching element - `GameStateSerializationContext.SpaceSpecByLabel` (GameStateSerializationContext.cs:9) | Finder Of Paths Unseen #308 (`rules2+track`) |
+
+Diagnosis of the last one (Finder #308, `rules2`, both with and without `track`): Weave Together the Fabric of Place
+merged A5, one end of Finder's gateway, into a woven land. `GatewayToken` keeps its ends as `SpaceSpec`s and saves them
+by label, but "A5" no longer exists while the land is woven, so saving the checkpoint throws. The gateway's own linking
+(`GetLinked` compares `SpaceSpec`s) is also stale while woven. A proper fix makes the gateway resolve an end through the
+woven land that contains it, and makes saving and restoring find a woven land's original lands. Not done yet: 2 games in
+about 240,000.
 
 ## Rulings made while fixing (for the author to review)
 
