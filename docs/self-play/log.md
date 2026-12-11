@@ -647,3 +647,13 @@ sites; "site" stacked 6 presence on one land). Also LookaheadPolicy sequential h
 default, untested).
 
 Side tests on seeds 1-50, stopped or partial: fearCard=5,fear=2: 5/25 wins against 3 on the same seeds; look:16: 0/7.
+
+## 2026-12-11 18:42
+
+Vital Strength, seeds 1-50, against plain look:8:rules3:2 (4 wins on these seeds):
+- new extras in the continuations (afford, dahan3, defend, stack, newsite, gather): 3 wins. No gain alone.
+- fearCard=5,fear=2 in the evaluation: 6 wins.
+- the extras plus two new features (sitesAll: sacred sites uncapped; guarded: Dahan in sacred-site lands; both weight 0
+  by default) at sitesAll=3,guarded=1,fearCard=5,fear=2,unreached=1: 6 wins, fear cards 2.5 -> 3.4.
+Hand-set changes move it little. Next: fit the weights to Vital Strength's own games (features logged from 150 games,
+seeds 101-250, with the last setting).

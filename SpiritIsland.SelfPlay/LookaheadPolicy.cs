@@ -107,6 +107,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	///   build more (a Town or City is coming);
 	/// - Dahan (dahan); fear cards earned (fearCard) and fear in the pool (fear);
 	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays);
+	/// - sacred sites uncounted past 2 (sitesAll) and Dahan in sacred-site lands (guarded): weight 0 unless set, for spirits
+	///   whose sacred sites defend (Vital Strength);
 	/// - coverage: lands with presence (lands), sacred sites up to 2 (sites), invaded lands beyond range 1 of all presence
 	///   (unreached); cards in hand (hand) and owned, played ones too (cards);
 	/// - Invaders a fear victory at this Terror Level still needs gone (block); Blight left on the Blight card (pool), and
@@ -152,6 +154,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		Space[] lands = [.. spirit.Presence.Lands];
 		f["lands"] = lands.Length;
 		f["sites"] = Math.Min( 2, lands.Count( spirit.Presence.IsSacredSite ) );
+		f["sitesAll"] = lands.Count( spirit.Presence.IsSacredSite );
+		f["guarded"] = lands.Where( spirit.Presence.IsSacredSite ).Sum( l => l.Sum( Human.Dahan ) );
 		var reach = lands.Concat( lands.SelectMany( l => l.Adjacent ) ).ToHashSet();
 		f["unreached"] = -gs.Spaces_Existing.Count( s => s.HasInvaders() && !reach.Contains( s ) );
 		f["hand"] = spirit.Hand.Count;
@@ -173,7 +177,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			["blight"] = 1.932, ["flipped"] = 1.805, ["explorer"] = 1.629, ["town"] = 3.992, ["city"] = 8.459, ["ravage"] = 0, ["build"] = 2.548,
 			["dahan"] = 0, ["fearCard"] = 1.458, ["fear"] = 0.834, ["presence"] = 0, ["destroyed"] = 0, ["energy"] = 1.416, ["plays"] = 4.713,
 			["lands"] = 1.026, ["sites"] = 1.136, ["unreached"] = 3.982, ["hand"] = 0, ["cards"] = 1.324, ["block"] = 0.682, ["pool"] = 0.878,
-			["poolFlipped"] = 0, ["round"] = 0,
+			["poolFlipped"] = 0, ["round"] = 0, ["sitesAll"] = 0, ["guarded"] = 0,
 		};
 		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );
