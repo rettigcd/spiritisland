@@ -577,3 +577,11 @@ Fitting to the games of the policy that uses the weights, and repeating, is work
 ## 2026-12-11 10:03
 
 River, second fit + SELFPLAY_PLAYALL=1, look:8:rules3:2, held-out seeds 101-400: 133/300 = 44% (148 losses to Blighted Island, 12 to time, 7 River destroyed). Third fit (on these games): blight=0.589,block=1.509,build=2.894,cards=1.423,city=7.801,dahan=2.164,fear=1.421,fearCard=3.440,flipped=4.534,lands=1.500,plays=1.817,presence=0.126,ravage=1.503,sites=3.101,town=2.680,unreached=4.984; and a fit on the last two sets pooled. Both being tested on seeds 1-100. Lightning's first data run (second fit's weights, seeds 101-400) is going at the same time.
+
+## 2026-12-11 10:32
+
+River, look:8:rules3:2 + PLAYALL, seeds 1-100: second fit 47 wins (45 without PLAYALL), third fit 37, the two pooled 42. Refitting again did not help; the second fit stays. With 101-400 (44%): about 45% over 400 seeds.
+
+Lightning's Swift Strike, the same policy and River's second-fit weights, seeds 101-400: 121/300 = 40% (rules3: 2/400). A fit to those games (energy weighted 14, City 15) did worse on seeds 1-100: 33 wins. River's weights on 1-100 being run for comparison.
+
+Next for River: look:16; inner rules3+reach; a three-phase horizon.
