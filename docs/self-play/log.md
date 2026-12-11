@@ -354,3 +354,13 @@ Step 8, four more engine bugs fixed (the full suite passes: 1,916):
 
 Step 8: **Sunset's Fire Flows Across the Land** offered to pay 1 Energy for damage in an adjacent land even when no adjacent land had an Invader. It took the Energy, then threw. Found by `mc:10:rules3` (Lightning #6). It now offers only when there is a target. Test: `SunsetsFireFlowsAcrossTheLand_Tests`, which fails without the fix.
 The Wandering Voice strife crash (#80, #322) was another symptom of the sit-out bug fixed earlier.
+
+## 2026-12-10 20:53
+
+Step 8, four more crashes fixed. Each is a missing "nothing there" case, checked on the replayed seeds; the full suite passes (1,917):
+- **Slow Dissolution of Will** (blight card) with all of the spirit's Presence in a land in Absolute Stasis: nothing to replace, so it now does nothing.
+- **Growth Through Sacrifice** used on yourself, destroying your last Presence: no land left to choose, so it now does nothing.
+- **Storm-Swath** after Mists Shift and Flow moved the Sacred Site into the target land: there was no origin land left. The target is now the origin. With no land adjacent to both, it skips that land.
+- **Sweep Into the Sea** targeting the Endless Dark, which has no way to an Ocean: it now does nothing there, as the code already intended.
+
+One bug stays open: Finder's gateway when one end is woven into another land (2 games). The diagnosis is in `engine-bugs.md`.
