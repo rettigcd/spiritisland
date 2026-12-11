@@ -565,3 +565,11 @@ Learning the weights: SELFPLAY_FEATURES=<folder> makes each game write the evalu
 River, fitted weights (fit_eval.py on the 300 look:4 games), look:8:rules3:2: seeds 1-100: 23 wins (hand-set unreached=8: 20); held-out seeds 101-400: 70/300 = 23%. The weights hold up on unseen seeds. These 300 games were logged too; refitting on them (a better player's games) moves weight to Cities (8.5 per City), card plays, reach (unreached 4) and Towns; it predicts held-out games better (log-likelihood -0.455 against -0.593). Testing it next.
 
 Seed 7 (a round-6 loss) replayed: River ended with 12 Energy unspent, answering "Done" to "Play power card" with playable cards, and the City at A2 stayed out of reach the whole game. New switch SELFPLAY_PLAYALL=1: no "Done" while a card is affordable. Being tested.
+
+## 2026-12-11 09:45
+
+River, look:8:rules3:2, seeds 1-100:
+- fitted weights (first fit) + SELFPLAY_PLAYALL=1: 26 wins (without: 23).
+- first fit + unreached=4: 36 wins.
+- refit on the 300 games the first fit played (second fit): 45 wins, 7.8 rounds, 50 losses to blight. Weights: blight=1.932,block=0.682,build=2.548,cards=1.324,city=8.459,energy=1.416,explorer=1.629,fear=0.834,fearCard=1.458,flipped=1.805,lands=1.026,plays=4.713,pool=0.878,sites=1.136,town=3.992,unreached=3.982 (others 0).
+Fitting to the games of the policy that uses the weights, and repeating, is working. Next round: the second fit with PLAYALL on seeds 101-400 (held-out check, and the data for a third fit).
