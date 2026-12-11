@@ -14,7 +14,7 @@ public interface IPolicy {
 /// <summary> Makes a policy for one game. Policies are named on the command line. </summary>
 public static class Policies {
 
-	public static readonly string[] Names = ["random", "rules", "rules2 (rules, plus aim at the lands the face-up Ravage/Build cards match)", "rules2+track+reclaim+site+threat (extra rules, any subset)", "rules3 (rules2 with each spirit's own extras)", "mc:<rollouts per option>[:rules|rules2] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)", "sh:<n>[:rules] (the same budget spent by successive halving)"];
+	public static readonly string[] Names = ["random", "rules", "rules2 (rules, plus aim at the lands the face-up Ravage/Build cards match)", "rules2+track+reclaim+site+threat+elements (extra rules, any subset)", "rules3 (rules2 with each spirit's own extras)", "mc:<rollouts per option>[:rules|rules2|rules3] (flat Monte Carlo, rollouts random or by the rules; e.g. mc:20, mc:10:rules)", "sh:<n>[:rules] (the same budget spent by successive halving)"];
 
 	public static IPolicy Create( string name, int agentSeed ) {
 		if( name == "random" ) return new RandomPolicy( agentSeed );
