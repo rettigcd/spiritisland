@@ -607,3 +607,9 @@ Lightning's Swift Strike, look:16:rules3:2, seeds 1-100: 49 wins (look:8: 42), 5
 ## 2026-12-11 12:15
 
 Lightning's Swift Strike, look:32:rules3:2 (default weights, play-all), seeds 1-100: 60 wins, 7.0 rounds, 3.5 fear cards (look:16: 49, look:8: 42). Held-out seeds 101-400 running (about 75 minutes).
+
+## 2026-12-11 13:11
+
+Lightning's Swift Strike passes 50%: look:32:rules3:2, held-out seeds 101-400: 185/300 = 62% (seeds 1-100: 60%). Wins: 152 at Terror Level 2, 16 at TL1, 13 at TL3; losses: 113 Blighted Island, 2 Lightning destroyed. About 163 s a game.
+
+The goal set on 2026-12-11 (River, Lightning and one more spirit above 50% wins, solo, board A, no adversary) is met, all on held-out seeds: River 63% (look:16), Lightning 62% (look:32), Eyes Watch from the Trees 92% (look:8). One policy for all three: the two-phase lookahead with evaluation weights fitted to River's games; no spirit-specific tuning beyond the existing rules3 profiles used in the continuations. Full engine test suite: 1,945 passed.

@@ -42,16 +42,20 @@ the author judge the play. Method:
 Where it stands: the lookahead (`look`, `LookaheadPolicy`) with evaluation weights fitted to its own games
 (`SELFPLAY_FEATURES` + `scripts/fit_eval.py`; now the defaults) is the policy. `look:8:rules3:2` (two Invader phases ahead):
 
-| Spirit | rules3 | look:8:rules3:2 | look:16:rules3:2 |
-|---|---|---|---|
-| River Surges in Sunlight | 0% | ~45% (400 seeds) | 60/100 (seeds 1-100; 101-400 running) |
-| Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | running |
-| Eyes Watch from the Trees | 21% | 97/100, 92% on 101-300 | - |
+| Spirit | rules3 | look:8:rules3:2 | look:16:rules3:2 | look:32:rules3:2 |
+|---|---|---|---|---|
+| River Surges in Sunlight | 0% | ~45% (400 seeds) | **63%** (101-400), 60% (1-100) | - |
+| Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | 49% (1-100) | **62%** (101-400), 60% (1-100) |
+| Eyes Watch from the Trees | 21% | **92%** (101-300), 97% (1-100) | - | - |
 
-Next:
-- Confirm River and Lightning at look:16 on held-out seeds; if short of 50%, look:24/32, or a fit to their own look:16 games.
-- Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100).
-- Then the all-spirit picture with the fitted lookahead (it is ~50 s a game at look:8, so a sample of seeds).
+The goal for this focus (River, Lightning and one more above 50%) is met. Open:
+- The all-spirit picture with the fitted lookahead (look:8 is ~50 s a game on 16 cores, so a sample of seeds per spirit),
+  to find which spirits the River-fitted weights do not suit.
+- Cost: look:32 is ~160 s a game. Cheaper ways to the same strength: fewer rollouts where options are clearly apart
+  (successive halving), or not searching decisions where the rules are already good (damage assignment).
+- Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
+  a Lightning-only fit (33/100 against 42).
+- Harder settings once the author wants them: adversaries, other boards.
 
 ## What the repo already has (checked 2026-12-10)
 
