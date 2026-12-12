@@ -1084,3 +1084,16 @@ Fractured Days seed 24 put its last land in Absolute Stasis, then played Guardia
 Starlight 0/0/0, Fractured Days 0/2/0; all nine 9/22/28 of 135. Search keeps paying for Vengeance and Downpour (about
 half at 128); the rest flatten near 0-3. Starlight never wins at any budget (all Blighted Island, about round 7):
 something structural, next to look at.
+
+## 2026-12-12 17:46
+
+**Starlight's tracks never worked (engine fix 77b04cf9).** Starlight won 0 games at every budget up to look:128. Its
+record showed 1 Energy and 2 card plays a turn all game, even after placing from its 2-Energy slot (seen with rule-made
+placement, rules "etrack"). Cause: placing presence reveals the slot inside one part of a CompoundPresenceTrack, which
+didn't pass the reveal on, so nothing Starlight's tracks give ever happened (Energy, card plays, elements, Gain 1
+Energy, Pick element, new Growth). Fixing it exposed two save/restore gaps the dead slots had hidden (unlocked Growth and
+picked elements not saved; two slots offered with the same text). Weight tuning and profile changes could not have
+found this: every Starlight game so far played a crippled spirit.
+
+After the fix, look:32, seeds 26-40: **6/15** (was 0), 0 errors. Energy now grows (2, then 4), but it banks a lot
+(8-15 unspent by round 4); profile variants next.
