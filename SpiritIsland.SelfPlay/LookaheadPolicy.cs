@@ -116,6 +116,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 			AgentGame copy = AgentGame.Restore( save );
 			if( !SaveInRollouts ) copy.KeepCheckpoints = false; // played out and thrown away
+			copy.Quiet = true; // nobody reads its alerts
 			long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 			var rnd = new Random( rolloutSeed );
 			Determinize.Reshuffle( copy.GameState, rnd );
