@@ -46,14 +46,33 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
-		foreach( string option in options ) {
-			double mean = SharedSeeds
+		var means = new double[options.Length];
+		for( int i = 0; i < options.Length; ++i ) {
+			string option = options[i];
+			double mean = means[i] = SharedSeeds
 				? seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target ) )
 				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target ) );
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
+		if( RecordDecisions ) {
+			GameState gs = game.GameState;
+			ActionScope.Initialize( gs.RootScope );
+			Spirit spirit = gs.Spirits.Single();
+			Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
+				round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen = best,
+				energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
+			} ) );
+		}
 		return best;
 	}
+
+	/// <summary>
+	/// SELFPLAY_DECISIONS=&lt;folder&gt;: every searched decision (prompt, options, each option's mean score, the choice) is kept
+	/// and written per game by the runner: training data for a policy that copies the search.
+	/// </summary>
+	public static readonly string? DecisionsDir = Environment.GetEnvironmentVariable( "SELFPLAY_DECISIONS" ) is { Length: > 0 } d ? d : null;
+	static bool RecordDecisions => DecisionsDir is not null;
+	public List<string> Decisions { get; } = [];
 
 	/// <summary>
 	/// Sequential halving (SELFPLAY_HALVING=1): the same total of continuations as the flat search (options x n), spent in
