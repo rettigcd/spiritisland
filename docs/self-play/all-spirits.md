@@ -56,3 +56,5 @@ What it shows:
 - Nine spirits win 0-1 of 25: Starlight, Fractured Days, Ember-Eyed (errors), Downpour, Dances Up Earthquakes, Vital
   Strength, Thunderspeaker, Shifting Memory, Finder. Nearly all their losses are Blighted Island in 6 rounds: they lose
   the land before they get going, which points at the opening and at spirit mechanics the continuations' rules don't use.
+
+After the fixes (same seeds): Stone 8/25 (was 5), Vengeance 4/25 (was 2), Ember-Eyed 0/25 with no errors.
