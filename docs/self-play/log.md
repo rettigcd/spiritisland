@@ -740,3 +740,8 @@ wins, the same as with it.
 The score of a game-ending continuation: +-1000 is 40-60 standard deviations of ordinary board scores (sd 16-24, about
 -80..+20), so one lost continuation in 8 outweighs everything else. Testing SELFPLAY_TERMINAL=100: River look:8 seeds
 1-59 so far 34 wins against 29 at 1000. Sun Bright look:16 with it running.
+
+## 2026-12-11 23:00
+
+River look:8 with SELFPLAY_TERMINAL=100, seeds 1-100: 53 wins (47 at 1000). Confirming on 101-300 (44% before);
+Vital Strength with it on 1-50.
