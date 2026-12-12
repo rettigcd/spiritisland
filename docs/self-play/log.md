@@ -760,3 +760,9 @@ SELFPLAY_TERMINAL=100 (a game-ending continuation scores +-100 instead of +-1000
 River look:8, SELFPLAY_TERMINAL=100, held-out 101-300: 102/200 against 96 on the same seeds at 1000 (+3 points; 1-100:
 +6). Small but on both seed sets. Checking Lightning look:16 with it (49/100 at 1000) before making it the default;
 three-phase horizons with it queued (River 1-100, Vital Strength 1-50).
+
+## 2026-12-11 23:34
+
+Lightning look:16 with terminal=100, seeds 1-45 so far: 29 wins against 25 at look:16 and 27 at look:32 (1000). Made
+100 the default (all earlier numbers in this log are at 1000). Three-phase horizons are still bad with it (River 11/30,
+Vital Strength 1/28; stopped). Sun Bright held-out so far 55/83.
