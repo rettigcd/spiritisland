@@ -9,7 +9,8 @@ public class BoonOfWatchfulGuarding {
 	static public async Task ActAsync(TargetSpiritCtx ctx) {
 
 		// In one of Target Spirit's lands, Defend 4.
-		var space = await ctx.Self.SelectAlways("Defend 4 in", ctx.Other.Presence.Lands);
+		Space? space = await ctx.Self.SelectAlways("Defend 4 in", ctx.Other.Presence.Lands);
+		if( space is null ) return; // target Spirit has no lands (e.g. its only one is in Absolute Stasis)
 		var landCtx = ctx.Self.Target(space);
 		landCtx.Defend(4);
 

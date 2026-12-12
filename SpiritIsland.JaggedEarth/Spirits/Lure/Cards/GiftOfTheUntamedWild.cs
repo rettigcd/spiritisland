@@ -16,7 +16,8 @@ public class GiftOfTheUntamedWild {
 	}
 
 	static async Task Add1WildsToOneOfYourLands( Spirit self ) {
-		var space = await self.SelectAlways("Add 1 Wilds",self.Presence.Lands);
+		Space? space = await self.SelectAlways("Add 1 Wilds",self.Presence.Lands);
+		if( space is null ) return; // no lands (e.g. the only one is in Absolute Stasis)
 		await space.Wilds.AddAsync(1);
 	}
 

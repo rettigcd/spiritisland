@@ -11,7 +11,8 @@ public class FieryVengeance {
 		if(destroyed.Count == 0) return;
 
 		// 1 fear and 1 damage in one of target Spirit's lands.
-		var space = await ctx.Other.SelectAlways("1 fear + 1 damage", ctx.Other.Presence.Lands);
+		Space? space = await ctx.Other.SelectAlways("1 fear + 1 damage", ctx.Other.Presence.Lands);
+		if( space is null ) return; // target Spirit has no lands (e.g. its only one is in Absolute Stasis)
 		var spaceCtx = ctx.Other.Target(space);
 		await spaceCtx.AddFear(1);
 		await spaceCtx.DamageInvaders(1);

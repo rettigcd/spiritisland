@@ -263,6 +263,23 @@ public class AbsoluteStasis_Tests {
 		ActionScope.Current.Spaces_Unfiltered.ShouldContain( space.ScopeSpace );
 	}
 
+	// Found by self-play: Guardian Serpents (pick one of target Spirit's lands) threw when that Spirit's only land was in Stasis.
+	[Trait( "Space", "State" )]
+	[Fact]
+	public async Task OnlyLandInStasis_CardsPickingOneOfYourLands_DoNothing() {
+		var spirit = SpiritIs_FacturedDaysSplitTheSky();
+		Give_SpiritOnA8( spirit );
+		GameState.Current.Island.Boards[0][2].Given_ClearTokens(); // the other starting presence (A2)
+
+		// Given: the only land with presence is in stasis
+		await Given_SpacePutInStasis( spirit, "A8" );
+		spirit.Presence.Lands.ShouldBeEmpty();
+
+		// When: a card picks one of the spirit's lands
+		// Then: it completes without asking anything
+		await GuardianSerpents.ActAsync( spirit.Target( spirit ) ).ShouldComplete();
+	}
+
 	// Additional possible tests:
 
 	// E Cannot Pull/Move From nor Push/Cascade/Move Into Stasis Space

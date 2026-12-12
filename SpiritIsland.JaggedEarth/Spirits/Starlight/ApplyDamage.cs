@@ -5,7 +5,8 @@ class ApplyDamage : SpiritAction {
 	public ApplyDamage():base( "Apply Damage" ) { }
 
 	public override async Task ActAsync( Spirit self ) {
-		var space = await self.SelectAlways("Select land to apply 2 Damage.", self.Presence.Lands);
+		Space? space = await self.SelectAlways("Select land to apply 2 Damage.", self.Presence.Lands);
+		if( space is null ) return; // no lands (e.g. the only one is in Absolute Stasis)
 		await self.Target(space).DamageInvaders(2);
 	}
 

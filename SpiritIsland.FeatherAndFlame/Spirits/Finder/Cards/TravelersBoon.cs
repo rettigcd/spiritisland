@@ -10,7 +10,8 @@ public class TravelersBoon {
 		Spirit other = ctx.Other;
 
 		// Select destination
-		Space destination = await other.SelectAlways("Move up to 3 of your presence to:", ctx.Self.Presence.Lands);
+		Space? destination = await other.SelectAlways("Move up to 3 of your presence to:", ctx.Self.Presence.Lands);
+		if( destination is null ) return; // you have no lands (e.g. your only one is in Absolute Stasis)
 		// Select presence to pull in
 		await new TokenMover(other,"Move", other.Presence.Lands, destination)
 			.UseQuota(new Quota().AddGroup( 3, other.Presence.Deployed.Select( x => x.Token.Class ).Distinct().ToArray() ))

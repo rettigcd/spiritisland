@@ -7,7 +7,8 @@ public class GuardianSerpents {
 	static public async Task ActAsync( TargetSpiritCtx ctx ) {
 
 		// Add 1 beast in one of target spirits lands
-		var space = await ctx.Other.SelectAlways("Select land to add beast (+defend 4 for SS)", ctx.Other.Presence.Lands);
+		Space? space = await ctx.Other.SelectAlways("Select land to add beast (+defend 4 for SS)", ctx.Other.Presence.Lands);
+		if( space is null ) return; // target Spirit has no lands (e.g. its only one is in Absolute Stasis)
 		await space.Beasts.AddAsync(1);
 
 		// if target spirit has a SS in that land, defend 4 there
