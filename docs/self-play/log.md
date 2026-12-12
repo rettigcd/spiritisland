@@ -777,3 +777,10 @@ unreached=1,cards=4) at terminal=100, seeds 1-50: 9 wins (6 at 1000; plain 4). I
 
 Sun Bright Whirlwind held-out (101-300), look:16:rules3:2, terminal=100, damage rule: 123/200 = 62% (55 Blighted
 Island, 18 time ran out, 4 destroyed). Done. Of the low-complexity spirits only Vital Strength is left.
+
+## 2026-12-11 23:51
+
+Vital Strength at its best setting (extras + spirit weights, terminal=100), seeds 1-50: terminal=30 also 9 wins; look:16
+0 of the first 16 (look:8 2 on those): for Vital Strength more search makes it worse (as before, 0/9 at look:16), so the
+evaluation itself points the wrong way for it, and optimizing it harder loses more. Fitting the weights a second round,
+on 150 games (seeds 101-250) of this setting, as River's second fit did.
