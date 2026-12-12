@@ -46,6 +46,8 @@ public static class GameRunner {
 					features.Add( LookaheadPolicy.Features( game.GameState ) );
 					lands.Add( LandSnapshot( game.GameState ) );
 				}
+				if( DumpAt is { } dump && decisions == dump.At ) // SELFPLAY_DUMP_AT=<decision>,<file>: the checkpoint there, for finding an engine bug
+					File.WriteAllText( dump.File, game.Save().ToJsonString() );
 				string choice = policy.Choose( game, d );
 				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
 				game.Select( d.Version, choice );
@@ -69,6 +71,7 @@ public static class GameRunner {
 
 	/// <summary> SELFPLAY_FEATURES=&lt;folder&gt;: each game writes the evaluation's features at the start of every round, with
 	/// the game's result, one JSON line per round (for fitting <see cref="LookaheadPolicy"/>'s weights). </summary>
+	static readonly (int At, string File)? DumpAt = Environment.GetEnvironmentVariable( "SELFPLAY_DUMP_AT" ) is { } d && d.Split( ',', 2 ) is [var n, var f] ? (int.Parse( n ), f) : null;
 	static readonly string? FeaturesDir = Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
 
 	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features, List<object[]> lands ) {

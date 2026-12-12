@@ -987,3 +987,32 @@ The 50% target is reached at look:32. Confirming look:64 on 51-150.
 Vital Strength look:64 on held-out 51-150: 64/100 (64%; 21 time ran out, 15 Blighted Island). Above 50% held out: the
 low-complexity list is done. The lever was a plan from the author's win (growth by the cycle rule); with it, more
 search helps (look:8 18% -> look:64 64%) where before it hurt.
+
+## 2026-12-12 11:23
+
+Thunderspeaker, two plan rules for the continuations (look:8, seeds 1-50): base 4 wins, +dahandmg (Manifestation
+where Dahan x presence damage, capped by the Invaders' health, is largest) 5, +dahandmg+dahanstack (presence onto
+Dahan, then onto its own presence) 3. Noise; still parked. Its losses are Blighted Island around round 7: it doesn't
+last long enough for its damage to matter.
+
+## 2026-12-12 11:41
+
+The 14 weakest spirits at look:32, seeds 26-40 (against look:16 on the same seeds): Stone 11/15 (4), Wounded Waters
+11/15 (3), Volcano 10/15 (1), Heart of the Wildfire 6/15 (3), Vengeance 3, Shifting Memory 3, Downpour 2, Serpent 2,
+Ember-Eyed 1, Thunderspeaker, Dances, Finder, Fractured Days, Starlight 0. So for some "weak" spirits budget is the
+lever after all. Two engine errors (Wounded Waters seed 40: RestoreFromJson "more than one element"; Finder seed 30:
+ActionScope disposed out of order, SI01), being reproduced; Serpent 7 games over the 2 GB worker cap. Confirming the
+four gainers at look:32 on 101-130.
+
+## 2026-12-12 11:56
+
+Two engine bugs from the look:32 sweep, fixed in their own commits (for main):
+- f850126c Unearth a Beast of Wrathful Stone played on a land that already had its trigger: restoring the save failed
+  ("more than one element"). The post-Invader-phase entry now names which of the land's triggers it is (Wounded Waters
+  seed 40).
+- 8d83a834 An end-of-action step that ends the game (Finder's Responsibilities to the Dead destroying its last presence,
+  after a Slow card resolved during Fast) left the inner action's scope current, so "Error SI01" hid the loss. The
+  scope now always hands back (Finder seed 30). Found with a new runner hook, SELFPLAY_DUMP_AT=<decision>,<file>, which
+  saves the checkpoint at a decision.
+The four gainers at look:32 on held-out seeds 101-130: Volcano 18/30 (60%), Wounded Waters 17/30 (57%), Heart of the
+Wildfire 16/30 (53%), Stone 15/30 (50%). For these, look:32 alone takes them to about half.

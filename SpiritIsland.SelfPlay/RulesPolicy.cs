@@ -44,12 +44,15 @@ namespace SpiritIsland.SelfPlay;
 /// - cycle: Growth alternates between a new land and making it a sacred site. While a land holds exactly 1 presence, the group
 ///   placing presence at range 0 (Vital Strength's G2: a card and Defend 3 there); otherwise not that group. From the
 ///   author's Vital Strength win (reviews/vital-strength-human-seed100.md). Wants "newsite" to place onto that land.
+/// - dahandmg: a power whose Dahan deal damage per presence (Thunderspeaker's Manifestation) targets where that damage,
+///   capped by the Invaders' health there, is largest.
+/// - dahanstack: presence goes where Dahan are (up to 3), then onto its own presence (up to 2): the Dahan army it moves with.
 /// - yes: "Activate Element Threshold?" is always Yes (the search says Yes; River data 2026-12-12: No cost 14.6 points).
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -159,6 +162,12 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 				+ (Matches( gs.InvaderDeck.Build, s ) && text.Contains( "skip" ) ? 1 : 0);
 			if( lands.Any( x => Score( x.s ) > 0 ) ) return Best( Score );
 		}
+		// "Each Dahan deals damage equal to the number of your Presence" (Thunderspeaker's Manifestation): the land where that
+		// damage, capped by the Invaders' health there, is largest.
+		if( Has( "dahandmg" ) && text.Contains( "Each Dahan deals damage equal to the number of your Presence" ) ) {
+			int Health( Space s ) => s.InvaderTokens().Sum( t => s[t] * t.RemainingHealth );
+			return Best( s => Math.Min( s.Sum( Human.Dahan ) * spirit.Presence.CountOn( s ), Health( s ) ) );
+		}
 		// Gathering Dahan: into a sacred site (Defend there, and a Dahan stack), where most Dahan can come together.
 		if( Has( "stack" ) && text.StartsWith( "Gather" ) && text.Contains( "Dahan" ) ) {
 			int up = GatherCount().Match( text ) is { Success: true } m ? int.Parse( m.Groups[1].Value ) : 1;
@@ -186,6 +195,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 			: (Has( "reach" ) ? 100 * NewlyReached( s ) : 0)
 			+ (Has( "site" ) ? 10 * spirit.Presence.CountOn( s ) : 0)
 			+ (Has( "newsite" ) ? NewSite( gs, s ) : 0)
+			+ (Has( "dahanstack" ) && s.Sum( Human.Dahan ) > 0 ? 20 * Math.Min( 3, s.Sum( Human.Dahan ) ) + 10 * Math.Min( 2, spirit.Presence.CountOn( s ) ) : 0)
 			+ (Has( "threat" ) ? s.Sum( Human.Explorer ) + 2 * s.Sum( Human.Town ) + 3 * s.Sum( Human.City ) : 0);
 		int best = opts.Max( Score );
 		return Any( [.. opts.Where( o => Score( o ) == best )] );
