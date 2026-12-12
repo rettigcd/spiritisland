@@ -1,0 +1,58 @@
+# Every spirit with the lookahead
+
+`look:8:rules3:2` (the default search: halving, game-ending continuations +-100, weights fitted to River), board A, solo,
+no adversary, seeds 1-25 per spirit, 2026-12-12. 925 games, about 1.5 hours on 8 workers. "s a game" is wall time with
+two runs sharing the machine. Losses by cause; "other" are engine errors (see below).
+
+| Spirit | Wins | Rounds | Losses: blighted / time / destroyed / other | s a game |
+|---|---|---|---|---|
+| Eyes Watch from the Trees | 23/25 (92%) | 6.0 | 2 / 0 / 0 / 0 | 14 |
+| Devouring Teeth Lurk Underfoot | 23/25 (92%) | 6.4 | 2 / 0 / 0 / 0 | 11 |
+| Towering Roots of the Jungle | 22/25 (88%) | 8.0 | 1 / 2 / 0 / 0 | 19 |
+| Rising Heat of Stone and Sand | 22/25 (88%) | 6.7 | 3 / 0 / 0 / 0 | 10 |
+| Hearth Vigil | 21/25 (84%) | 5.6 | 4 / 0 / 0 / 0 | 15 |
+| A Spread of Rampant Green | 21/25 (84%) | 8.3 | 3 / 1 / 0 / 0 | 45 |
+| Ocean's Hungry Grasp | 19/25 (76%) | 7.4 | 6 / 0 / 0 / 0 | 16 |
+| Fathomless Mud of the Swamp | 19/25 (76%) | 7.3 | 6 / 0 / 0 / 0 | 20 |
+| Shadows Flicker Like Flame | 17/25 (68%) | 5.4 | 7 / 0 / 1 / 0 | 12 |
+| River Surges in Sunlight | 17/25 (68%) | 8.3 | 6 / 2 / 0 / 0 | 19 |
+| Breath of Darkness Down Your Spine | 16/25 (64%) | 6.0 | 7 / 0 / 0 / 2 | 31 |
+| Lightning's Swift Strike | 14/25 (56%) | 7.1 | 10 / 0 / 1 / 0 | 9 |
+| Keeper of the Forbidden Wilds | 13/25 (52%) | 7.4 | 9 / 3 / 0 / 0 | 19 |
+| Sun Bright Whirlwind | 12/25 (48%) | 8.3 | 10 / 2 / 1 / 0 | 21 |
+| Wandering Voice Keens Delirium | 11/25 (44%) | 6.4 | 14 / 0 / 0 / 0 | 20 |
+| Volcano Looming High | 11/25 (44%) | 6.4 | 7 / 0 / 7 / 0 | 10 |
+| Sharp Fangs Behind the Leaves | 11/25 (44%) | 7.1 | 9 / 0 / 5 / 0 | 25 |
+| Lure of the Deep Wilderness | 11/25 (44%) | 7.4 | 11 / 1 / 2 / 0 | 13 |
+| Grinning Trickster Stirs Up Trouble | 11/25 (44%) | 6.6 | 13 / 1 / 0 / 0 | 22 |
+| Heart of the Wildfire | 10/25 (40%) | 6.8 | 14 / 1 / 0 / 0 | 11 |
+| Bringer of Dreams and Nightmares | 7/25 (28%) | 5.8 | 17 / 0 / 1 / 0 | 13 |
+| Wounded Waters Bleeding | 6/25 (24%) | 6.3 | 16 / 0 / 2 / 1 | 13 |
+| Many Minds Move as One | 6/25 (24%) | 6.4 | 19 / 0 / 0 / 0 | 23 |
+| Stone's Unyielding Defiance | 5/25 (20%) | 7.4 | 17 / 1 / 0 / 2 | 18 |
+| Relentless Gaze of the Sun | 5/25 (20%) | 6.2 | 19 / 0 / 1 / 0 | 12 |
+| Serpent Slumbering Beneath the Island | 4/25 (16%) | 7.0 | 18 / 0 / 3 / 0 | 15 |
+| Shroud of Silent Mist | 3/25 (12%) | 7.0 | 21 / 0 / 1 / 0 | 17 |
+| Vengeance as a Burning Plague | 2/25 (8%) | 6.7 | 20 / 0 / 2 / 1 | 12 |
+| Vital Strength of the Earth | 1/25 (4%) | 9.9 | 17 / 7 / 0 / 0 | 24 |
+| Thunderspeaker | 1/25 (4%) | 7.2 | 20 / 0 / 4 / 0 | 18 |
+| Shifting Memory Of Ages | 1/25 (4%) | 5.9 | 24 / 0 / 0 / 0 | 16 |
+| Finder Of Paths Unseen | 1/25 (4%) | 7.0 | 22 / 0 / 2 / 0 | 27 |
+| Starlight Seeks Its Form | 0/25 (0%) | 5.9 | 25 / 0 / 0 / 0 | 11 |
+| Fractured Days Split the Sky | 0/25 (0%) | 5.6 | 22 / 0 / 3 / 0 | 13 |
+| Ember-Eyed Behemoth | 0/25 (0%) | 5.7 | 16 / 0 / 0 / 9 | 14 |
+| Downpour Drenches The World | 0/25 (0%) | 6.5 | 25 / 0 / 0 / 0 | 22 |
+| Dances Up Earthquakes | 0/25 (0%) | 6.0 | 25 / 0 / 0 / 0 | 18 |
+
+All: 366/925 (40%); spirits at 50% or more: 13 of 37
+
+Errors (13 games): Ember-Eyed (9: a restore un-empowered the Incarna), Stone (2) and Vengeance (1) (restore and shared-state
+bugs), Wounded Waters (1), Breath of Darkness (2, a stack overflow). All but the stack overflow are fixed; Vengeance also
+played weaker than it should in every game here (its Badlands bonus was cleared by the search's continuations).
+
+What it shows:
+- Spirits the River-fitted evaluation suits (Eyes, Devouring Teeth, Towering Roots, Rising Heat, Hearth Vigil, Rampant
+  Green) already win 84-92%.
+- Nine spirits win 0-1 of 25: Starlight, Fractured Days, Ember-Eyed (errors), Downpour, Dances Up Earthquakes, Vital
+  Strength, Thunderspeaker, Shifting Memory, Finder. Nearly all their losses are Blighted Island in 6 rounds: they lose
+  the land before they get going, which points at the opening and at spirit mechanics the continuations' rules don't use.

@@ -14,6 +14,7 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 | Games | Exception and where | Spirit #seed (policy) |
 |---|---|---|
+| 2 of 25 | Stack overflow in `TerrorStalksTheLand.ModifyRemovingAsync` <- `Space.ModifyRemoving` <- `Space.SourceAsync` (worker died). Not reproduced after the 2026-12-12 restore/leak fixes, which changed these games; may still be there | Breath of Darkness #10, #19 (look:8:rules3:2, before those fixes) |
 None. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
 on the 96 benchmark games; and the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
 1-400), and the per-spirit tuning runs (`rules3` with each spirit's candidate profile, seeds 1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
