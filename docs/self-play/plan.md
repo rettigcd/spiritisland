@@ -48,7 +48,7 @@ rollouts (was flat); the tables below were measured before those unless they say
 | Spirit | rules3 | look:8:rules3:2 | look:16:rules3:2 | look:32:rules3:2 |
 |---|---|---|---|---|
 | River Surges in Sunlight | 0% | ~45% (400 seeds) | **63%** (101-400), 60% (1-100) | - |
-| Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | 49% (1-100) | **62%** (101-400), 60% (1-100) |
+| Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | 49% (1-100); with halving **61%** (101-300), 63% (1-100) | **62%** (101-400), 60% (1-100) |
 | Eyes Watch from the Trees | 21% | **92%** (101-300), 97% (1-100) | - | - |
 
 The goal for this focus (River, Lightning and one more above 50%) is met.
@@ -61,7 +61,7 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Spirit | look:8:rules3:2 (1-100) | best setting | held-out |
 |---|---|---|---|
 | Shadows Flicker Like Flame | 74% | look:8:rules3:2 | **71%** (101-300) |
-| Vital Strength of the Earth | 8% | best 18% (9/50): extras + spirit weights + terminal 100; see spirits/vital-strength.md | parked |
+| Vital Strength of the Earth | 8% | best 20% (10/50): extras + spirit weights + terminal 100 + halving; see spirits/vital-strength.md | parked |
 | Devouring Teeth Lurk Underfoot | 89% | look:8:rules3:2 | **96%** (104/108 of 101-300) |
 | Fathomless Mud of the Swamp | 88% (38/43) | look:8:rules3:2 | **82%** (101-300) |
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
@@ -76,16 +76,17 @@ would be the learned parts, not a replacement; genetic algorithms only for a few
    position-aware inputs. Records now carry a per-land snapshot (SELFPLAY_FEATURES); design features offline on them.
 2. A learned continuation policy (copy the search's choices), replacing rules3 inside rollouts; then a fast player.
 3. Cheaper search: sequential halving is now the default (as strong at half the rollouts); continuations keep no
-   checkpoints (13% faster). Profile (River look:8): playing continuations is ~88% of the time, nearly all in the engine
-   (the inner policy ~2%), restoring ~10%. Next: shorter continuations once the evaluation is good; the engine's step
-   cost (a thread handoff per decision).
+   checkpoints and no alerts, and no longer idle 20 ms when they end the game (River look:8 seed 5: 42.7 s -> 12.5 s, same
+   decisions). The machine has 8 physical cores: 8 workers run a batch as fast as 16, so two 8-worker runs can share it.
+   The engine profile is now flat (no method over ~4%). Next: shorter continuations once the evaluation is good.
 4. Expert review: the author may annotate losses (Vital Strength first); annotated decisions become test positions.
 
-Vital Strength is parked at 18%: spirits/vital-strength.md has the study and every attempt. More search makes it
-worse, so its evaluation is what is wrong; an expert's notes on its losses are the most promising next step.
+Vital Strength is parked at 20%: spirits/vital-strength.md has the study and every attempt. More search makes it
+worse, so its evaluation is what is wrong; an expert's notes on its losses are the most promising next step. Three
+losses are written out for annotation in `reviews/` (README there says how to mark them up).
 
 Open:
-- The all-spirit picture with the fitted lookahead (look:8 is ~50 s a game on 16 cores, so a sample of seeds per spirit),
+- The all-spirit picture with the fitted lookahead (look:8 is ~1.8 s of machine time a game, so ~25 seeds per spirit is ~30 min),
   to find which spirits the River-fitted weights do not suit.
 - Cost: not searching decisions where the rules are already good (damage assignment).
 - Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
