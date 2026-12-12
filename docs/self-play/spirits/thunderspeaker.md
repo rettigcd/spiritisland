@@ -53,4 +53,4 @@ once in round 1 (on a land with no Invaders), is never played again.
 
 Reweighting changes how it plays (income rises) but not how often it wins: the problem is not one weight. Next ideas:
 a continuation rule that plays Manifestation where Dahan, presence and Invaders meet, and gathers Dahan there first;
-an expert's notes on a loss (see `../reviews/`).
+an expert's notes on a loss: seed 2 is written out for that in `../reviews/thunderspeaker-seed2.md`.
