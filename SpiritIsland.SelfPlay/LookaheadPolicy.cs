@@ -45,7 +45,11 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
 		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
 		// With SharedSeeds, the same continuation seeds for every option (same reshuffles, same random picks).
-		if( Halving && options.Length > 2 ) return ChooseByHalving( options, save, target );
+		if( Halving && options.Length > 2 ) {
+			var (chosen, halvedMeans) = ChooseByHalving( options, save, target );
+			Record( game, decision, round, phase, options, halvedMeans, chosen );
+			return chosen;
+		}
 		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
@@ -57,16 +61,19 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target ) );
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
-		if( RecordDecisions ) {
-			GameState gs = game.GameState;
-			ActionScope.Initialize( gs.RootScope );
-			Spirit spirit = gs.Spirits.Single();
-			Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
-				round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen = best,
-				energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
-			} ) );
-		}
+		Record( game, decision, round, phase, options, means, best );
 		return best;
+	}
+
+	void Record( AgentGame game, DecisionSnapshot decision, int round, Phase phase, string[] options, double[] means, string chosen ) {
+		if( !RecordDecisions ) return;
+		GameState gs = game.GameState;
+		ActionScope.Initialize( gs.RootScope );
+		Spirit spirit = gs.Spirits.Single();
+		Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
+			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen,
+			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
+		} ) );
 	}
 
 	/// <summary>
@@ -78,13 +85,15 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	public List<string> Decisions { get; } = [];
 
 	/// <summary>
-	/// Sequential halving (SELFPLAY_HALVING=1): the same total of continuations as the flat search (options x n), spent in
-	/// ceil(log2 options) rounds; after each round the better half of the options (by mean so far) goes on. Close options get
-	/// many continuations, clearly bad ones few.
+	/// Sequential halving (on by default; SELFPLAY_HALVING=0 for the flat search): the same total of continuations as the flat
+	/// search (options x n), spent in ceil(log2 options) rounds; after each round the better half of the options (by mean so
+	/// far) goes on. Close options get many continuations, clearly bad ones few. 2026-12-12, against flat: River look:8 60/100
+	/// against 53 and held-out 110/200 against 102; Lightning look:16 63/100 against 53 (flat look:32: 60).
 	/// </summary>
-	public static bool Halving { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_HALVING" ) == "1";
+	public static bool Halving { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_HALVING" ) != "0";
 
-	string ChooseByHalving( string[] options, JsonObject save, int target ) {
+	/// <summary> The choice, and each option's mean over the continuations it got (options dropped early have fewer). </summary>
+	(string, double[]) ChooseByHalving( string[] options, JsonObject save, int target ) {
 		int budget = options.Length * rolloutsPerOption;
 		int rounds = (int)Math.Ceiling( Math.Log2( options.Length ) );
 		var sum = options.ToDictionary( o => o, _ => 0.0 );
@@ -99,7 +108,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 				}
 			alive = [.. alive.OrderByDescending( o => sum[o] / count[o] ).Take( (alive.Count + 1) / 2 )];
 		}
-		return alive[0];
+		return (alive[0], [.. options.Select( o => sum[o] / count[o] )]);
 	}
 
 	double Rollout( JsonObject save, string option, int rolloutSeed, int targetRound )
