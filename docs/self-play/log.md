@@ -1076,3 +1076,11 @@ these spirits at look:8.
 Engine fix (d529f0c8, found here): six cards that pick one of a Spirit's lands (Guardian Serpents, Traveler's Boon, Boon
 of Watchful Guarding, Gift of the Untamed Wild, Starlight's Apply Damage, Fiery Vengeance) threw when the Spirit had none;
 Fractured Days seed 24 put its last land in Absolute Stasis, then played Guardian Serpents.
+
+## 2026-12-12 17:01
+
+**The nine weakest at look:128 (seeds 26-40, 229 s a game, 0 errors).** Wins of 15 at look:32 / 64 / 128: Vengeance
+3/5/7, Downpour 2/5/6, Shifting Memory 3/2/5, Thunderspeaker 0/2/3, Ember-Eyed 1/0/3, Dances 0/2/2, Finder 0/4/2,
+Starlight 0/0/0, Fractured Days 0/2/0; all nine 9/22/28 of 135. Search keeps paying for Vengeance and Downpour (about
+half at 128); the rest flatten near 0-3. Starlight never wins at any budget (all Blighted Island, about round 7):
+something structural, next to look at.
