@@ -219,6 +219,8 @@ ul.tiers { margin: 2px 0 0; padding-left: 0; list-style: none; display: flex; fl
 .log-lines .log-phase { color: var(--muted); font-weight: 600; border-left-color: var(--border); }
 .log-lines .log-invaders { border-left-color: #c47f00; }
 .log-lines .log-fear-blight { border-left-color: #7b4fb3; }
+.log-lines .log-choice { color: var(--muted); font-style: italic; }
+.log-choices { margin-left: auto; margin-right: 12px; font-size: .9em; display: flex; align-items: center; gap: 4px; }
 .log-lines .log-bad { color: var(--error); font-weight: 600; border-left-color: var(--error); }
 /* Undo is an icon in the top right corner of the choices; the prompt keeps clear of it */
 .panel.decision { position: relative; }
