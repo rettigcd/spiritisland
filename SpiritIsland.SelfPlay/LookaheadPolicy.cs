@@ -147,7 +147,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// How good the board looks just after an Invader phase (higher is better): a weighted sum of hand-picked features, the
 	/// weights fitted to self-play games (see <see cref="LoadWeights"/>). Each weight is in
 	/// <see cref="Weights"/>, which SELFPLAY_EVAL ("name=value,...") can change for tuning:
-	/// - the game's result, if it ended (win +Terminal, loss -Terminal; 1000 by default);
+	/// - the game's result, if it ended (win +Terminal, loss -Terminal; 100 by default);
 	/// - Blight on the island (blight), and once the Blight card has flipped (flipped: the next run-out loses);
 	/// - Invaders, Explorer / Town / City (explorer, town, city): future damage, and in the way of a fear victory; in lands
 	///   the next Ravage hits, ravage more if their attack (after Defend) will blight the land; in lands the next Build hits,
@@ -161,8 +161,13 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// - Invaders a fear victory at this Terror Level still needs gone (block); Blight left on the Blight card (pool), and
 	///   once it has flipped (poolFlipped); the round (round: a control when fitting weights, no use in a search).
 	/// </summary>
-	/// <summary> The score of a continuation that ends the game: +Terminal for a win, -Terminal for a loss (SELFPLAY_TERMINAL, default 1000). </summary>
-	public static readonly double Terminal = double.TryParse( Environment.GetEnvironmentVariable( "SELFPLAY_TERMINAL" ), out double t ) ? t : 1000;
+	/// <summary>
+	/// The score of a continuation that ends the game: +Terminal for a win, -Terminal for a loss (SELFPLAY_TERMINAL). 100, about
+	/// five standard deviations of ordinary board scores; at 1000 one lost continuation in 8 outweighed everything else.
+	/// 2026-12-11, 100 against 1000: Sun Bright look:16 70/100 against 50, River look:8 held-out 102/200 against 96, Lightning
+	/// look:16 29/45 against 25 (and 27 at look:32).
+	/// </summary>
+	public static readonly double Terminal = double.TryParse( Environment.GetEnvironmentVariable( "SELFPLAY_TERMINAL" ), out double t ) ? t : 100;
 
 	public static double Evaluate( GameState gs ) {
 		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? Terminal : -Terminal;
