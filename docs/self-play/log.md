@@ -858,3 +858,8 @@ New tests restore every spirit at each of 200 random decisions. Breath of Darkne
 come back after the fixes; left open in engine-bugs.md.
 
 Also: Sun Bright look:16 with halving, held-out 101-300: 127/200 (64%; flat look:16 62%).
+
+## 2026-12-12 02:11
+
+The three spirits re-run after the engine fixes (look:8, seeds 1-25): Stone 8/25 (was 5), Vengeance 4/25 (was 2),
+Ember-Eyed 0/25, no errors.
