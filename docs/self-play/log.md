@@ -832,3 +832,13 @@ has 8 physical cores): 8 workers per run from now on. River 1-48 at the new spee
 
 River look:16 with halving, held-out seeds 101-300: 153/200 (76%; flat look:16 was 63% on 101-400). Losses: 34
 blighted, 10 time ran out, 3 River destroyed. With the faster runner this is ~25 s a game on 8 workers.
+
+## 2026-12-12 01:35
+
+Expert iteration step 2, first check: is rules3 a good continuation policy? Decisions now record what the inner policy
+would pick (`inner`). River look:8, 60 games, 1,745 held-out decisions: rules3 agrees with the search 33% (random 30%,
+a linear model fitted to the search 39%), regret 5.03 score points (random 7.18, model 5.19). By kind, rules3 is as
+bad as random at card plays (4.38 vs 4.47; most expensive first 4.33) and at "Activate Element Threshold?" (answering
+No costs 14.6 points). Tried as continuation rules for River (look:8, seeds 1-100, baseline 60): most expensive card
+first (`costly`) 51, always Yes at thresholds (new extra `yes`) 57. A continuation policy that copies the search more
+closely did not make the search stronger here; search budget (look:16 with halving, 76%) is the lever that works.
