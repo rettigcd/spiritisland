@@ -766,3 +766,9 @@ three-phase horizons with it queued (River 1-100, Vital Strength 1-50).
 Lightning look:16 with terminal=100, seeds 1-45 so far: 29 wins against 25 at look:16 and 27 at look:32 (1000). Made
 100 the default (all earlier numbers in this log are at 1000). Three-phase horizons are still bad with it (River 11/30,
 Vital Strength 1/28; stopped). Sun Bright held-out so far 55/83.
+
+## 2026-12-11 23:44
+
+Lightning look:16 terminal=100, all of 1-100: 53 (49 at 1000; look:32 at 1000: 60): the early lead was luck; Lightning
+still wants look:32. Vital Strength, its extras + spirit weights (vs-prof, sitesAll=3,guarded=1,fearCard=5,fear=2,
+unreached=1,cards=4) at terminal=100, seeds 1-50: 9 wins (6 at 1000; plain 4). Its best yet; trying look:16.
