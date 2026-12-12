@@ -36,6 +36,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			options = [.. options.Where( o => o != "Done" )];
 		if( PlayAll && decision.Prompt.StartsWith( "Play power card" ) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
+		// Damage to Invaders that is on offer is always dealt (seed 4, Sun Bright: Tempest stopped with a point left).
+		if( (decision.Prompt.StartsWith( "Damage" ) || decision.Prompt.StartsWith( "Do 1 point of damage" )) && options.Length > 1 )
+			options = [.. options.Where( o => o != "Done" )];
 		if( options.Length < 2 ) return options[0];
 		JsonObject save = game.Save();
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
