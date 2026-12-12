@@ -966,3 +966,24 @@ only without); over 1-150, 32 against 18. Time-ran-out losses 28 -> 18. Made Vit
 extras + cycle in SpiritProfiles, its weights in SpiritWeights, and growth decided by the rules (new
 LookaheadPolicy.SpiritRulePrompts; SELFPLAY_RULE_PROMPTS overrides, "-" for none). Plain look:8:rules3:2 reproduces
 the test games exactly.
+
+## 2026-12-12 10:21
+
+Vital Strength with the new default, seeds 1-50: look:16 18 wins (look:8 14): more search now helps (before the cycle
+rule it hurt: 0 of 16). Adding the "reclaim" extra: 15 (noise, not kept). Confirming look:16 on 51-150; look:32 on 1-50.
+
+## 2026-12-12 10:31
+
+Vital Strength, default setting, more search: look:16 on 51-150 38% (look:8 18%); look:32 on 1-50 27/50 (54%),
+losses now mostly time running out (14 Time, 9 Blighted Island). Confirming look:32 on 51-150; look:64 on 1-50.
+
+## 2026-12-12 10:52
+
+Vital Strength, default setting: look:32 on 51-150 50/100 (98 s a game); look:64 on 1-50 34/50 (68%, 187 s a game).
+The 50% target is reached at look:32. Confirming look:64 on 51-150.
+
+## 2026-12-12 11:16
+
+Vital Strength look:64 on held-out 51-150: 64/100 (64%; 21 time ran out, 15 Blighted Island). Above 50% held out: the
+low-complexity list is done. The lever was a plan from the author's win (growth by the cycle rule); with it, more
+search helps (look:8 18% -> look:64 64%) where before it hurt.

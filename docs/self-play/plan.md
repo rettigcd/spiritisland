@@ -61,7 +61,7 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Spirit | look:8:rules3:2 (1-100) | best setting | held-out |
 |---|---|---|---|
 | Shadows Flicker Like Flame | 74% | look:8:rules3:2 | **71%** (101-300) |
-| Vital Strength of the Earth | 8% | its extras + weights, growth by the author's cycle rule (default now): 28% (14/50) | 18% (51-150) |
+| Vital Strength of the Earth | 8% | its extras + weights, growth by the author's cycle rule (default now); look:64: 68% (34/50) | **64%** (51-150; look:32 50%, look:16 38%, look:8 18%) |
 | Devouring Teeth Lurk Underfoot | 89% | look:8:rules3:2 | **96%** (104/108 of 101-300) |
 | Fathomless Mud of the Swamp | 88% (38/43) | look:8:rules3:2 | **82%** (101-300) |
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |

@@ -115,3 +115,14 @@ wins, and the losses moved from time running out (28 -> 18 of 100) to the Blight
 presence (leaving that to the rules too halved the wins). All of this setting is now Vital Strength's default
 (SpiritProfiles, SpiritWeights, SpiritRulePrompts): plain `look:8:rules3:2`.
 
+With the plan fixed, more search helps again (before, look:16 made it worse):
+
+| Search | Seeds 1-50 | Seeds 51-150 | Time a game |
+|---|---|---|---|
+| look:8 | 14 (28%) | 18% | ~25 s |
+| look:16 | 18 (36%) | 38% | ~50 s |
+| look:32 | 27 (54%) | 50% | 98 s |
+| look:64 | 34 (68%) | **64%** | 187 s |
+
+At look:64 the losses are mostly time running out (21 of 36 on 51-150): it now survives but is slow to clear the board.
+
