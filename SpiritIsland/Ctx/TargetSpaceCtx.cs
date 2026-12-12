@@ -97,17 +97,24 @@ public class TargetSpaceCtx( Spirit self, SpaceSpec target ) : IHaveASpirit {
 
 	public Task<Space[]> PushDahan( int countToPush ) => Push( countToPush, Human.Dahan );
 
+	/// <summary>
+	/// "Any number" (int.MaxValue, which a quota never counts down) is the number here now, so a piece pushed back in
+	/// (Confounding Mists next door) isn't pushed again, for ever (self-play, Serpent seed 29: Retreat). A finite count is
+	/// kept as it is: a piece that can't leave (Stubborn Solidity) still uses one up.
+	/// </summary>
+	int AtMostWhatIsHere( int count, ITokenClass[] groups ) => count == int.MaxValue ? Space.SumAny( groups ) : count;
+
 	/// <returns>Spaces pushed too.</returns>
 	public async Task PushUpTo( int countToPush, params ITokenClass[] groups ) {
 		await SourceSelector
-			.UseQuota(new Quota().AddGroup( countToPush, groups ))
+			.UseQuota(new Quota().AddGroup( AtMostWhatIsHere( countToPush, groups ), groups ))
 			.PushUpToN(Self);
 	}
 
 	public async Task<Space[]> Push( int countToPush, params ITokenClass[] groups ) {
 		List<Space> destinations = [];
 		await SourceSelector
-			.UseQuota(new Quota().AddGroup( countToPush, groups ))
+			.UseQuota(new Quota().AddGroup( AtMostWhatIsHere( countToPush, groups ), groups ))
 			.ConfigDestination( d=>d.Track( to => destinations.Add(to) ) )
 			.PushN( Self );
 		return destinations.Distinct().ToArray();
