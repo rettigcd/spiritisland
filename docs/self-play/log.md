@@ -879,3 +879,9 @@ better, 88 worse). Defaults kept. Second time a win-predicting fit makes the sea
 predicting the result from a position is not the same as ranking moves. A next try would fit to the search's own
 values (the option means in the decisions records) rather than to game results. The default on 26-40: 216/555 (39%),
 as on 1-25.
+
+## 2026-12-12 03:17
+
+look:32 with halving, held-out: River 101-200 86/100 (look:16 with halving 80 on those seeds); Lightning 201-300 67/100
+(look:16: 67), so Lightning 101-300 139/200 (70%; look:16 61%). For the spirits the evaluation suits, search budget keeps
+paying; River's losses at look:32 are 8 blighted, 3 destroyed, 3 time.
