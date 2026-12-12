@@ -9,8 +9,11 @@ static public class Move_Extension {
 			throw new ArgumentException("Moving Tokens must be done from the .Move method for events to work properly",nameof(reason));
 
 		var (removed,removedHandler) = await source.SourceAsync( token, count, reason );
-		if( 0<removed.Count )
+		if( 0<removed.Count ) {
 			await removedHandler(removed);
+			if( Log.TokenRemovedFromLand.For( source, removed.Removed, removed.Count, reason ) is { } entry )
+				ActionScope.Current.Log( entry );
+		}
 
 		return removed;
 	}
