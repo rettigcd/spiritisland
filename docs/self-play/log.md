@@ -670,3 +670,10 @@ spirit study. Testing the horizon next (1 and 3 Invader phases).
 
 Vital Strength horizon, seeds 1-50, with the Majors profile and cards=4: one Invader phase 1 win, three phases 1 win
 (two phases: 6). Two stays best. Vital Strength is parked at ~12% (6/50); asked the author whether to move on.
+
+## 2026-12-11 21:35
+
+Vital Strength parked (~12%); moved on per the author. Devouring Teeth, look:8:rules3:2 with the default weights:
+seeds 1-100 89 wins; held-out 101-300 104/108 when paused (96%). Fathomless Mud, seeds 1-100: 38/43 when paused (88%).
+Runs stopped at the author's request ("pause"); rest: Mud's held-out check, Rising Heat, Sun Bright Whirlwind, then
+back to Vital Strength.
