@@ -665,3 +665,8 @@ Dahan weight, River's had none, and sitesAll/guarded nothing): 5 wins. Continuat
 (SELFPLAY_PROFILES override): 6; with cards=4: 6. A replay (seed 2) still ends with 12-16 energy unspent; with cards=4 it
 gains 4 cards in 10 rounds instead of 1. Every hand-made change so far lands at 5-6 of 50. Added a second game to the
 spirit study. Testing the horizon next (1 and 3 Invader phases).
+
+## 2026-12-11 19:22
+
+Vital Strength horizon, seeds 1-50, with the Majors profile and cards=4: one Invader phase 1 win, three phases 1 win
+(two phases: 6). Two stays best. Vital Strength is parked at ~12% (6/50); asked the author whether to move on.
