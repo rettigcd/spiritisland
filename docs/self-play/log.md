@@ -1027,3 +1027,11 @@ these; they need plans. Two more engine fixes, each its own commit (for main):
   event: a look:64 worker passed 4 GB in seconds (now ~100 MB). And its Earth slot was compared with a new Track, so the
   shared-slot rule never applied (ruling note in engine-bugs.md). Found with SELFPLAY_TRACE_ROLLOUTS=1 (new: each
   continuation's option and picks to stderr), which showed 13,653 short continuations in 25 s, not one endless one.
+
+## 2026-12-12 13:34
+
+Serpent after the leak fix, look:32 seeds 26-40: 6/15 (2 before), one 40-minute timeout (seed 29). That was a third
+engine bug, fixed in its own commit (a4eb7f0c, for main): Retreat (Terror Level 3) pushing "any number" of
+Explorers/Towns into a land with Confounding Mists, which pushes each arrival on: the "any number" quota never
+counts down, so the same pieces bounced between the two lands for ever. "Any number" is now the pieces in the land at
+the start. Seed 29 now plays out in 41 s.
