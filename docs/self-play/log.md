@@ -677,3 +677,13 @@ Vital Strength parked (~12%); moved on per the author. Devouring Teeth, look:8:r
 seeds 1-100 89 wins; held-out 101-300 104/108 when paused (96%). Fathomless Mud, seeds 1-100: 38/43 when paused (88%).
 Runs stopped at the author's request ("pause"); rest: Mud's held-out check, Rising Heat, Sun Bright Whirlwind, then
 back to Vital Strength.
+
+## 2026-12-11 21:53
+
+First expert-iteration step: does a non-linear evaluation explain wins better than the linear one? Pure-Python comparison
+(scratch script; no numpy here) on the logged features, 4-fold cross-validation grouped by game:
+- Vital Strength (150 games): logistic best in every fold (held-out AUC 0.68-0.75); a one-layer MLP and boosted depth-2
+  trees overfit (train loss well below, held-out above).
+- River (900 games, 7,192 positions): a tie. Held-out AUC logistic 0.76-0.81, MLP(4) 0.77-0.81, boosted 0.75-0.81.
+With these ~25 whole-board totals, non-linearity adds nothing; the limit is the features (no positions: which land has
+the Dahan, the Defend, the Invaders), not the model. Next for the evaluation: per-land features, then more games.
