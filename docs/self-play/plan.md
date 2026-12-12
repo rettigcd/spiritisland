@@ -71,7 +71,9 @@ The low-complexity list is done (all above 50% held out). **Since then (2026-12-
 search.** Several "weak" spirits only needed budget: at look:32, seeds 101-130, Volcano 60%, Wounded Waters 57%, Heart
 of the Wildfire 53%, Stone 50% (all 1-4 of 15 at look:16). Still at 0-3 of 15 at look:32 (seeds 26-40): Vengeance,
 Shifting Memory, Downpour, Serpent (memory cap), Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
-For those: look:64, then a plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game).
+At look:64 (26-40): Serpent, once three engine bugs were fixed, about half (23/45 with 101-130); Downpour, Vengeance
+5/15, Finder 4, Thunderspeaker, Dances, Fractured Days, Shifting Memory 2, Starlight, Ember-Eyed 0. For those: a
+plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game).
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a

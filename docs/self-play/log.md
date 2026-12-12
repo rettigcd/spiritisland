@@ -1035,3 +1035,8 @@ engine bug, fixed in its own commit (a4eb7f0c, for main): Retreat (Terror Level 
 Explorers/Towns into a land with Confounding Mists, which pushes each arrival on: the "any number" quota never
 counts down, so the same pieces bounced between the two lands for ever. "Any number" is now the pieces in the land at
 the start. Seed 29 now plays out in 41 s.
+
+## 2026-12-12 13:43
+
+Serpent after its three fixes, look:64: seeds 26-40 9/15, held-out 101-130 14/30 (47%; 14 Blighted Island, 2 Serpent
+destroyed). About half overall (23/45), from 2/15 before the fixes: Serpent's weak results were mostly the engine.
