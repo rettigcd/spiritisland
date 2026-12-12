@@ -22,6 +22,11 @@ public class PickGroups(int selectCount, params GrowthGroup[] groups) {
 		Groups = [..Groups, group];
 	}
 
+	/// <summary> Drops groups added after the first <paramref name="count"/> (Starlight's restore re-adds them, perhaps onto a game that has them already). </summary>
+	public void KeepFirst( int count ) {
+		if( count < Groups.Length ) Groups = Groups[..count];
+	}
+
 	// --------  Instance Tracking  ---------
 	public void Reset() {
 		foreach( var group in Groups )

@@ -1,8 +1,16 @@
 ﻿namespace SpiritIsland;
-public class CompoundPresenceTrack( params IPresenceTrack[] parts ) 
-	: IPresenceTrack
-{
-	readonly IPresenceTrack[] _parts = parts;
+public class CompoundPresenceTrack : IPresenceTrack {
+
+	public CompoundPresenceTrack( params IPresenceTrack[] parts ) {
+		_parts = parts;
+		// A part reveals a slot itself when presence is taken from that slot (Track.SourcedTokenAsync), not only through
+		// RevealAsync below, so pass on every part's reveal: without this, placing presence never told the spirit (Starlight's
+		// Energy and card plays never grew, and its slots' effects never ran). Found by the self-play runner.
+		foreach( IPresenceTrack part in parts )
+			part.TrackRevealedAsync += OnTrackRevealed;
+	}
+
+	readonly IPresenceTrack[] _parts;
 
 	public IEnumerable<Track> RevealOptions => _parts.SelectMany(p=>p.RevealOptions);
 
@@ -18,18 +26,14 @@ public class CompoundPresenceTrack( params IPresenceTrack[] parts )
 	}
 
 	public async Task<bool> RevealAsync( Track track ){
-		foreach(var part in _parts) {
-			if( await part.RevealAsync( track ) ) {
-				await OnTrackRevealed(track);
-				return true;
-			}
-		}
+		foreach(var part in _parts)
+			if( await part.RevealAsync( track ) ) return true; // (the part's reveal event is passed on)
 		return false;
 	}
 
-	async Task OnTrackRevealed(Track track){
+	async Task OnTrackRevealed( TrackRevealedArgs args ){
 		if(TrackRevealedAsync is not null)
-			await TrackRevealedAsync( new TrackRevealedArgs(track));
+			await TrackRevealedAsync( args );
 	}
 
 	public event Func<TrackRevealedArgs,Task>? TrackRevealedAsync;
