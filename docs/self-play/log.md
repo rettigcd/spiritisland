@@ -772,3 +772,8 @@ Vital Strength 1/28; stopped). Sun Bright held-out so far 55/83.
 Lightning look:16 terminal=100, all of 1-100: 53 (49 at 1000; look:32 at 1000: 60): the early lead was luck; Lightning
 still wants look:32. Vital Strength, its extras + spirit weights (vs-prof, sitesAll=3,guarded=1,fearCard=5,fear=2,
 unreached=1,cards=4) at terminal=100, seeds 1-50: 9 wins (6 at 1000; plain 4). Its best yet; trying look:16.
+
+## 2026-12-11 23:50
+
+Sun Bright Whirlwind held-out (101-300), look:16:rules3:2, terminal=100, damage rule: 123/200 = 62% (55 Blighted
+Island, 18 time ran out, 4 destroyed). Done. Of the low-complexity spirits only Vital Strength is left.

@@ -62,7 +62,7 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Devouring Teeth Lurk Underfoot | 89% | look:8:rules3:2 | **96%** (104/108 of 101-300) |
 | Fathomless Mud of the Swamp | 88% (38/43) | look:8:rules3:2 | **82%** (101-300) |
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
-| Sun Bright Whirlwind | 40% | look:16: 50%; trying look:32 + damage rule | |
+| Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | **62%** (101-300) |
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
