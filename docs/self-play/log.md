@@ -940,3 +940,12 @@ Two more checks of the values-fitted evaluation. Keeper at look:8 seeds 1-25: 14
 did not carry over; stays on the defaults). Thunderspeaker fitted on its own: 100 recorded games (seeds 101-200, 8 wins),
 held-out R^2 0.56; on seeds 1-50, 4 -> 1 wins. Fitting the evaluation, to results or to the search's values, has now
 failed for every spirit tried except Wounded Waters; the weak spirits' losses aren't in what the features can see.
+
+## 2026-12-12 09:40
+
+A human win with Vital Strength of the Earth (web game, seed 100, Terror Level 2 in round 10) reviewed from its save:
+reviews/vital-strength-human-seed100.md. The policy loses the same seed in round 6. The win came from a two-round growth
+cycle (presence into a new land, then G2 there: Defend 3 and a card), Dahan moved into the defended lands, and Stillness
+on the worst Builds, with one Major never repeated. The save didn't say which cards were played or what destroyed
+pieces, so two logging changes followed: the engine now logs pieces destroyed, removed or abducted from a land
+(875fdbe9, engine-only, for main), and the web keeps each prompt and choice in the saved log (bbf26ff6).
