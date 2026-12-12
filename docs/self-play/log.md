@@ -911,3 +911,13 @@ groups, and a pick there used a charge. Fixed (Fast/Slow only, with a test). loo
 but 7.6 rounds (was 6.5) and 3.0 fear cards (was 1.4); with the new `elements` feature (elements a turn from the tracks)
 at 1: 2 wins. A scan of every spirit's Growth picks (rules3, seeds 1-3) found no other non-growth action offered there.
 Thunderspeaker and Downpour also tried with a 1- and 3-phase horizon (0-1 wins of 25): horizon is not their problem.
+
+## 2026-12-12 05:31
+
+Engine sweeps on the current build: rules3 on all 37 spirits, seeds 1-200 (7,400 games, 25 s), random seeds 1-1000
+(37,000 games) and look:4 seeds 41-60 (740 games, 12.5 min; 191 wins, 26%): no errors, crashes or timeouts.
+
+`elements` (elements a turn from the presence tracks) at weight 1: the 12 weakest spirits at look:8, seeds 26-40, 10 -> 16
+wins of 180 (9 games better, 3 worse); but all 37 at look:4, seeds 41-60, 191 -> 171 of 740 (32 better, 52 worse; the
+weak ones no better there). Left at 0. Starlight (`costly`+`major`) and Dances (`costly`) in the continuations: 0/25 each.
+Thunderspeaker seed 2 written out for expert review (reviews/thunderspeaker-seed2.md).
