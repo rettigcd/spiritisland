@@ -41,12 +41,15 @@ namespace SpiritIsland.SelfPlay;
 /// - defend: Defend and skip-the-Invaders powers target the land about to Ravage with most damage its Defend won't stop.
 /// - stack: a power that gathers Dahan targets a sacred site where the most Dahan can come together.
 /// - newsite: presence goes where it makes a new sacred site (Vital Strength: Defend 3 there), not onto one.
+/// - cycle: Growth alternates between a new land and making it a sacred site. While a land holds exactly 1 presence, the group
+///   placing presence at range 0 (Vital Strength's G2: a card and Defend 3 there); otherwise not that group. From the
+///   author's Vital Strength win (reviews/vital-strength-human-seed100.md). Wants "newsite" to place onto that land.
 /// - yes: "Activate Element Threshold?" is always Yes (the search says Yes; River data 2026-12-12: No cost 14.6 points).
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -90,6 +93,11 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 	string Growth( GameState gs, string[] opts ) {
 		Spirit spirit = gs.Spirits.Single();
+		if( Has( "cycle" ) && spirit.Hand.Count > 1 ) {
+			string[] here = [.. opts.Where( o => o.Contains( "Place Presence(0)" ) )];
+			if( here.Length > 0 && spirit.Presence.Lands.Any( l => spirit.Presence.CountOn( l ) == 1 ) ) return Any( here );
+			if( here.Length > 0 && here.Length < opts.Length ) opts = [.. opts.Where( o => !here.Contains( o ) )];
+		}
 		bool reclaimNow = spirit.Hand.Count <= 1
 			|| Has( "reclaim" ) && spirit.DiscardPile.Count > 0
 				&& spirit.Hand.Count( c => c.Cost <= spirit.Energy + spirit.EnergyPerTurn ) < spirit.NumberOfCardsPlayablePerTurn;

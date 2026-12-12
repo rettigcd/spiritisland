@@ -97,11 +97,21 @@ for the damage and fear its own cards lack.
 | The same at +-30 | 9 |
 | The same at look:16 | 0 of 16 (2 at look:8 on those seeds) |
 | Weights refitted on 150 games of the best setting | 5 |
-| The best setting with sequential halving (now the default) | **10 (20%)** |
+| The best setting with sequential halving | 10 (20%); 8 on a rerun |
+| + `cycle` in the continuations only (growth still searched) | 9 |
+| + `cycle` deciding growth in the real game (presence still placed by search): **now the default** | **14 (28%)**; seeds 51-150: **18%** against 10% |
+| + `cycle` deciding growth and presence placement | 7 |
 
 More search makes it worse, not better (look:16 twice): the evaluation points the wrong way for this spirit, and a
 harder search exploits that more. Fitting weights to predict the win does not fix it either: the fit learns what goes
 with winning, not what to aim for. What is likely missing is a plan over many rounds (Dahan stacked in defended lands,
 cards drawn for damage), which a two-phase search scored by a board evaluation does not find. Candidates: an expert's
 notes on a few losses, or a plan-level rule written from them.
+
+The first plan-level rule came from the author's win (reviews/vital-strength-human-seed100.md): growth alternates a
+presence into a new land with G2 (range 0) onto it, a sacred site and a card every two rounds. As a rule (`cycle`) the
+search still overrode it; deciding growth by the rule outright (LookaheadPolicy.SpiritRulePrompts) nearly doubled the
+wins, and the losses moved from time running out (28 -> 18 of 100) to the Blight card. The search still places the
+presence (leaving that to the rules too halved the wins). All of this setting is now Vital Strength's default
+(SpiritProfiles, SpiritWeights, SpiritRulePrompts): plain `look:8:rules3:2`.
 

@@ -29,6 +29,27 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// <summary> Play cards while any is affordable (never "Done" in "Play power card"); SELFPLAY_PLAYALL=0 turns it off. </summary>
 	public static bool PlayAll { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_PLAYALL" ) != "0";
 
+	/// <summary>
+	/// Prompts the inner policy decides in the real game, without search: SELFPLAY_RULE_PROMPTS (a regex; "-" for none)
+	/// if set, else the spirit's own entry in <see cref="SpiritRulePrompts"/>.
+	/// </summary>
+	static System.Text.RegularExpressions.Regex? RulePromptsFor( string spirit )
+		=> Environment.GetEnvironmentVariable( "SELFPLAY_RULE_PROMPTS" ) is { Length: > 0 } r ? (r == "-" ? null : new( r ))
+			: SpiritRulePrompts.TryGetValue( spirit, out string? own ) ? new( own ) : null;
+
+	/// <summary>
+	/// Per spirit, prompts left to the rules. Vital Strength: growth, by the "cycle" rule (the author's two-round cycle: a new
+	/// land, then G2 there), with the search still placing the presence: 14 of 50 (seeds 1-50) and 18 of 100 (51-150)
+	/// against 8 and 10 with growth searched (2026-12-12).
+	/// </summary>
+	public static readonly IReadOnlyDictionary<string, string> SpiritRulePrompts = new Dictionary<string, string> {
+		["Vital Strength of the Earth"] = "^Select Growth",
+	};
+
+	System.Text.RegularExpressions.Regex? _rulePrompts;
+	bool _rulePromptsRead;
+	IPolicy? _innerPolicy;
+
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
 		string[] options = decision.Options;
 		// A played card is always resolved: skipping it only looked better when the inner policy aimed it badly.
@@ -40,6 +61,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		if( (decision.Prompt.StartsWith( "Damage" ) || decision.Prompt.StartsWith( "Do 1 point of damage" )) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
 		if( options.Length < 2 ) return options[0];
+		// Prompts left to the inner policy, not searched (see RulePromptsFor): a plan the rules follow.
+		if( !_rulePromptsRead ) { _rulePrompts = RulePromptsFor( game.GameState.Spirits.Single().SpiritName ); _rulePromptsRead = true; }
+		if( _rulePrompts is not null && _rulePrompts.IsMatch( decision.Prompt ) ) return (_innerPolicy ??= Policies.Create( Inner, _rnd.Next() )).Choose( game, decision );
 		JsonObject save = game.Save();
 		var (round, phase) = (game.GameState.RoundNumber, game.GameState.Phase);
 		// The Invader phase to look past: this round's, or next round's if this round's is over.
@@ -201,9 +225,12 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// "vf1": fitted (valuefit) to the search's own values, the chosen option's mean, over 35,835 decisions of all 37 spirits
 	/// at look:8 (seeds 61-70), 2026-12-12. Worse than the defaults overall (look:4, seeds 41-60: 164 wins against 191), but
 	/// for Wounded Waters 23 wins against 12 over three seed sets (look:4 41-60 and 81-100, look:8 1-25).
+	/// Vital Strength: the defaults with its own changes (hand-set, 2026-12-11: sacred sites everywhere, fear, cards; 9 of 50
+	/// against 4-6).
 	/// </summary>
 	public static readonly IReadOnlyDictionary<string, string> SpiritWeights = new Dictionary<string, string> {
 		["Wounded Waters Bleeding"] = Vf1,
+		["Vital Strength of the Earth"] = "sitesAll=3,guarded=1,fearCard=5,fear=2,unreached=1,cards=4",
 	};
 
 	const string Vf1 = "armed=-0.915,bank=-0.261,blight=3.252,block=-0.109,build=6.362,cards=-0.063,city=15.691,dahan=1.890,destroyed=-2.661,"

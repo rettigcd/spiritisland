@@ -949,3 +949,20 @@ cycle (presence into a new land, then G2 there: Defend 3 and a card), Dahan move
 on the worst Builds, with one Major never repeated. The save didn't say which cards were played or what destroyed
 pieces, so two logging changes followed: the engine now logs pieces destroyed, removed or abducted from a land
 (875fdbe9, engine-only, for main), and the web keeps each prompt and choice in the saved log (bbf26ff6).
+
+## 2026-12-12 10:10
+
+Vital Strength, the author's growth cycle as a rule: new extra `cycle` (while a land has exactly 1 presence, the growth
+group placing presence at range 0 - G2, a card and a sacred site there; otherwise not that group). New switch
+SELFPLAY_RULE_PROMPTS (regex): prompts the inner policy decides in the real game, unsearched. Best setting (vs-prof +
+its weights), seeds 1-50: baseline 8 (10 before; noise), +cycle in continuations only 9 (fewer Blighted Island, 23 vs 29,
+more time ran out, 18 vs 13), +cycle with growth left to the rules **14**, growth and presence placement both left to
+the rules 7. rules3 alone, 200 seeds: 0 and 1 wins. Confirming growth-by-cycle on 51-150.
+
+## 2026-12-12 10:16
+
+Vital Strength, growth by the cycle rule confirmed on seeds 51-150: 18 wins against 10 (17 seeds won only with it, 9
+only without); over 1-150, 32 against 18. Time-ran-out losses 28 -> 18. Made Vital Strength's default: its hand-tuned
+extras + cycle in SpiritProfiles, its weights in SpiritWeights, and growth decided by the rules (new
+LookaheadPolicy.SpiritRulePrompts; SELFPLAY_RULE_PROMPTS overrides, "-" for none). Plain look:8:rules3:2 reproduces
+the test games exactly.

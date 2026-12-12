@@ -47,7 +47,7 @@ public static class SpiritProfiles {
 		["Thunderspeaker"] = ["track", "reclaim", "blight", "pick", "major"],
 		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick", "etrack"],
 		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor", "costly", "etrack"],
-		["Vital Strength of the Earth"] = ["track", "blight", "pick", "minor", "etrack"],
+		["Vital Strength of the Earth"] = ["track", "blight", "pick", "major", "cards", "afford", "dahan3", "defend", "stack", "newsite", "gather", "cycle"], // hand-tuned (spirits/vital-strength.md)
 		["Volcano Looming High"] = ["reclaim", "threat", "blight", "costly", "etrack"],
 		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat", "blight", "major"],
 		["Wounded Waters Bleeding"] = ["track", "reclaim", "site", "threat", "elements", "blight", "minor"],
