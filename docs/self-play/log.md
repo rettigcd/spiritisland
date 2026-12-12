@@ -827,3 +827,8 @@ Fixed (wait 0 ms once the engine task is complete). Also SoloGame no longer save
 checkpoints, and continuations are Quiet (no alerts, no option details). River look:8 seed 5: 42.7 s -> 12.5 s, with
 identical decisions; tests 1945/1945. In a batch, 48 River games take 90 s on 16 workers and 85 s on 8 (the machine
 has 8 physical cores): 8 workers per run from now on. River 1-48 at the new speed: 28 wins (58%), as before.
+
+## 2026-12-12 01:22
+
+River look:16 with halving, held-out seeds 101-300: 153/200 (76%; flat look:16 was 63% on 101-400). Losses: 34
+blighted, 10 time ran out, 3 River destroyed. With the faster runner this is ~25 s a game on 8 workers.
