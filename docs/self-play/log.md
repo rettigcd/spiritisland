@@ -808,3 +808,9 @@ look:16 gave at terminal 1000, at half its cost). Confirming on 101-300 (102/200
 
 Sequential halving, River look:8 held-out (101-300): 110/200 against 102 without. A gain on both seed sets. Checking
 Lightning look:16 with it (53/100 without; look:32 60) before making it the default.
+
+## 2026-12-12 00:35
+
+Lightning look:16 with halving, seeds 1-100: 63 wins (53 flat; flat look:32 60). Sequential halving is now the
+default (SELFPLAY_HALVING=0 for flat), and decisions are recorded under it too. Confirming Lightning look:16 on
+101-300; Vital Strength's best setting with halving on 1-50.
