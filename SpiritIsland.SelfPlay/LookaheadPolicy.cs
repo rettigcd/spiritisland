@@ -147,6 +147,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 			var rnd = new Random( rolloutSeed );
 			Determinize.Reshuffle( copy.GameState, rnd );
+			if( TraceRollouts ) Console.Error.WriteLine( $"rollout start: {option} seed {rolloutSeed}" );
 			copy.Select( copy.GetDecision()!.Version, option );
 			IPolicy policy = Policies.Create( Inner, rnd.Next() );
 			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k ) {
@@ -154,6 +155,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 				if( g.RoundNumber > targetRound || g.RoundNumber == targetRound && g.Phase == Phase.Slow ) break;
 				long c0 = System.Diagnostics.Stopwatch.GetTimestamp();
 				string pick = policy.Choose( copy, next );
+				if( TraceRollouts ) Console.Error.WriteLine( $"  {next.Prompt} -> {pick}" );
 				if( Profile ) Interlocked.Add( ref ChooseTicks, System.Diagnostics.Stopwatch.GetTimestamp() - c0 );
 				copy.Select( next.Version, pick );
 			}
@@ -168,6 +170,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			}
 			return value;
 		} ).GetAwaiter().GetResult();
+
+	/// <summary> SELFPLAY_TRACE_ROLLOUTS=1: each continuation's option and picks to stderr (for a continuation that never ends). </summary>
+	static readonly bool TraceRollouts = Environment.GetEnvironmentVariable( "SELFPLAY_TRACE_ROLLOUTS" ) == "1";
 
 	/// <summary> SELFPLAY_ROLLOUT_CHECKPOINTS=1: continuations save checkpoints as a real game does (off: ~15% faster). </summary>
 	public static readonly bool SaveInRollouts = Environment.GetEnvironmentVariable( "SELFPLAY_ROLLOUT_CHECKPOINTS" ) == "1";

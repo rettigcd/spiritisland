@@ -1016,3 +1016,14 @@ Two engine bugs from the look:32 sweep, fixed in their own commits (for main):
   saves the checkpoint at a decision.
 The four gainers at look:32 on held-out seeds 101-130: Volcano 18/30 (60%), Wounded Waters 17/30 (57%), Heart of the
 Wildfire 16/30 (53%), Stone 15/30 (50%). For these, look:32 alone takes them to about half.
+
+## 2026-12-12 12:39
+
+The ten weakest at look:64 (seeds 26-40): Downpour 5/15, Vengeance 5, Serpent 5 (of 10 finished), Finder 4,
+Thunderspeaker 2, Dances 2, Fractured Days 2, Shifting Memory 2, Starlight 0, Ember-Eyed 0. Budget alone won't carry
+these; they need plans. Two more engine fixes, each its own commit (for main):
+- ba634721 Visions of a Shifting Future read the top Invader card of an empty deck (Fractured Days seed 35).
+- d0dab064 Serpent: the card-play track's Earth stand-in was static, so every Serpent game stayed alive through its
+  event: a look:64 worker passed 4 GB in seconds (now ~100 MB). And its Earth slot was compared with a new Track, so the
+  shared-slot rule never applied (ruling note in engine-bugs.md). Found with SELFPLAY_TRACE_ROLLOUTS=1 (new: each
+  continuation's option and picks to stderr), which showed 13,653 short continuations in 25 s, not one endless one.
