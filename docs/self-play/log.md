@@ -745,3 +745,12 @@ The score of a game-ending continuation: +-1000 is 40-60 standard deviations of 
 
 River look:8 with SELFPLAY_TERMINAL=100, seeds 1-100: 53 wins (47 at 1000). Confirming on 101-300 (44% before);
 Vital Strength with it on 1-50.
+
+## 2026-12-11 23:21
+
+SELFPLAY_TERMINAL=100 (a game-ending continuation scores +-100 instead of +-1000):
+- Sun Bright Whirlwind look:16, seeds 1-100: 70 wins (50 at 1000; on the first 56 seeds 42 against 29). The biggest
+  single gain since the fitted weights. look:32 at 1000 was 53/75 when stopped (cheaper to use t100 at 16). Confirming
+  on 101-300.
+- River look:8 held-out so far 91/177 against 87 on the same seeds at 1000 (1-100: 53 against 47): small.
+- Vital Strength look:8 seeds 1-50: 5 wins (4).
