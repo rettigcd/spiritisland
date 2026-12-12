@@ -22,6 +22,7 @@ public static class GameRunner {
 		IPolicy? policy = null;
 		var meter = new PowerMeter();
 		var features = new List<Dictionary<string, double>>();
+		List<object[]> lands = [];
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
@@ -43,6 +44,7 @@ public static class GameRunner {
 					featuresRound = game.GameState.RoundNumber;
 					ActionScope.Initialize( game.GameState.RootScope );
 					features.Add( LookaheadPolicy.Features( game.GameState ) );
+					lands.Add( LandSnapshot( game.GameState ) );
 				}
 				string choice = policy.Choose( game, d );
 				trace?.Invoke( $"[{decisions}] {d.Prompt}  ({d.Options.Length} options) -> {choice}" );
@@ -54,7 +56,7 @@ public static class GameRunner {
 		}
 		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error )
 			with { Powers = meter.Score, PowerCards = meter.Cards, PowerTiers = meter.Tiers, PowersByRound = meter.ByRound, EnergyByRound = meter.EnergyByRound };
-		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features );
+		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
 	}
 
@@ -62,12 +64,26 @@ public static class GameRunner {
 	/// the game's result, one JSON line per round (for fitting <see cref="LookaheadPolicy"/>'s weights). </summary>
 	static readonly string? FeaturesDir = Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
 
-	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features ) {
+	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features, List<object[]> lands ) {
 		Directory.CreateDirectory( FeaturesDir! );
 		string name = new string( setup.Spirit.Where( char.IsLetter ).ToArray() ) + "-" + gameSeed + ".jsonl";
-		File.WriteAllLines( Path.Combine( FeaturesDir!, name ), features.Select( f => System.Text.Json.JsonSerializer.Serialize( new {
-			spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, fearCards = rec.FearCardsEarned, f
+		File.WriteAllLines( Path.Combine( FeaturesDir!, name ), features.Select( ( f, i ) => System.Text.Json.JsonSerializer.Serialize( new {
+			spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, fearCards = rec.FearCardsEarned, f, lands = lands[i]
 		} ) ) );
+	}
+
+	/// <summary> Per land, for designing position-aware features offline: label, terrain, Explorers, Towns, Cities, Dahan,
+	/// Blight, own presence, Defend, whether the face-up Ravage / Build card matches it, and its neighbours. </summary>
+	static object[] LandSnapshot( GameState gs ) {
+		Spirit spirit = gs.Spirits.Single();
+		bool M( InvaderSlot slot, Space s ) => slot.Cards.Any( c => c.MatchesCard( s ) );
+		return [.. gs.Spaces_Existing.Where( s => !s.SpaceSpec.IsOcean ).Select( s => new {
+			l = s.SpaceSpec.Label, t = new[] { Terrain.Mountain, Terrain.Jungle, Terrain.Sands, Terrain.Wetland }.FirstOrDefault( s.SpaceSpec.Is ).ToString(),
+			e = s.Sum( Human.Explorer ), tw = s.Sum( Human.Town ), c = s.Sum( Human.City ), d = s.Sum( Human.Dahan ),
+			b = s.Blight.Count, p = spirit.Presence.CountOn( s ), df = s.Defend.Count,
+			r = M( gs.InvaderDeck.Ravage, s ), bu = M( gs.InvaderDeck.Build, s ),
+			adj = s.Adjacent.Where( a => !a.SpaceSpec.IsOcean ).Select( a => a.SpaceSpec.Label ).ToArray()
+		} )];
 	}
 
 	static GameRecord Record( Setup setup, string policy, int gameSeed, int agentSeed, AgentGame? game, int decisions, int options, long ms, string? error ) {
