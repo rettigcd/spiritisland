@@ -147,7 +147,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// How good the board looks just after an Invader phase (higher is better): a weighted sum of hand-picked features, the
 	/// weights fitted to self-play games (see <see cref="LoadWeights"/>). Each weight is in
 	/// <see cref="Weights"/>, which SELFPLAY_EVAL ("name=value,...") can change for tuning:
-	/// - the game's result, if it ended (win +1000, loss -1000);
+	/// - the game's result, if it ended (win +Terminal, loss -Terminal; 1000 by default);
 	/// - Blight on the island (blight), and once the Blight card has flipped (flipped: the next run-out loses);
 	/// - Invaders, Explorer / Town / City (explorer, town, city): future damage, and in the way of a fear victory; in lands
 	///   the next Ravage hits, ravage more if their attack (after Defend) will blight the land; in lands the next Build hits,
@@ -161,8 +161,11 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// - Invaders a fear victory at this Terror Level still needs gone (block); Blight left on the Blight card (pool), and
 	///   once it has flipped (poolFlipped); the round (round: a control when fitting weights, no use in a search).
 	/// </summary>
+	/// <summary> The score of a continuation that ends the game: +Terminal for a win, -Terminal for a loss (SELFPLAY_TERMINAL, default 1000). </summary>
+	public static readonly double Terminal = double.TryParse( Environment.GetEnvironmentVariable( "SELFPLAY_TERMINAL" ), out double t ) ? t : 1000;
+
 	public static double Evaluate( GameState gs ) {
-		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? 1000 : -1000;
+		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? Terminal : -Terminal;
 		var w = Weights;
 		return Features( gs ).Sum( f => w[f.Key] * f.Value );
 	}
