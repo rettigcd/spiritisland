@@ -11,7 +11,9 @@ public static class LogFilter {
 
 	/// <summary> The line to show for an entry; null for one that is not shown. </summary>
 	public static LogLineView? From( ILogEntry entry ) {
-		if( entry is DecisionLogEntry or ExceptionEntry ) return null; // what you chose you already know; a failure is reported as an error
+		if( entry is ExceptionEntry ) return null; // a failure is reported as an error
+		// every prompt and what was picked: kept so a saved game can be read back afterwards (the client hides them unless asked)
+		if( entry is DecisionLogEntry ) return new LogLineView( "choice", Clean( entry.Msg( Log.LogLevel.Info ) ) );
 		// Pieces moving and being replaced are Debug detail to the engine, but players want them. The rest of the Debug detail is on the board.
 		if( entry is TokenMovedArgs moved ) return moved.Count == 0 ? null : new LogLineView( "move", Clean( entry.Msg( Log.LogLevel.Info ) ), Move: MoveOf( moved ) );
 		if( entry is TokenReplacedArgs replaced ) return replaced.RemovedCount == 0 ? null : new LogLineView( "move", Clean( entry.Msg( Log.LogLevel.Info ) ) );

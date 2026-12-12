@@ -378,6 +378,9 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 
 		// and asking again later - the picks since the checkpoint are replayed - neither loses nor repeats any of it
 		( await player.ReadAsync() ).Log.ShouldBe( player.Last.Log );
+
+		// each prompt and what was picked is kept, so a saved game can be read back
+		player.Last.Log.ShouldContain( l => l.Kind == "choice" && l.Text.Contains( ": " ) );
 	}
 
 	[Fact]

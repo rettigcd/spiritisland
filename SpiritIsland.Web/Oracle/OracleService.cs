@@ -93,13 +93,15 @@ public sealed class OracleService( IGameFiles files ) {
 	/// <summary> Up to here is the log of what happened before the checkpoint; the lines after it are the action in progress. </summary>
 	static OracleResponse Respond( GameRecord record, SessionState state, string[] picks )
 		=> new( record.Id, record.CheckpointVersion, picks, state.Static.StaticVersion, state.View, state.Decision, state.Result,
-			Latest( [.. record.Log ?? [], .. state.LogPending] ), LockedPicks: picks.Length == 0 ? 0 : state.LockedPicks );
+			[.. record.Log?.TakeLast( SentLogLines ) ?? [], .. state.LogPending], LockedPicks: picks.Length == 0 ? 0 : state.LockedPicks );
 
 	/// <summary> Said when picks that drew cards were left out (see <see cref="GameRecord.LockedPicks"/>). </summary>
 	public const string UndoRefused = "You have seen the power cards you drew, so the picks that drew them can't be undone.";
 
-	/// <summary> Only the most recent lines are kept and sent. </summary>
-	const int MaxLogLines = 600;
+	/// <summary> The most lines kept in the saved game: enough for a whole game, choices included, so it can be read back. </summary>
+	const int MaxLogLines = 3000;
+	/// <summary> The most saved lines sent with each response (the action in progress adds its own): what a player scrolls back through. </summary>
+	const int SentLogLines = 600;
 	static LogLineView[] Latest( IEnumerable<LogLineView> lines ) => [.. lines.TakeLast( MaxLogLines )];
 
 	readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();

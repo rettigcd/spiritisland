@@ -27,7 +27,7 @@ public sealed record SeatRecord( string Token, string Name, string? ClaimCode = 
 /// </summary>
 /// <param name="Version">The game's version when it was saved (<see cref="MultiplayerGame.Version"/>).</param>
 /// <summary> One line of the table's log: what a committed action logged, with the version it made and the seat that did it. </summary>
-/// <param name="Kind">For colouring: "phase", "invaders", "fear-blight", "bad" or "other" (see <see cref="View.LogFilter"/>).</param>
+/// <param name="Kind">For colouring: "phase", "invaders", "fear-blight", "bad", "move", "choice" or "other" (see <see cref="View.LogFilter"/>).</param>
 /// <param name="Step">The step the game was in (an Invader-phase line is not the spirit's own, though seat 0 committed it).</param>
 public sealed record TableLogLine( int Version, int Seat, string Kind, string Text, string Step = "", View.LogMoveView? Move = null, View.LogInvaderView? Invader = null, View.LogNoticeView? Notice = null ) {
 	public JsonNode ToJson() => new JsonArray( Version, Seat, Kind, Text, Step, JsonSerializer.SerializeToNode( Move ), JsonSerializer.SerializeToNode( Invader ), JsonSerializer.SerializeToNode( Notice ) );
@@ -40,8 +40,8 @@ public sealed record TableLogLine( int Version, int Seat, string Kind, string Te
 
 public sealed record MultiGameRecord( string Id, GameConfiguration Config, SeatRecord[] Seats, int Version, JsonObject Game, bool Over = false, TableLogLine[]? Log = null, string? OverOutcome = null, string? OverCause = null ) {
 
-	/// <summary> The most lines kept: the log is what a player scrolls back through, not a record of the game. </summary>
-	public const int MaxLogLines = 600;
+	/// <summary> The most lines kept: enough for a whole game, choices included, so a finished game can be read back. </summary>
+	public const int MaxLogLines = 3000;
 
 
 	public JsonObject ToJson() {

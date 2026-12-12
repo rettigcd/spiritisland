@@ -205,7 +205,7 @@ public sealed class TableService( MultiGameHost host, SeatPresence presence ) {
 	/// </summary>
 	static CommittedView[] SinceFromTheLog( MultiplayerGame game, MultiGameRecord record, int seat, int version, SubmitOutcome outcome )
 		=> outcome != SubmitOutcome.Rejected ? [] : [.. LogShown( game, record )
-			.Where( l => version < l.Version && l.Seat != seat && l.Kind != "move" ) // (the board shows the moves: the notice is for what they meant)
+			.Where( l => version < l.Version && l.Seat != seat && l.Kind is not ("move" or "choice") ) // (the board shows the moves, and the picks are detail: the notice is for what they meant)
 			.GroupBy( l => (l.Version, l.Seat) )
 			.Select( g => new CommittedView( g.Key.Version, g.Key.Seat, [.. g.Select( l => l.Text )] ) )];
 

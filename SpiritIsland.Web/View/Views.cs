@@ -15,7 +15,8 @@ public record OracleResponse( string GameId, int CheckpointVersion, string[] Pic
 	int LockedPicks = 0, string? Note = null );
 
 /// <summary> One line of the game log. </summary>
-/// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move" or "other".</param>
+/// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move", "other",
+/// or "choice" (a prompt and what was picked: "Select Growth: Reclaim All").</param>
 /// <param name="Move">Set when the line is a piece moving, so a client can show it.</param>
 /// <param name="Invader">Set when the line is something the invaders did in one land.</param>
 /// <param name="Notice">Set when the line is something the players must be shown and acknowledge.</param>

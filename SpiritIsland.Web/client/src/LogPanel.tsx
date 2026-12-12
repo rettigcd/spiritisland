@@ -1,15 +1,19 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LogLineView } from './api/model';
+
+const SHOW_CHOICES = 'log.showChoices';
 
 /**
  * What has happened in the game, oldest first, in a dialog laid over the game (opened from the menu, closed with the button,
  * Escape or a click outside it), kept scrolled to the newest line. The server decides what is shown (round and phase markers,
  * what the invaders did, blight, fear, presence destroyed, the end of the game) and sends the most recent lines. A line's kind
- * only picks its colour.
+ * picks its colour; "choice" lines (each prompt and what was picked) are hidden unless "Show choices" is ticked (remembered).
  */
 export function LogPanel({ log, onClose }: { log: readonly LogLineView[]; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLOListElement>(null);
+  const [showChoices, setShowChoices] = useState(() => localStorage.getItem(SHOW_CHOICES) === '1');
+  const lines = showChoices ? log : log.filter(l => l.kind !== 'choice');
 
   // The browser's own modal dialog: it blocks the page behind it and handles Escape and focus.
   useEffect(() => {
@@ -21,7 +25,7 @@ export function LogPanel({ log, onClose }: { log: readonly LogLineView[]; onClos
   useEffect(() => {
     const el = box.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [log.length]);
+  }, [lines.length]);
 
   return (
     <dialog
@@ -31,10 +35,18 @@ export function LogPanel({ log, onClose }: { log: readonly LogLineView[]; onClos
     >
       <div class="log-head">
         <h2>Log</h2>
+        <label class="log-choices">
+          <input type="checkbox" checked={showChoices} onChange={e => {
+            const on = e.currentTarget.checked;
+            setShowChoices(on);
+            localStorage.setItem(SHOW_CHOICES, on ? '1' : '0');
+          }} />
+          Show choices
+        </label>
         <button type="button" onClick={onClose}>Close</button>
       </div>
       <ol ref={box} class="log-lines">
-        {log.map((line, i) => (
+        {lines.map((line, i) => (
           <li key={i} class={`log-${line.kind}`}>{line.text}</li>
         ))}
       </ol>

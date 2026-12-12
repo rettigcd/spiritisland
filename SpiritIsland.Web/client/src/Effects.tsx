@@ -29,7 +29,9 @@ export function useEffects(spaces: readonly SpaceView[], log: readonly LogLineVi
     const speed = savedSpeed();
     if (!before || speed === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const land = new Map(geometry.map(g => [g.id, g]));
-    let changes = changesBetween(before.spaces, spaces, newLines(before.log, log), (a, b) => land.get(a)?.adjacent.includes(b) ?? false);
+    // (a choice line says what was picked, not what happened: a pick that only logs its choice still counts as logging nothing)
+    const happened = newLines(before.log, log).filter(l => l.kind !== 'choice');
+    let changes = changesBetween(before.spaces, spaces, happened, (a, b) => land.get(a)?.adjacent.includes(b) ?? false);
     if (changes.length > MOST) changes = changes.filter(c => c.kind === 'invader');
 
     const steps = schedule(before.spaces, spaces, changes, geometry, TIMES[speed]);
