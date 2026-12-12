@@ -112,6 +112,53 @@ public class Finder_Tests : BoardAGame {
 		} ).ShouldComplete();
 	}
 
+	/// <summary> A slow card resolved during Fast (Resolve Slow Action) destroys an Explorer: Responsibilities to the Dead
+	/// destroys a presence at the end of that action, and the actions end in order (found by the self-play runner: Finder
+	/// seed 30, look:32, "Error SI01: Disposing ... but .Current is ..."). </summary>
+	[Fact]
+	public async Task SlowCardResolvedDuringFast_ThatDestroys_EndsCleanly() {
+		Space a3 = _gameState.Tokens[_gameState.Island.Boards[0][3]];
+		a3.Given_HasTokens( "1E@1" );
+		_spirit.Energy = 1;
+		_spirit.AddActionFactory( PowerCard.ForDecorated( SpiritIsland.BranchAndClaw.PoisonedDew.ActAsync ) );
+		_spirit.AddActionFactory( new ResolveSlowDuringFast() );
+		_gameState.Phase = Phase.Fast;
+
+		await _spirit.SelectAndResolveActionsForTest( _gameState ).AwaitUser( u => {
+			u.NextDecision.HasPrompt( "Select Fast to resolve" ).Choose( "Resolve Slow Action" );
+			u.NextDecision.HasPrompt( "Select action to make fast." ).Choose( "Poisoned Dew $1 (Slow)" );
+			u.NextDecision.HasPrompt( "Poisoned Dew: Target Space" ).Choose( "A3" );
+			u.NextDecision.HasPrompt( "Select Presence to Destroy" ).ChooseFirst();
+		} ).ShouldComplete( "Fast" );
+
+		a3.Summary.ShouldNotContain( "E@1" );
+	}
+
+	/// <summary> As above, but the presence destroyed at the end of the action is the last one: the game is lost, and that
+	/// is what comes out (it used to be hidden by "Error SI01", the inner action not handing back to the outer one). </summary>
+	[Fact]
+	public async Task SlowCardResolvedDuringFast_DestroyingTheLastPresence_LosesTheGame() {
+		foreach( var land in _spirit.Presence.Lands.ToArray() )
+			land.Init( _spirit.Presence.Token, 0 );
+		Space a3 = _gameState.Tokens[_gameState.Island.Boards[0][3]];
+		a3.Given_HasTokens( "1E@1" );
+		a3.Init( _spirit.Presence.Token, 1 );
+		_spirit.Energy = 0;
+		_spirit.AddActionFactory( PowerCard.ForDecorated( SpiritIsland.BranchAndClaw.PoisonedDew.ActAsync ) );
+		_spirit.AddActionFactory( new ResolveSlowDuringFast() );
+		_gameState.Phase = Phase.Fast;
+
+		await Should.ThrowAsync<GameOverException>( async () =>
+			await _spirit.SelectAndResolveActionsForTest( _gameState ).AwaitUser( u => {
+				u.NextDecision.HasPrompt( "Select Fast to resolve" ).Choose( "Resolve Slow Action" );
+				u.NextDecision.HasPrompt( "Select action to make fast." ).Choose( "Poisoned Dew $1 (Slow)" );
+				u.NextDecision.HasPrompt( "Poisoned Dew: Target Space" ).Choose( "A3" );
+				u.NextDecision.HasPrompt( "Select Presence to Destroy" ).ChooseFirst();
+			} )
+		);
+		_spirit.Presence.IsOnIsland.ShouldBeFalse();
+	}
+
 	async Task Do_Growth2( string fromTrack, string destination ){
 		await _spirit.DoGrowthForTestsAsync(_gameState).AwaitUser( u=>{
 			u.NextDecision.HasPrompt("Select Growth").Choose("Place Presence(1)");

@@ -218,9 +218,17 @@ public sealed class ActionScope : IAsyncDisposable {
 	}
 
 	public async ValueTask DisposeAsync() {
-		if(_endOfThisAciton != null)
-			await _endOfThisAciton.InvokeAsync(this);
+		try {
+			if(_endOfThisAciton != null)
+				await _endOfThisAciton.InvokeAsync(this);
+		} finally {
+			// (even when an end-of-action step throws, e.g. destroying the last presence ends the game: otherwise the outer
+			// action finds this one still current and reports SI01 instead. Found by the self-play runner: Finder seed 30.)
+			HandBackToOuterScope();
+		}
+	}
 
+	void HandBackToOuterScope() {
 		var current = Container.Current;
 		if(current != this) 
 			throw new Exception($"Error SI01: Disposing {Category}/{Id} but .Current is {current.Category}/{current.Id}");
