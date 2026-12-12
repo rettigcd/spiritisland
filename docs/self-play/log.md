@@ -885,3 +885,15 @@ as on 1-25.
 look:32 with halving, held-out: River 101-200 86/100 (look:16 with halving 80 on those seeds); Lightning 201-300 67/100
 (look:16: 67), so Lightning 101-300 139/200 (70%; look:16 61%). For the spirits the evaluation suits, search budget keeps
 paying; River's losses at look:32 are 8 blighted, 3 destroyed, 3 time.
+
+## 2026-12-12 04:28
+
+All 37 spirits at look:16 (halving) on held-out seeds 26-40: 252/555 (45%) against 216 at look:8. 18 spirits gain, 7 lose
+(Volcano 7 -> 1, Sun Bright 8 -> 6, Ocean 14 -> 12); the weakest ten stay at 0-2 of 15 either way. Table in all-spirits.md.
+
+Engine fixes from these runs: Terror Stalks the Land recursed to a stack overflow (Breath of Darkness, 7 games), and a
+move whose piece arrived already destroyed left it half-moved; Utter a Curse of Dread and Bone had no adjacent land to
+damage; DestroyNOfClass ran out of pieces; Downpour's Water Nourishes Life's Growth destroyed a presence that wasn't
+there; Peace of the Nighttime Sky looked for itself after it was forgotten. Rulings are listed in engine-bugs.md.
+Serpent's memory cap: 2.25 GB peak on seed 36 was server GC's per-core heaps; workers now use workstation GC
+(1.4 GB, same speed), and seeds 36-40 at look:16 finish (3/5 wins).

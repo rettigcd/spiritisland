@@ -12,12 +12,11 @@ dotnet run --project SpiritIsland.SelfPlay -c Release -- --replay --spirit "Find
 
 ## Open
 
-| Games | Exception and where | Spirit #seed (policy) |
-|---|---|---|
-| 2 of 25 | Stack overflow in `TerrorStalksTheLand.ModifyRemovingAsync` <- `Space.ModifyRemoving` <- `Space.SourceAsync` (worker died). Not reproduced after the 2026-12-12 restore/leak fixes, which changed these games; may still be there | Breath of Darkness #10, #19 (look:8:rules3:2, before those fixes) |
 None. Every crash found so far is fixed (see `log.md`). That covers the `random`, `rules` and `rules2` runs; the `mc` runs
-on the 96 benchmark games; and the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
-1-400), and the per-spirit tuning runs (`rules3` with each spirit's candidate profile, seeds 1-400). New ones go here, as a table: games, exception and where, spirit #seed (policy).
+on the 96 benchmark games; the extras runs (`rules2` with every subset of the extra rules, all 37 spirits, seeds
+1-400); the per-spirit tuning runs (`rules3` with each spirit's candidate profile, seeds 1-400); and the lookahead runs
+on all 37 spirits (`look:8` and `look:16`, seeds 1-40). New ones go here, as a table: games, exception and where, spirit #seed (policy).
+Set `SELFPLAY_STACK=1` to print an error's whole stack.
 
 ## Rulings made while fixing (for the author to review)
 
@@ -35,3 +34,8 @@ on the 96 benchmark games; and the extras runs (`rules2` with every subset of th
 - **Boon of Swarming Bedevilment** now grants Defend for the *target* Spirit's presence, as its text says (it used the caster's). It, Encompassing Ward and Downpour's Rain and Mud now give their Defend at once, in every land: before, a land got it only once a piece next arrived or left there.
 - **Loyal Guardian** offers to Bring only as many presence as were in the land when the Dahan left. Presence that cannot move (Settle Into Hunting-Grounds) was otherwise offered forever.
 - **A board added by Dream of the Untouched Land** has no spirit of its own (a solo game then has 2 boards and 1 spirit). Effects that act "on each board" for that board's spirit (fear cards such as Overseas Trade Seems Safer) now use the first spirit for it; they used to fail.
+- **Terror Stalks the Land** (Breath of Darkness) now abducts a destroyed Invader only when it is itself the only Invader in the land (and not in the Endless Dark). It used to fire on any removal there, including its own abduction, which recursed until the stack overflowed.
+- **A piece that arrives already destroyed** (`Move.Apply`), e.g. an Invader abducted with 0 Health because Strife lowered it: the move now ends as a destroy; nothing arrives.
+- **Option order after a restore** (`CountDictionary` now keeps insertion order): option lists come out in the order pieces arrived, so a damaged City can now be listed after the undamaged ones. Option text is unchanged.
+- **Water Nourishes Life's Growth** (Downpour) asks to destroy a presence for a Blight only if Downpour has a presence in the target land: a range bonus can target a land without one.
+- **Peace of the Nighttime Sky** offers its own repeat only while the card is still in play to forget. If Gift of Twinned Days repeats it after it was forgotten, that second resolution can't repeat again.
