@@ -114,6 +114,8 @@ public static class GameRunner {
 	public static string Describe( Exception ex ) {
 		while( ex is System.Reflection.TargetInvocationException or AggregateException && ex.InnerException is not null )
 			ex = ex.InnerException;
+		if( Environment.GetEnvironmentVariable( "SELFPLAY_STACK" ) is { Length: > 0 } )
+			Console.Error.WriteLine( ex ); // the whole stack, for finding an engine bug
 		string[] frames = ex.StackTrace?.Split( '\n' ).Select( l => l.Trim() ).Where( l => l.Length > 0 ).ToArray() ?? [];
 		string frame = frames.FirstOrDefault( l => l.StartsWith( "at SpiritIsland" ) ) ?? frames.FirstOrDefault() ?? "(no stack)";
 		frame = System.Text.RegularExpressions.Regex.Replace( frame, @" in .*[\\/]", " in " ); // drop the source path, keep file:line
