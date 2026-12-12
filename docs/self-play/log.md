@@ -1040,3 +1040,10 @@ the start. Seed 29 now plays out in 41 s.
 
 Serpent after its three fixes, look:64: seeds 26-40 9/15, held-out 101-130 14/30 (47%; 14 Blighted Island, 2 Serpent
 destroyed). About half overall (23/45), from 2/15 before the fixes: Serpent's weak results were mostly the engine.
+
+## 2026-12-12 13:44
+
+Loss reviews for the author, look:64 (the best budget): reviews/downpour-seed26.md, dances-seed26.md,
+starlight-seed27.md, ember-eyed-seed27.md. All four are Blighted Island by round 6-7 with 1-2 fear cards: they don't
+last long enough to build their engines. An expert's notes on where they go wrong are the likeliest source of a plan
+rule, as the author's Vital Strength game was.
