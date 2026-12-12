@@ -1110,3 +1110,14 @@ budget now pays. Its earlier rows (all-spirits.md, 0 at every budget) were a cri
 Regression after the Starlight and no-lands fixes: random play, all 37 spirits, seeds 1-200 (7,400 games), 0 errors. The
 seven engine fixes since the last push are cherry-picked onto local main (bc337c64 and the six before it); main passes
 1978 engine tests and the web tests (but for the page test, which needs the built client).
+
+## 2026-12-12 18:18
+
+**Duplicate option texts (new SELFPLAY_DUPES=<folder>).** After Starlight's twin "Pick element" slots, a sweep for
+decisions where the engine offers the same text twice (AgentGame numbers repeats " [2]"): random play, all 37 spirits,
+seeds 1-300 (11,100 games). Found: growth groups with two identical actions (River, Fathomless Mud, Rising Heat,
+Vengeance, Shroud, Volcano, Ocean, Thunderspeaker, Downpour), several "Resolve Slow Action" / "Repeat Card for Cost"
+at once, and same-named slots on both tracks (Downpour "water energy", Devouring Teeth "fire energy", Relentless Gaze
+"sun energy"). The first two are interchangeable. The slots are not (each advances a different track), but the web and
+the agents number repeats by position and track options always come Energy first, so a pick maps to the same slot
+after a restore. Left as is; noted.

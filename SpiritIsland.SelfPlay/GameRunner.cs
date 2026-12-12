@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using SpiritIsland.Agent;
 using SpiritIsland.Log;
 
@@ -46,6 +46,10 @@ public static class GameRunner {
 					features.Add( LookaheadPolicy.Features( game.GameState ) );
 					lands.Add( LandSnapshot( game.GameState ) );
 				}
+				// (AgentGame gives a repeated option text a " [n]" suffix)
+				if( DupesDir is not null && d.Options.Where( o => System.Text.RegularExpressions.Regex.IsMatch( o, @" \[\d+\]$" ) ).ToArray() is { Length: > 0 } dupes )
+					File.AppendAllText( Path.Combine( DupesDir, $"dupes-{Environment.ProcessId}.txt" ),
+						$"{setup.Spirit}\t{gameSeed}\t{decisions}\t{d.Prompt}\t{string.Join( " | ", dupes )}{Environment.NewLine}" );
 				if( DumpAt is { } dump && decisions == dump.At ) // SELFPLAY_DUMP_AT=<decision>,<file>: the checkpoint there, for finding an engine bug
 					File.WriteAllText( dump.File, game.Save().ToJsonString() );
 				string choice = policy.Choose( game, d );
@@ -72,7 +76,11 @@ public static class GameRunner {
 	/// <summary> SELFPLAY_FEATURES=&lt;folder&gt;: each game writes the evaluation's features at the start of every round, with
 	/// the game's result, one JSON line per round (for fitting <see cref="LookaheadPolicy"/>'s weights). </summary>
 	static readonly (int At, string File)? DumpAt = Environment.GetEnvironmentVariable( "SELFPLAY_DUMP_AT" ) is { } d && d.Split( ',', 2 ) is [var n, var f] ? (int.Parse( n ), f) : null;
-	static readonly string? FeaturesDir = Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
+	/// <summary> SELFPLAY_DUPES=&lt;folder&gt;: decisions where the engine offered the same option text twice (AgentGame numbers the
+	/// repeats " [2]") go to dupes-&lt;pid&gt;.txt there. Front ends that match picks by text can't tell such options apart
+	/// (Starlight's two "Pick element" slots). </summary>
+	static readonly string? DupesDir = Environment.GetEnvironmentVariable( "SELFPLAY_DUPES" ) is { Length: > 0 } dupesDir ? dupesDir : null;
+	static readonly string? FeaturesDir =Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
 
 	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features, List<object[]> lands ) {
 		Directory.CreateDirectory( FeaturesDir! );
