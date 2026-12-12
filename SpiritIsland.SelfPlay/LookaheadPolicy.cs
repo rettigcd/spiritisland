@@ -186,9 +186,32 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 
 	public static double Evaluate( GameState gs ) {
 		if( gs.Result is { } over ) return over.Result == GameOverResult.Victory ? Terminal : -Terminal;
-		var w = Weights;
+		var w = WeightsFor( gs.Spirits.Single().SpiritName );
 		return Features( gs ).Sum( f => w[f.Key] * f.Value );
 	}
+
+	/// <summary> The spirit's own weights (<see cref="SpiritWeights"/>) if it has them and SELFPLAY_SPIRIT_WEIGHTS isn't "0", else <see cref="Weights"/>. </summary>
+	public static IReadOnlyDictionary<string, double> WeightsFor( string spirit )
+		=> UseSpiritWeights && _spiritWeights.TryGetValue( spirit, out var w ) ? w : Weights;
+
+	static readonly bool UseSpiritWeights = Environment.GetEnvironmentVariable( "SELFPLAY_SPIRIT_WEIGHTS" ) != "0";
+
+	/// <summary>
+	/// Per-spirit weights, for spirits where another set won clearly more on held-out seeds (SELFPLAY_EVAL still applies).
+	/// "vf1": fitted (valuefit) to the search's own values, the chosen option's mean, over 35,835 decisions of all 37 spirits
+	/// at look:8 (seeds 61-70), 2026-12-12. Worse than the defaults overall (look:4, seeds 41-60: 164 wins against 191), but
+	/// for Wounded Waters 23 wins against 12 over three seed sets (look:4 41-60 and 81-100, look:8 1-25).
+	/// </summary>
+	public static readonly IReadOnlyDictionary<string, string> SpiritWeights = new Dictionary<string, string> {
+		["Wounded Waters Bleeding"] = Vf1,
+	};
+
+	const string Vf1 = "armed=-0.915,bank=-0.261,blight=3.252,block=-0.109,build=6.362,cards=-0.063,city=15.691,dahan=1.890,destroyed=-2.661,"
+		+ "elements=0.777,energy=0.284,explorer=2.489,fear=2.648,fearCard=12.868,flipped=7.367,guarded=0.393,hand=-0.587,lands=-0.273,"
+		+ "plays=3.164,pool=3.687,poolFlipped=-3.011,presence=3.963,ravage=1.664,sites=4.992,sitesAll=-2.847,town=7.807,unreached=-1.886";
+
+	static readonly Dictionary<string, IReadOnlyDictionary<string, double>> _spiritWeights
+		= SpiritWeights.ToDictionary( kv => kv.Key, kv => (IReadOnlyDictionary<string, double>)LoadWeights( kv.Value ) );
 
 	/// <summary> What <see cref="Evaluate"/> weighs, by weight name, signed so that a positive weight means "good". </summary>
 	public static Dictionary<string, double> Features( GameState gs ) {
@@ -242,7 +265,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// <summary> The evaluation's weights: these defaults, changed by SELFPLAY_EVAL ("name=value,...", inherited by workers). </summary>
 	public static readonly IReadOnlyDictionary<string, double> Weights = LoadWeights();
 
-	static Dictionary<string, double> LoadWeights() {
+	static Dictionary<string, double> LoadWeights( string over = "" ) {
 		// Fitted (scripts/fit_eval.py) to 300 River games played with an earlier fit, look:8:rules3:2 (2026-12-11); the
 		// hand-set weights before them: blight 10, flipped 40, explorer 1, town 2.5, city 4, ravage 8, build 2, dahan 1,
 		// fearCard 6, fear 0.5, presence 2, destroyed 4, energy 1, plays 2, the rest 0.
@@ -253,7 +276,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			["poolFlipped"] = 0, ["round"] = 0, ["sitesAll"] = 0, ["guarded"] = 0,
 			["bank"] = 0, ["armed"] = 0, ["elements"] = 0,
 		};
-		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
+		foreach( string pair in (over + "," + Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" )).Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );
 			if( kv.Length != 2 || !w.ContainsKey( kv[0].Trim() ) ) throw new ArgumentException( $"SELFPLAY_EVAL: bad entry '{pair}'. Names: {string.Join( ", ", w.Keys )}" );
 			w[kv[0].Trim()] = double.Parse( kv[1], System.Globalization.CultureInfo.InvariantCulture );

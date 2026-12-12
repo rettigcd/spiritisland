@@ -921,3 +921,15 @@ Engine sweeps on the current build: rules3 on all 37 spirits, seeds 1-200 (7,400
 wins of 180 (9 games better, 3 worse); but all 37 at look:4, seeds 41-60, 191 -> 171 of 740 (32 better, 52 worse; the
 weak ones no better there). Left at 0. Starlight (`costly`+`major`) and Dances (`costly`) in the continuations: 0/25 each.
 Thunderspeaker seed 2 written out for expert review (reviews/thunderspeaker-seed2.md).
+
+## 2026-12-12 05:52
+
+Expert iteration, the evaluation fitted to the search's own values instead of game results (scripts/fit_values.py: the
+chosen option's mean regressed on the features at the decision; 35,835 decisions of all 37 spirits at look:8, seeds
+61-70, 370 games, 150 wins). Held-out R^2 0.58 pooled (per spirit, 10 games each, too little). As the evaluation for
+every spirit, look:4 seeds 41-60: 164 wins against 191 (74 games better, 101 worse), with large swings both ways
+(Lightning 9 -> 1, Towering Roots 10 -> 3; Many Minds 1 -> 6, Wounded Waters 0 -> 5). Re-checked the five that gained on
+seeds 81-100: only Wounded Waters (3 -> 9) and Keeper (3 -> 6) held; Wounded Waters at look:8 seeds 1-25: 6 -> 9.
+Wounded Waters, 12 -> 23 wins over the three sets, now uses these weights ("vf1"): new per-spirit weights in
+LookaheadPolicy.SpiritWeights (SELFPLAY_SPIRIT_WEIGHTS=0 turns them off). The swings say the right evaluation differs by
+spirit; a fit per spirit needs ~100+ recorded games each.
