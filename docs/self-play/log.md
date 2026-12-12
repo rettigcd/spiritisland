@@ -1062,3 +1062,17 @@ spirits at 8 of 15 or more. Big gains: Many Minds 6 -> 12, Sun Bright 6 -> 12, R
 Sharp Fangs 9 -> 13, Vital Strength 2 -> 9 (with the growth cycle). Only Thunderspeaker drops (1 -> 0). The 0-3 group is
 unchanged: Shifting Memory, Vengeance, Downpour, Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
 Table in all-spirits.md.
+
+## 2026-12-12 15:54
+
+**Per-spirit weight tuning for the weakest spirits: noise.** One pass over the evaluation's weights (x0.5 / x2, or +1 / +3
+when 0), each variant paired seed by seed against the spirit's baseline, look:8, seeds 1-25 (scratchpad tunesp.py).
+Starlight: nothing beat the baseline (no wins anywhere). Dances and Fractured Days: many variants "beat" it 15-18 to 6-9,
+but held out (seeds 26-50) every candidate tried was even: Dances four combined 12/11, bank=1 10/9; Fractured Days
+presence=1 13/12, ravage=3 10/12; no wins. The baseline is deterministic (rerun identical), so the in-sample gains are a
+single low baseline that any change reshuffles away from. Stopped after three spirits: weights are not the lever for
+these spirits at look:8.
+
+Engine fix (d529f0c8, found here): six cards that pick one of a Spirit's lands (Guardian Serpents, Traveler's Boon, Boon
+of Watchful Guarding, Gift of the Untamed Wild, Starlight's Apply Damage, Fiery Vengeance) threw when the Spirit had none;
+Fractured Days seed 24 put its last land in Absolute Stasis, then played Guardian Serpents.
