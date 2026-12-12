@@ -57,6 +57,12 @@ public static class GameRunner {
 		if( LookaheadPolicy.Profile ) trace?.Invoke( "    profile: " + LookaheadPolicy.ProfileSummary() + $", game {sw.ElapsedMilliseconds / 1000.0:F1} s" );
 		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error )
 			with { Powers = meter.Score, PowerCards = meter.Cards, PowerTiers = meter.Tiers, PowersByRound = meter.ByRound, EnergyByRound = meter.EnergyByRound };
+		if( LookaheadPolicy.DecisionsDir is { } decisionsDir && policy is LookaheadPolicy { Decisions.Count: > 0 } searched ) {
+			Directory.CreateDirectory( decisionsDir );
+			string file = new string( setup.Spirit.Where( char.IsLetter ).ToArray() ) + "-" + gameSeed + ".jsonl";
+			File.WriteAllLines( Path.Combine( decisionsDir, file ), searched.Decisions.Prepend(
+				System.Text.Json.JsonSerializer.Serialize( new { spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds } ) ) );
+		}
 		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
 	}
@@ -75,7 +81,7 @@ public static class GameRunner {
 
 	/// <summary> Per land, for designing position-aware features offline: label, terrain, Explorers, Towns, Cities, Dahan,
 	/// Blight, own presence, Defend, whether the face-up Ravage / Build card matches it, and its neighbours. </summary>
-	static object[] LandSnapshot( GameState gs ) {
+	internal static object[] LandSnapshot( GameState gs ) {
 		Spirit spirit = gs.Spirits.Single();
 		bool M( InvaderSlot slot, Space s ) => slot.Cards.Any( c => c.MatchesCard( s ) );
 		return [.. gs.Spaces_Existing.Where( s => !s.SpaceSpec.IsOcean ).Select( s => new {
