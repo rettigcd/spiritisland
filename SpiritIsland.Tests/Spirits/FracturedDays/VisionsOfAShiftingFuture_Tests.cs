@@ -27,4 +27,24 @@ public class VisionsOfAShiftingFuture_Tests {
 
 		deck.ShouldBe( [last] );
 	}
+
+	/// <summary> Self-play (seed 35, look:64): with no Invader card left there is nothing to look at; it threw. </summary>
+	[Theory]
+	[InlineData( "Option1" )]
+	[InlineData( "Option2" )]
+	public async Task WithNoInvaderCardLeft_ItDoesNothing( string tier ) {
+		var gs = new SoloGameState( new FracturedDaysSplitTheSky(), Boards.A );
+		gs.InitMinorDeck();
+		gs.InitMajorDeck();
+		gs.Initialize();
+		var spirit = (FracturedDaysSplitTheSky)gs.Spirit;
+		gs.InvaderDeck.UnrevealedCards.Clear();
+
+		var method = typeof( FracturedDaysSplitTheSky ).Assembly.GetType( "SpiritIsland.JaggedEarth.VisionsOfAShiftingFuture" )!
+			.GetMethod( tier, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public )!;
+		await using ActionScope scope = await ActionScope.StartSpiritAction( ActionCategory.Spirit_Power, spirit );
+		await (Task)method.Invoke( null, [spirit] )!;
+
+		gs.InvaderDeck.UnrevealedCards.ShouldBeEmpty();
+	}
 }
