@@ -74,7 +74,10 @@ of the Wildfire 53%, Stone 50% (all 1-4 of 15 at look:16). Still at 0-3 of 15 at
 Shifting Memory, Downpour, Serpent (memory cap), Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
 At look:64 (26-40): Serpent, once three engine bugs were fixed, about half (23/45 with 101-130); Downpour, Vengeance
 5/15, Finder 4, Thunderspeaker, Dances, Fractured Days, Shifting Memory 2, Starlight, Ember-Eyed 0. For those: a
-plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game).
+plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game). At look:128 (26-40): Vengeance 7/15,
+Downpour 6, Shifting Memory 5, Thunderspeaker and Ember-Eyed 3, Dances and Finder 2, Fractured Days 0. Starlight's 0
+everywhere was an engine bug (its tracks never took effect, fixed 77b04cf9): now 37% at look:64 (101-130). Per-spirit
+weight tuning at look:8 was noise for these (log).
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a

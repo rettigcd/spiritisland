@@ -1097,3 +1097,10 @@ found this: every Starlight game so far played a crippled spirit.
 
 After the fix, look:32, seeds 26-40: **6/15** (was 0), 0 errors. Energy now grows (2, then 4), but it banks a lot
 (8-15 unspent by round 4); profile variants next.
+
+## 2026-12-12 18:07
+
+**Starlight after the track fix.** Profile variants at look:32 (seeds 26-40), against 6/15 with its profile (track,
+elements, blight, pick): +major 4, +cards 1, +costly+afford 0, +major+cards 2, +major+costly+afford 1; the profile
+stays. Held out, seeds 101-130: look:32 5/30 (17%), **look:64 11/30 (37%)**, 0 errors. Unlike before the fix, search
+budget now pays. Its earlier rows (all-spirits.md, 0 at every budget) were a crippled spirit.

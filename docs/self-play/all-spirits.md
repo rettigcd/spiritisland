@@ -108,6 +108,9 @@ workstation GC).
 | Fractured Days Split the Sky | 0/15 | 0/15 | 0/15 |
 | Starlight Seeks Its Form | 0/15 | 0/15 | 0/15 |
 
+Starlight's rows (0 everywhere) are from before an engine fix (77b04cf9: its presence tracks never took effect);
+after it, look:32 6/15 here, look:64 11/30 on seeds 101-130.
+
 look:32 notes. Every spirit but Thunderspeaker gains or holds against look:16, most by 2-8 games; the runs since
 look:16 also carry engine fixes (Serpent's shared track, a slow card resolved during Fast, Visions with an empty deck,
 Unearth a Beast with two triggers, "push any number") and Vital Strength's growth-cycle rule, so not all of the gain is
