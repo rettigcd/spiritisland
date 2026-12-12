@@ -1104,3 +1104,9 @@ After the fix, look:32, seeds 26-40: **6/15** (was 0), 0 errors. Energy now grow
 elements, blight, pick): +major 4, +cards 1, +costly+afford 0, +major+cards 2, +major+costly+afford 1; the profile
 stays. Held out, seeds 101-130: look:32 5/30 (17%), **look:64 11/30 (37%)**, 0 errors. Unlike before the fix, search
 budget now pays. Its earlier rows (all-spirits.md, 0 at every budget) were a crippled spirit.
+
+## 2026-12-12 18:15
+
+Regression after the Starlight and no-lands fixes: random play, all 37 spirits, seeds 1-200 (7,400 games), 0 errors. The
+seven engine fixes since the last push are cherry-picked onto local main (bc337c64 and the six before it); main passes
+1978 engine tests and the web tests (but for the page test, which needs the built client).
