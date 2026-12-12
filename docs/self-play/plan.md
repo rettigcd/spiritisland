@@ -67,6 +67,12 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
 | Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | 62% (101-300); with halving **64%** |
 
+The low-complexity list is done (all above 50% held out). **Since then (2026-12-12): the weakest spirits at more
+search.** Several "weak" spirits only needed budget: at look:32, seeds 101-130, Volcano 60%, Wounded Waters 57%, Heart
+of the Wildfire 53%, Stone 50% (all 1-4 of 15 at look:16). Still at 0-3 of 15 at look:32 (seeds 26-40): Vengeance,
+Shifting Memory, Downpour, Serpent (memory cap), Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
+For those: look:64, then a plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game).
+
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
 fast player without search). Learning = fit the evaluation (and later the policy) to the search's own games. Card and
