@@ -897,3 +897,9 @@ damage; DestroyNOfClass ran out of pieces; Downpour's Water Nourishes Life's Gro
 there; Peace of the Nighttime Sky looked for itself after it was forgotten. Rulings are listed in engine-bugs.md.
 Serpent's memory cap: 2.25 GB peak on seed 36 was server GC's per-core heaps; workers now use workstation GC
 (1.4 GB, same speed), and seeds 36-40 at look:16 finish (3/5 wins).
+
+## 2026-12-12 04:51
+
+Thunderspeaker (1/25 in the all-spirit run) studied and parked: spirits/thunderspeaker.md. Its income stays at 1 energy,
+so it plays one card a turn and never again Manifestation of Power and Glory; 14 variants (continuation rules, weights,
+look:16, two new features `bank` and `armed`, weight 0 by default) all win 1-4 of 25.

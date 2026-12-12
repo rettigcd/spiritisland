@@ -168,7 +168,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// - Dahan (dahan); fear cards earned (fearCard) and fear in the pool (fear);
 	/// - presence on the island (presence) and destroyed (destroyed); the engine: energy and card plays a turn (energy, plays);
 	/// - sacred sites uncounted past 2 (sitesAll) and Dahan in sacred-site lands (guarded): weight 0 unless set, for spirits
-	///   whose sacred sites defend (Vital Strength);
+	///   whose sacred sites defend (Vital Strength); Energy saved (bank) and Dahan in lands with presence (armed): weight 0
+	///   unless set, for spirits that fight with Dahan or save up for costly cards (Thunderspeaker);
 	/// - coverage: lands with presence (lands), sacred sites up to 2 (sites), invaded lands beyond range 1 of all presence
 	///   (unreached); cards in hand (hand) and owned, played ones too (cards);
 	/// - Invaders a fear victory at this Terror Level still needs gone (block); Blight left on the Blight card (pool), and
@@ -229,6 +230,8 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		f["hand"] = spirit.Hand.Count;
 		f["cards"] = spirit.Hand.Count + spirit.DiscardPile.Count + spirit.InPlay.Count;
 		f["energy"] = spirit.Presence.EnergyPerTurn;
+		f["bank"] = spirit.Energy;
+		f["armed"] = lands.Sum( l => l.Sum( Human.Dahan ) );
 		f["plays"] = spirit.Presence.CardPlayPerTurn;
 		f["round"] = gs.RoundNumber;
 		return f;
@@ -246,6 +249,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			["dahan"] = 0, ["fearCard"] = 1.458, ["fear"] = 0.834, ["presence"] = 0, ["destroyed"] = 0, ["energy"] = 1.416, ["plays"] = 4.713,
 			["lands"] = 1.026, ["sites"] = 1.136, ["unreached"] = 3.982, ["hand"] = 0, ["cards"] = 1.324, ["block"] = 0.682, ["pool"] = 0.878,
 			["poolFlipped"] = 0, ["round"] = 0, ["sitesAll"] = 0, ["guarded"] = 0,
+			["bank"] = 0, ["armed"] = 0,
 		};
 		foreach( string pair in (Environment.GetEnvironmentVariable( "SELFPLAY_EVAL" ) ?? "").Split( ',', StringSplitOptions.RemoveEmptyEntries ) ) {
 			string[] kv = pair.Split( '=' );
