@@ -933,3 +933,10 @@ seeds 81-100: only Wounded Waters (3 -> 9) and Keeper (3 -> 6) held; Wounded Wat
 Wounded Waters, 12 -> 23 wins over the three sets, now uses these weights ("vf1"): new per-spirit weights in
 LookaheadPolicy.SpiritWeights (SELFPLAY_SPIRIT_WEIGHTS=0 turns them off). The swings say the right evaluation differs by
 spirit; a fit per spirit needs ~100+ recorded games each.
+
+## 2026-12-12 05:59
+
+Two more checks of the values-fitted evaluation. Keeper at look:8 seeds 1-25: 14 -> 8 with the pooled fit (its look:4 gain
+did not carry over; stays on the defaults). Thunderspeaker fitted on its own: 100 recorded games (seeds 101-200, 8 wins),
+held-out R^2 0.56; on seeds 1-50, 4 -> 1 wins. Fitting the evaluation, to results or to the search's values, has now
+failed for every spirit tried except Wounded Waters; the weak spirits' losses aren't in what the features can see.
