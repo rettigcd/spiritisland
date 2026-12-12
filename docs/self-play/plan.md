@@ -40,7 +40,10 @@ the author judge the play. Method:
 - What generalizes (reading the Invader cards ahead, defending the land about to Ravage) goes into the shared rules.
 
 Where it stands: the lookahead (`look`, `LookaheadPolicy`) with evaluation weights fitted to its own games
-(`SELFPLAY_FEATURES` + `scripts/fit_eval.py`; now the defaults) is the policy. `look:8:rules3:2` (two Invader phases ahead):
+(`SELFPLAY_FEATURES` + `scripts/fit_eval.py`; now the defaults) is the policy. `look:8:rules3:2` (two Invader phases ahead).
+Defaults since 2026-12-11/12: a game-ending continuation scores +-100 (was 1000) and sequential halving spends the
+rollouts (was flat); the tables below were measured before those unless they say so. Each helped on every spirit tried
+(River, Lightning, Sun Bright); Lightning now gets look:32's strength at look:16.
 
 | Spirit | rules3 | look:8:rules3:2 | look:16:rules3:2 | look:32:rules3:2 |
 |---|---|---|---|---|
@@ -72,17 +75,19 @@ would be the learned parts, not a replacement; genetic algorithms only for a few
 1. Evaluation: non-linear models tie the linear one on today's ~25 whole-board totals (log, 2026-12-11), so first
    position-aware inputs. Records now carry a per-land snapshot (SELFPLAY_FEATURES); design features offline on them.
 2. A learned continuation policy (copy the search's choices), replacing rules3 inside rollouts; then a fast player.
-3. Cheaper search: sequential halving (built, SELFPLAY_HALVING=1, untested), shorter rollouts once the evaluation is good,
-   profile the restore cost.
+3. Cheaper search: sequential halving is now the default (as strong at half the rollouts); continuations keep no
+   checkpoints (13% faster). Profile (River look:8): playing continuations is ~88% of the time, nearly all in the engine
+   (the inner policy ~2%), restoring ~10%. Next: shorter continuations once the evaluation is good; the engine's step
+   cost (a thread handoff per decision).
 4. Expert review: the author may annotate losses (Vital Strength first); annotated decisions become test positions.
 
-Vital Strength is parked at ~12%: spirits/vital-strength.md has the study and what was tried.
+Vital Strength is parked at 18%: spirits/vital-strength.md has the study and every attempt. More search makes it
+worse, so its evaluation is what is wrong; an expert's notes on its losses are the most promising next step.
 
 Open:
 - The all-spirit picture with the fitted lookahead (look:8 is ~50 s a game on 16 cores, so a sample of seeds per spirit),
   to find which spirits the River-fitted weights do not suit.
-- Cost: look:32 is ~160 s a game. Cheaper ways to the same strength: fewer rollouts where options are clearly apart
-  (successive halving), or not searching decisions where the rules are already good (damage assignment).
+- Cost: not searching decisions where the rules are already good (damage assignment).
 - Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
   a Lightning-only fit (33/100 against 42).
 - Harder settings once the author wants them: adversaries, other boards.
