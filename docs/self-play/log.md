@@ -863,3 +863,10 @@ Also: Sun Bright look:16 with halving, held-out 101-300: 127/200 (64%; flat look
 
 The three spirits re-run after the engine fixes (look:8, seeds 1-25): Stone 8/25 (was 5), Vengeance 4/25 (was 2),
 Ember-Eyed 0/25, no errors.
+
+## 2026-12-12 02:24
+
+More search, now that it is cheap. Lightning look:32 with halving, held-out 101-200: 72/100 (look:16 with halving on the
+same seeds: 55), ~75 s a game on 8 workers. The eight weakest spirits at look:16 (seeds 1-10): 2 wins of 80 (look:8: 0 on
+those seeds), so for them search budget is not the lever; their evaluation or continuation rules are (as Vital Strength).
+Fractured Days' Visions of a Shifting Future threw on the last Invader card (2 games at look:16); fixed, with a test.
