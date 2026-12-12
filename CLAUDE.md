@@ -44,6 +44,8 @@ Things that need several files to see:
 
 - **Plans in progress are named `plan.md`**, one per topic folder under `docs/` (e.g. `docs/multi-spirit/plan.md`), often with a `log.md` beside it. The plan holds the present and future only; the log is the append-only past. (Older names such as `Current-Plan.md` were renamed to this; `docs/WebClient-Plan.md` predates the convention.)
 
+- **Engine bug fixes get their own commits, apart from branch work**, so they can be cherry-picked to `main` without the branch. A fix commit holds only the fix and its test (engine, expansions, `SpiritIsland.Mcp`, `SpiritIsland.Tests`): no feature code, no branch docs, nothing that needs the branch to build. Note the fix in the branch's log in a separate commit.
+
 - Source files are CRLF in the working tree (`core.autocrlf`); match neighbours and edit with the Edit tool. `sed -i` in Git Bash silently converts CRLF to LF.
 - `.mcp.json` and `artwork-cleanup-plan.md` are intentionally untracked; don't commit them. `todo.txt`, `bugs.txt`, `totest.txt` are the author's own notes.
 - Power card artwork in `artwork/powers/` is committed; keep the artist footer until the images are replaced.
