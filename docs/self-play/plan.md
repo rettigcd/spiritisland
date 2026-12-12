@@ -47,7 +47,7 @@ rollouts (was flat); the tables below were measured before those unless they say
 
 | Spirit | rules3 | look:8:rules3:2 | look:16:rules3:2 | look:32:rules3:2 |
 |---|---|---|---|---|
-| River Surges in Sunlight | 0% | ~45% (400 seeds) | **63%** (101-400), 60% (1-100) | - |
+| River Surges in Sunlight | 0% | ~45% (400 seeds) | 63% (101-400), 60% (1-100); with halving **76%** (101-300) | - |
 | Lightning's Swift Strike | 0.5% | ~41% (400 seeds) | 49% (1-100); with halving **61%** (101-300), 63% (1-100) | **62%** (101-400), 60% (1-100) |
 | Eyes Watch from the Trees | 21% | **92%** (101-300), 97% (1-100) | - | - |
 

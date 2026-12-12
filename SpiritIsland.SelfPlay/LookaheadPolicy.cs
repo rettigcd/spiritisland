@@ -70,8 +70,11 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		GameState gs = game.GameState;
 		ActionScope.Initialize( gs.RootScope );
 		Spirit spirit = gs.Spirits.Single();
+		// What the continuations' own policy would pick here (a fresh one, so the game's random stream is untouched): the
+		// baseline a learned continuation policy has to beat.
+		string inner = Policies.Create( Inner, 0 ).Choose( game, decision );
 		Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
-			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen,
+			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen, inner,
 			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
 		} ) );
 	}
