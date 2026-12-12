@@ -731,3 +731,12 @@ most-invaders rule 33%); regret 49.6 score points a decision against the search'
 way from random to the search. No better than the rules on aiming and pushing; not yet worth putting in the
 continuations. Next for it: option features that say what the option does (the card's effect on that land), and labels
 less noisy than 8 rollouts.
+
+## 2026-12-11 22:57
+
+Rising Heat held-out (101-300), look:8:rules3:2: 137/200 = 69% (59 Blighted Island). Done.
+Sun Bright Whirlwind look:8 with the damage rule: 43/100 (40 before). Vital Strength with play-all off (seeds 1-32): 3
+wins, the same as with it.
+The score of a game-ending continuation: +-1000 is 40-60 standard deviations of ordinary board scores (sd 16-24, about
+-80..+20), so one lost continuation in 8 outweighs everything else. Testing SELFPLAY_TERMINAL=100: River look:8 seeds
+1-59 so far 34 wins against 29 at 1000. Sun Bright look:16 with it running.
