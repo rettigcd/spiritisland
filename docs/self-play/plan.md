@@ -92,6 +92,8 @@ Open:
   fixed, still 0-2 of 25. Replays of Starlight (banks $7 it never spends) and Dances (makes $0 cards Impending) show
   plans the continuations don't have, not broken rules. For these, weight and rule tweaks don't move the result:
   next is a learned continuation policy (step 2) or an expert's notes on a loss (step 4).
+- Evaluation fitted to the search's own values (scripts/fit_values.py): worse than the defaults overall, better for
+  Wounded Waters only, which now uses it (`LookaheadPolicy.SpiritWeights`, the place for any spirit's own weights).
 - Cost: not searching decisions where the rules are already good (damage assignment).
 - Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
   a Lightning-only fit (33/100 against 42).
