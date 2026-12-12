@@ -153,7 +153,37 @@ public sealed class Island : IHaveMemento {
 			.Select( s => (JsonNode)new JsonArray( s.Label, (int)s.NativeTerrain ) )
 			.ToArray() );
 
-		return new JsonArray( boards, terrain );
+		// Lands woven into one (Weave Together the Fabric of Place, until time passes): [ [original labels], [adjacent labels] ].
+		var woven = new JsonArray( Boards.SelectMany( b => b.Spaces_Unfiltered ).OfType<MultiSpaceSpec>().Distinct()
+			.Select( m => (JsonNode)new JsonArray(
+				new JsonArray( m.OrigSpaces.Select( s => (JsonNode)s.Label ).ToArray() ),
+				new JsonArray( m.Adjacent_Existing.Select( s => (JsonNode)s.Label ).ToArray() ) ) )
+			.ToArray() );
+
+		return new JsonArray( boards, terrain, woven );
+	}
+
+	/// <summary>
+	/// Weaves the lands that were woven when saved (<see cref="ToJson"/>'s third part) into one again, on an island whose lands are
+	/// not woven (a freshly built game). Without this a game saved while lands were woven could not be loaded (found by the
+	/// self-play runner). Joins already in place are left alone.
+	/// </summary>
+	public void RestoreWovenFromJson( JsonArray woven ) {
+		var byLabel = Boards.SelectMany( b => b.Spaces_Unfiltered ).Distinct().ToDictionary( s => s.Label );
+		var joined = new List<(MultiSpaceSpec Multi, JsonArray Adjacent)>();
+		foreach( JsonNode? node in woven ) {
+			var entry = (JsonArray)node!;
+			string[] parts = [.. ( (JsonArray)entry[0]! ).Select( n => n!.GetValue<string>() )];
+			if( byLabel.ContainsKey( string.Join( ":", parts.Order() ) ) ) continue;
+			SpaceSpec[] origs = [.. parts.Select( l => byLabel[l] )];
+			var multi = MultiSpaceSpec.Build( origs );
+			foreach( SpaceSpec orig in origs ) { orig.RemoveFromBoard(); byLabel.Remove( orig.Label ); }
+			foreach( Board board in multi.Boards ) board.AddSpace( multi );
+			byLabel[multi.Label] = multi;
+			joined.Add( (multi, (JsonArray)entry[1]!) );
+		}
+		foreach( var (multi, adjacent) in joined ) // after all joins: a woven land may border another
+			multi.SetAdjacentToSpaces( [.. adjacent.Select( n => byLabel[n!.GetValue<string>()] )] );
 	}
 
 	/// <remarks>

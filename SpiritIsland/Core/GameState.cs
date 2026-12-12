@@ -126,7 +126,11 @@ public class GameState : IHaveMemento {
 	}
 	InvaderDeck? _invaderDeck;
 
-	public void AddIslandMod( BaseModEntity mod ) => Tokens.AddIslandMod( mod );
+	public void AddIslandMod( BaseModEntity mod ) {
+		Tokens.AddIslandMod( mod );
+		// (it otherwise counts a land only when a piece next arrives there or leaves)
+		if( mod is DynamicToken dynamic ) dynamic.UpdateAll( Spaces_Unfiltered );
+	}
 	public void RemoveIslandMod( BaseModEntity mod ) => Tokens.RemoveIslandMod( mod );
 
 	public void AddToAllActiveSpaces( BaseModEntity mod ) {
@@ -477,6 +481,8 @@ public class GameState : IHaveMemento {
 			Island.RestoreTerrainFromJson( (JsonArray)json[1]! );
 		else
 			Island = Island.FromJson( json );
+		if( json.Count > 2 ) // (a save from before woven lands were saved has none)
+			Island.RestoreWovenFromJson( (JsonArray)json[2]! );
 	}
 
 	#endregion

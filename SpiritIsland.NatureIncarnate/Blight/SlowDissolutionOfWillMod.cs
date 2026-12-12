@@ -22,7 +22,8 @@ class SlowDissolutionOfWillMod : IRunBeforeInvaderPhase {
 
 	async Task DoReplace( Spirit spirit ) {
 		var replacement = _replacements[spirit];
-		SpaceToken spaceToken = await spirit.SelectAlways("Replace Presence with " + replacement.Text, spirit.Presence.Deployed);
+		SpaceToken? spaceToken = await spirit.SelectAlways("Replace Presence with " + replacement.Text, spirit.Presence.Deployed);
+		if( spaceToken is null ) return; // no Presence in play (e.g. all of it in a land in Absolute Stasis)
 
 		await spaceToken.Destroy(); // .Destroy(spirit.Presence.Token,1);
 		await spaceToken.Space.AddAsync(replacement,1);

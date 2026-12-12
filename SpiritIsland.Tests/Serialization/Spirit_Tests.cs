@@ -661,6 +661,32 @@ public class Spirit_Tests {
 		target.GatewayToken.ShouldBeNull();
 	}
 
+	/// <summary> Found by the self-play runner (Finder #151): a gateway with an end on a woven land, after the land was unwoven.
+	/// That end no longer exists, so the gateway links nothing and is saved as none (saving used to throw). </summary>
+	[Fact]
+	public async Task FinderOfPathsUnseen_GatewayOnAnUnwovenLand_IsSavedAsNone() {
+		var gs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		gs.Initialize();
+		var finder = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)gs.Spirit;
+		gs.Tokens[gs.Board[3]].Given_ClearAll();
+		gs.Tokens[gs.Board[4]].Given_ClearAll();
+		await SpiritIsland.JaggedEarth.WeaveTogetherTheFabricOfPlace.ActAsync( finder.Target( gs.Board[3] ) ).AwaitUser( user => {
+			user.NextDecision.HasPrompt( "Join A3 to" ).Choose( "A4" );
+		} );
+		Space woven = gs.Spaces_Unfiltered.Single( s => s.Label == "A3:A4" );
+		finder.GatewayToken = new GatewayToken( finder.Presence.Token, woven, gs.Tokens[gs.Board[1]] );
+		await gs.TriggerTimePasses(); // unweaves A3:A4
+
+		var ctx = CtxFor( gs );
+		JsonObject spiritJson = finder.ToJson( ctx );
+
+		var restoredGs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		restoredGs.Initialize();
+		var target = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)restoredGs.Spirit;
+		target.RestoreFromJson( spiritJson, CtxFor( restoredGs ) );
+		target.GatewayToken.ShouldBeNull();
+	}
+
 	[Fact]
 	public void RoundTrips_FracturedDaysSplitTheSky_RandomizerPositionTimeAndDecks() {
 		var gs = new SoloGameState( new SpiritIsland.JaggedEarth.FracturedDaysSplitTheSky() );

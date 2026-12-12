@@ -17,6 +17,9 @@ public static class PowerCardRegistry {
 
 	public static PowerCard Deserialize( JsonNode json ) => _cards[json.GetValue<string>()];
 
+	/// <summary> The card with this title, if any (e.g. for a bot reading option text). </summary>
+	public static PowerCard? Find( string title ) => _cards.GetValueOrDefault( title );
+
 	public static void Register( PowerCard card ) {
 		// Aspects/multiple spirits can legitimately re-register the exact same underlying card (e.g. an
 		// aspect that doesn't touch a given starting card still re-exposes it unchanged) - only a

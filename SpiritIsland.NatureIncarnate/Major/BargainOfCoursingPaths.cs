@@ -45,13 +45,26 @@ public class BargainOfCoursingPaths {
 		async Task IHandleTokenAdded.HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
 			// Ongoing: After pieces are added or moved into the marked lands:
 
+			// Pieces this effect moves don't trigger it again: sending each marked land's pieces to the other would
+			// otherwise bounce them back and forth forever. (Kept in the action's scope, not on this token, because
+			// after a restore the two marked lands may hold separate token instances.)
+			ActionScope scope = ActionScope.Current;
+			if( scope.ContainsKey( MovingKey ) ) return;
+
 			// move those pieces directly to any 1 land.
 			Space destination = await GetDestination( args );
 			if(destination == to) return;
 
-			ActionScope.Current.Log( new Log.Debug( $"{Name} moving {args.Count} {args.Added} from {args.To.Text} to {destination.Label}" ) );
-			await args.Added.On(to).MoveTo(destination,args.Count);
+			scope.Log( new Log.Debug( $"{Name} moving {args.Count} {args.Added} from {args.To.Text} to {destination.Label}" ) );
+			scope.SafeSetNullable<object>( MovingKey, true );
+			try {
+				await args.Added.On(to).MoveTo(destination,args.Count);
+			} finally {
+				scope.SafeSetNullable<object>( MovingKey, null );
+			}
 		}
+
+		const string MovingKey = "CoursingPath:moving";
 
 		// (without this the token is saved but cannot be loaded: any rollback of a game where it is in play would fail)
 		JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag, ctx.IndexOf( _spirit ) );

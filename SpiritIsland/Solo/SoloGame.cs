@@ -212,7 +212,7 @@ public class SoloGame {
 	/// </summary>
 	/// <param name="target">For a Fast or Slow action the user picked together with its target (<see cref="EnableCombinedActions"/>): that land or spirit.</param>
 	public async Task<PendingMenu> ChooseAsync( int index, IOption? target = null ) {
-		_checkpoint = Save(); // game is sitting at the menu - what a PromptTimeout inside the action rolls back to
+		if( KeepCheckpoints ) _checkpoint = Save(); // game is sitting at the menu - what a PromptTimeout inside the action rolls back to
 		try {
 			switch( _step ) {
 
@@ -267,6 +267,7 @@ public class SoloGame {
 	/// Load(checkpoint) then AdvanceAsync(): the step that was prompting restarts from its beginning.
 	/// </summary>
 	PendingMenu Suspend() {
+		if( !KeepCheckpoints ) throw new InvalidOperationException( "A decision timed out in a game that keeps no checkpoints." );
 		Load( _checkpoint! );
 		Suspended = _checkpoint;
 		return new PendingMenu( MenuKind.Suspended, [], _checkpoint );
@@ -284,9 +285,16 @@ public class SoloGame {
 	/// </summary>
 	public int CheckpointVersion { get; private set; }
 
+	/// <summary>
+	/// False: no checkpoints are saved (a game played out and thrown away, e.g. a search's continuation, never saves or
+	/// times out, and saving is a sixth of its time). <see cref="LatestCheckpoint"/> then stays as it was, and a timeout
+	/// throws instead of rolling back to it.
+	/// </summary>
+	public bool KeepCheckpoints { get; set; } = true;
+
 	void NewCheckpoint() {
-		_checkpoint = Save();
 		++CheckpointVersion;
+		if( KeepCheckpoints ) _checkpoint = Save();
 	}
 
 	/// <summary>

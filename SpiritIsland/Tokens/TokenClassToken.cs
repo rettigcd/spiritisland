@@ -20,7 +20,8 @@ public class TokenClassToken(string label, char spaceAbrev, Img img, string? bad
 	string IToken.SpaceAbreviation => _spaceAbrev;
 	public bool HasTag(ITag tag) => tag == this || tag == BonusTag;
 
-	public ITag? BonusTag = null; // Hook for treating some things as other things
+	/// <summary> Hook for treating some things as other things: set per action with <see cref="ActionScope.SetBonusTag"/>. </summary>
+	public ITag? BonusTag => ActionScope.BonusTagOf( this );
 
 	readonly string _badge = badge ?? string.Empty;
 

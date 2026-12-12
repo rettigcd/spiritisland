@@ -68,6 +68,22 @@ public sealed class PowerCardDeck : IHaveMemento {
 
 	public PowerCard FlipNext( Spirit spirit ) => Flip( spirit, 1 )[0];
 
+	/// <summary>
+	/// For search (determinization): reshuffles the unseen cards across the piles, keeping each pile's size, so a lookahead
+	/// cannot exploit the real order. Never call this in a real game.
+	/// </summary>
+	public void ShuffleUnseen( Random rnd ) {
+		PowerCard[] all = [.. _piles.SelectMany( p => p )];
+		rnd.Shuffle( all );
+		int next = 0;
+		foreach(List<PowerCard> pile in _piles) {
+			int size = pile.Count;
+			pile.Clear();
+			pile.AddRange( all[next..(next + size)] );
+			next += size;
+		}
+	}
+
 	/// <summary> A spirit's seat is its index in the game's spirits. </summary>
 	static int SeatOf( Spirit spirit ) {
 		int seat = Array.IndexOf( GameState.Current.Spirits, spirit );

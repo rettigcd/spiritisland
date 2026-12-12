@@ -25,10 +25,10 @@ public class InvaderPhase {
 				return true;
 
 			case InvaderStep.Fear:
-				if( !await gs.Fear.ResolveNextActivatedCard() ) {
-					gs.CheckWinLoss();
+				bool resolved = await gs.Fear.ResolveNextActivatedCard();
+				gs.CheckWinLoss(); // after each card: one can earn the last fear card (Terror Level 4) before the next resolves
+				if( !resolved )
 					cursor.Step = InvaderStep.Slots;
-				}
 				return true;
 
 			case InvaderStep.Slots:

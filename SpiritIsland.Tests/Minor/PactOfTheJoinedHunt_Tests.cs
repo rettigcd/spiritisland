@@ -54,5 +54,16 @@ public class PactOfTheJoinedHunt_Tests {
 		hub.Sum( Human.Explorer ).ShouldBe( 1 );
 	}
 
+	[Fact]
+	public async Task TargetSpiritWithNoLands_DoesNothing() {
+		// Found by the self-play runner: with no land to pick, the card threw a NullReferenceException.
+		var (_, spirit, hub, _) = NewGame();
+		hub.Init( spirit.Presence.Token, 0 );
+
+		await TwoSpiritGame.Play( spirit, () => PactOfTheJoinedHunt.ActAsync( spirit.Target( spirit ) ), user => { } );
+
+		hub.Sum( Human.Explorer ).ShouldBe( 2 );
+	}
+
 
 }

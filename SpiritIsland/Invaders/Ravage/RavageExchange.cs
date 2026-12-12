@@ -227,13 +227,13 @@ public class RavageExchange( Space space, RavageOrder order, RavageParticipants 
 			.OrderBy( x => x.StrifeCount ) // smallest first
 			.ToArray();
 		foreach(var orig in strifed) {
-			// update tracking counts
 			int count = rex.Space[orig];
-			newAttackers[orig] -= count;
-			newAttackers[orig.AddStrife( -1 )] += count;
-
-			// update real tokens
-			await rex.Space.Remove1StrifeFromAsync( orig, rex.Space[orig] );
+			for(int i = 0; i < count; ++i) {
+				// update real tokens, then track what actually arrived (a mod may change it, e.g. Blistering Heat's -1 Health)
+				HumanToken now = await rex.Space.Remove1StrifeFromAsync( orig, 1 );
+				--newAttackers[orig];
+				if( 0 < rex.Space[now] ) ++newAttackers[now];
+			}
 		}
 
 		return newAttackers;

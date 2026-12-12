@@ -23,8 +23,14 @@ public class CallToGuard{
 	);
 
 	public class DamageNewInvaders : BaseModEntity, IHandleTokenAdded, IEndWhenTimePasses, ISerializableSpaceEntity {
-		public Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args )
-			=> to.Invaders.ApplyDamageTo1( 1, args.Added.AsHuman() );
+		// Only Invaders (Blight, Dahan, Beasts... added here are not damaged), and each one that arrived.
+		public async Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
+			if( !args.Added.HasTag( TokenCategory.Invader ) ) return;
+			if( args.Reason == AddReason.AsReplacement ) return; // already here: e.g. an Invader losing Strife mid-Ravage (as Keep Watch for New Incursions)
+			HumanToken added = args.Added.AsHuman();
+			for( int i = 0; i < args.Count && 0 < to[added]; ++i )
+				await to.Invaders.ApplyDamageTo1( 1, added );
+		}
 
 		JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag );
 

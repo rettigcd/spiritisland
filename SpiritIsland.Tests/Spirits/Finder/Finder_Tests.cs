@@ -70,6 +70,28 @@ public class Finder_Tests : BoardAGame {
 	}
 
 	[Fact]
+	public async Task OpenTheWays_OnlyOnceBetweenActions() {
+		// Found by the self-play runner: Open the Ways was offered again right after it resolved, so a player could change
+		// the gateway forever without taking an Action ("You may change which lands are adjacent once between Actions").
+		PowerCard card = _spirit.Hand.First( c => c.CouldActivateDuring( Phase.Slow, _spirit ) );
+		_spirit.AddActionFactory( card );
+		IActionFactory openTheWays = ((IOwnedActionFactories)_spirit).ResolveActionFactory("openTheWays");
+		_spirit.GetAvailableActions( Phase.Slow ).ShouldContain( openTheWays );
+
+		// When: the gateway is changed
+		await _spirit.ResolveActionAsync( openTheWays, Phase.Slow ).AwaitUser( u => {
+			u.NextDecision.HasPrompt( "Select 1st space to make adjacent" ).Choose( "A1" );
+			u.NextDecision.HasPrompt( "Select 2nd space to make adjacent" ).Choose( "A3" );
+		} ).ShouldComplete();
+
+		// Then: it can't be changed again until another action resolves
+		_spirit.GetAvailableActions( Phase.Slow ).ShouldNotContain( openTheWays );
+		_spirit.MarkAsResolved( card );
+		_spirit.AddActionFactory( card );
+		_spirit.GetAvailableActions( Phase.Slow ).ShouldContain( openTheWays );
+	}
+
+	[Fact]
 	public async Task ACircuitousAndWendingJourney_PushesHalfOfEachKind() {
 		// (used to throw "Cannot set Quota twice": it set a quota per kind, and a selector takes only one)
 		// Given: a land with presence, 2 explorers and 2 dahan

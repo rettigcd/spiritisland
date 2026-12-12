@@ -14,5 +14,19 @@ public class HeartTree( Spirit self ) : DefaultRangeCalculator {
 		=> base.GetTargetingRoute(source, source == _incarna.Space ? tc.ExtendRange(1) : tc);
 
 	readonly Incarna _incarna = self.Incarna;
+	readonly Spirit _self = self;
+
+	#region Json
+
+	// (without its own tag it would be saved as the default calculator, and a load would take the +1 range from Incarna away)
+	public override JsonArray ToJson( ISerializationContext ctx ) => new JsonArray( Tag, ctx.IndexOf( _self ) );
+
+	const string Tag = "HeartTree";
+
+	[ModuleInitializer]
+	internal static void RegisterSerialization()
+		=> RangeCalcRegistry.Register( Tag, ( json, ctx ) => new HeartTree( ctx.SpiritAt( json[1]!.GetValue<int>() ) ) );
+
+	#endregion Json
 
 }

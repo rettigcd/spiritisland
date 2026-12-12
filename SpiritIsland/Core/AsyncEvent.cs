@@ -15,9 +15,18 @@ public sealed class AsyncEvent<T> : IHaveMemento {
 		return this.Add( ( args ) => { action( args ); return Task.CompletedTask; } );
 	}
 
+	/// <summary>
+	/// Runs each handler once. A handler may add or remove handlers (e.g. an end-of-action effect that destroys presence,
+	/// which registers its own end-of-action check): ones added meanwhile run too, ones removed before their turn don't.
+	/// </summary>
 	public async Task InvokeAsync( T t ) {
-		foreach(Func<T, Task> handler in _handlers.Values)
-			await handler( t );
+		var invoked = new HashSet<Guid>();
+		while( true ) {
+			KeyValuePair<Guid, Func<T, Task>> next = _handlers.FirstOrDefault( pair => !invoked.Contains( pair.Key ) );
+			if( next.Value is null ) break;
+			invoked.Add( next.Key );
+			await next.Value( t );
+		}
 	}
 
 	public void Remove( Guid guid ) => _handlers.Remove( guid );

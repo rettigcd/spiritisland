@@ -25,6 +25,27 @@ public class PresenceDestroyed_Tests {
 		spirit.Presence.Destroyed.Count.ShouldBe( 1 );
 	}
 
+	/// <summary> Cmd.ReturnUpToNDestroyedToTrack (Volcano's Powered by the Furnace of the Earth). Found by the self-play runner:
+	/// it asked for as many as were destroyed (Max, not Min) and then moved the piece onto a track, which can't take one. </summary>
+	[Fact]
+	public async Task ReturningDestroyedPresence_UncoversATrackSlot() {
+		var spirit = new LightningsSwiftStrike();
+		var gameState = new SoloGameState( spirit, Boards.A );
+		Space a5 = ActionScope.Current.Spaces.Single( x => x.Label == "A5" );
+		spirit.Given_IsOn( a5, 3 );
+		await spirit.Presence.Energy.Given_RevealedNextAsync(); // a slot to cover again
+		await using ActionScope actionScope = await ActionScope.StartSpiritAction( ActionCategory.Spirit_Power, spirit );
+		await a5.Destroy( spirit.Presence.Token, 2 );
+		int revealed = spirit.Presence.Energy.Revealed.Count();
+
+		await Cmd.ReturnUpToNDestroyedToTrack( 1 ).ActAsync( spirit ).AwaitUser( user => {
+			user.NextDecision.HasPrompt( "Select Destination to return presence" ).ChooseFirst();
+		} ).ShouldComplete();
+
+		spirit.Presence.Destroyed.Count.ShouldBe( 1 ); // only 1 of the 2 returned
+		spirit.Presence.Energy.Revealed.Count().ShouldBe( revealed - 1 );
+	}
+
 	[Fact]
 	public async Task RemovingOtherTokens_DoesNotLogPresenceDestroyed() {
 		var spirit = new LightningsSwiftStrike();

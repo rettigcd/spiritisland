@@ -36,9 +36,14 @@ public class KeepWatchForNewIncursions {
 		public async Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
 			if(_used // once this turn
 				|| !args.Added.HasTag( TokenCategory.Invader )
+				// A replaced piece (e.g. losing strife mid-Ravage) was already there: not added or moved in.
+				// (Damaging it here destroyed it under the Ravage, which then crashed. Found by the self-play runner.)
+				|| args.Reason == AddReason.AsReplacement
 			) return;
 
 			var invader = args.Added.AsHuman();
+			// Used twice on one land (it can repeat): the first may already have destroyed them (found by the self-play runner).
+			if(to[invader] < 1) return;
 			int dahanCount = to.Dahan.CountAll;
 
 			CombinedDamage combinedDamage = to.CombinedDamageFor_Invaders( dahanCount );

@@ -38,7 +38,8 @@ public class SaveDahan : BaseModEntity, IEndWhenTimePasses, IModifyRemovingToken
 				space.Humans(adjCount, args.Token.AsHuman()).Heal();
 			} else {
 				// make sure our already-saved dahan stay saved
-				int maxWeCanDestroy = space.Dahan.CountAll - _maxPerAction;
+				// (at least 0: with fewer Dahan here than the allotment, it would re-save more than are being destroyed)
+				int maxWeCanDestroy = Math.Max( 0, space.Dahan.CountAll - _maxPerAction );
 				int countToReSave = args.Count - maxWeCanDestroy;
 				if( 0 < countToReSave ) {
 					args.Count -= countToReSave;

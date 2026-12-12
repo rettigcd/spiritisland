@@ -653,4 +653,103 @@ public class AgentGame_Tests {
 		var growth = PlayerObservation.BuildStatic( game )["spirit"]!["growthGroups"]!.AsArray();
 		growth.Count.ShouldBeGreaterThan( 0 );
 	}
+
+	/// <summary> Self-play, Ember-Eyed Behemoth seed 7: a restore mid-Growth offered different Incarna moves than the game it restored. </summary>
+	[Fact]
+	public void EmberEyed_RestoredMidGrowth_OffersTheSameDecision() {
+		string[] picks = [
+			"EEB- on A7 => A5", "EEB- on A5 => A4",
+			"Place Presence(0) (group: Place Presence(3,JungleOrPresence) / Place Presence(0))",
+			"2 cardplay => A4", "2 cardplay => A4",
+			"Exaltation of Grasping Roots $0 (Slow)", "Exaltation of Grasping Roots $0 (Slow)",
+			"A4", "A7", "EEB- on A4 => A1", "EEB- on A1 => A5",
+			"Reclaim All with Fire (group: Reclaim All with Fire / Empower Incarna / Move Incarna - Range 1)",
+		];
+		var game = new AgentGame( new NewGameRequest( "Ember-Eyed Behemoth", "A", 7 ) );
+		foreach( string pick in picks ) {
+			DecisionSnapshot d = game.GetDecision()!;
+			game.Select( d.Version, pick );
+		}
+		DecisionSnapshot live = game.GetDecision()!;
+
+		var restored = AgentGame.Restore( JsonNode.Parse( game.Save().ToJsonString() )!.AsObject() );
+		DecisionSnapshot again = restored.GetDecision()!;
+
+		again.Prompt.ShouldBe( live.Prompt );
+		again.Options.Order().ShouldBe( live.Options.Order() );
+	}
+
+	/// <summary>
+	/// A search plays continuations of a game in other execution contexts while that game waits on a decision. They must not
+	/// change it: Vengeance's "Blight is also Badlands" was a value on the shared Blight token, and a continuation's action
+	/// ending cleared it in the real game (self-play, Vengeance seed 3: Savage Revenge lost its Badlands damage).
+	/// </summary>
+	[Theory]
+	[InlineData( "Vengeance as a Burning Plague", 3 )]
+	[InlineData( "Vengeance as a Burning Plague", 5 )]
+	[InlineData( "Stone's Unyielding Defiance", 3 )]
+	public void Continuations_InOtherContexts_DoNotChangeTheGame( string spirit, int seed ) {
+		List<string> Play( bool withContinuations ) {
+			var log = new List<string>();
+			var game = new AgentGame( new NewGameRequest( spirit, "A", seed ) );
+			var rnd = new Random( seed );
+			for( int i = 0; i < 300 && game.GetDecision() is { } d; ++i ) {
+				log.Add( $"{d.Prompt} [{string.Join( ",", d.Options.Order() )}]" );
+				if( withContinuations ) {
+					JsonObject save = game.Save();
+					Task.Run( () => {
+						var copy = AgentGame.Restore( save );
+						var r = new Random( i );
+						for( int k = 0; k < 40 && copy.GetDecision() is { } cd; ++k ) copy.Select( cd.Version, cd.Options[r.Next( cd.Options.Length )] );
+					} ).Wait();
+				}
+				game.Select( d.Version, d.Options.Order().ElementAt( rnd.Next( d.Options.Length ) ) );
+			}
+			return log;
+		}
+		Play( true ).ShouldBe( Play( false ) );
+	}
+
+	/// <summary> The direct form of the leak above: a bonus tag set in one game's action is not seen by another game. </summary>
+	[Fact]
+	public async Task BonusTag_BelongsToTheActionThatSetIt() {
+		static GameState NewGame() => new SoloGameState( new RiverSurges(), Boards.A );
+		using var tagged = new SemaphoreSlim( 0 );
+		using var checkedOther = new SemaphoreSlim( 0 );
+		Task<bool> a = Task.Run( async () => {
+			GameState gs = NewGame();
+			ActionScope.Initialize( gs.RootScope );
+			await using ActionScope scope = ActionScope.Start_NoStartActions( ActionCategory.Spirit_Power );
+			scope.SetBonusTag( Token.Blight, Token.Badlands );
+			tagged.Release();
+			await checkedOther.WaitAsync();
+			return Token.Blight.HasTag( Token.Badlands );
+		} );
+		bool otherSees = await Task.Run( async () => {
+			await tagged.WaitAsync();
+			GameState gs = NewGame();
+			ActionScope.Initialize( gs.RootScope );
+			bool sees = Token.Blight.HasTag( Token.Badlands );
+			checkedOther.Release();
+			return sees;
+		} );
+		otherSees.ShouldBeFalse();
+		(await a).ShouldBeTrue();
+		Token.Blight.HasTag( Token.Badlands ).ShouldBeFalse(); // and not once the action is over
+	}
+
+	/// <summary> Every spirit: a game restored at any decision offers that same decision (self-play found Ember-Eyed and Stone cases). </summary>
+	[Theory]
+	[MemberData( nameof( AllSpirits ) )]
+	public void EverySpirit_RestoredAtEachDecision_OffersTheSameDecision( string spirit ) {
+		var game = new AgentGame( new NewGameRequest( spirit, "A", 3 ) );
+		var rnd = new Random( 3 );
+		for( int i = 0; i < 200 && game.GetDecision() is { } d; ++i ) {
+			DecisionSnapshot again = AgentGame.Restore( JsonNode.Parse( game.Save().ToJsonString() )!.AsObject() ).GetDecision()!;
+			$"{again.Prompt} [{string.Join( ",", again.Options.Order() )}]".ShouldBe( $"{d.Prompt} [{string.Join( ",", d.Options.Order() )}]", $"decision {i}" );
+			game.Select( d.Version, d.Options.Order().ElementAt( rnd.Next( d.Options.Length ) ) );
+		}
+	}
+
+	public static IEnumerable<object[]> AllSpirits() => GameSetup.Spirits.Select( s => new object[] { s } );
 }

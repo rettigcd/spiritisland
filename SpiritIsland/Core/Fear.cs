@@ -115,6 +115,17 @@ public class Fear : IHaveMemento {
 
 	public int ResolvedCardCount { get; private set; }
 
+	/// <summary>
+	/// For search (determinization): reshuffles the face-down fear cards not yet earned, so a lookahead cannot know which comes
+	/// next. Never call this in a real game.
+	/// </summary>
+	public void ShuffleUnearned( Random rnd ) {
+		IFearCard[] cards = [.. Deck];
+		rnd.Shuffle( cards );
+		Deck.Clear();
+		foreach( IFearCard card in cards ) Deck.Push( card );
+	}
+
 	// - ints -
 	public int EarnedFear { get; private set; } = 0;
 	public int PoolMax { get; set; }

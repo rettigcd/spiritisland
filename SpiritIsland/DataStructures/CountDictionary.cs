@@ -5,6 +5,9 @@ namespace SpiritIsland;
 
 /// <summary>
 /// Creates a dictionary of int Values that defaults to 0 when key not present.
+/// Keys enumerate in the order they were (last) added. A plain Dictionary reuses the slots of removed keys, so its order
+/// depended on what had been removed before, and a game restored from a save (which adds them fresh, in saved order)
+/// could run a land's handlers in a different order than the game it was saved from (self-play, Stone seed 3).
 /// </summary>
 public class CountDictionary<K> : IDictionary<K,int> where K:notnull {
 
@@ -15,16 +18,17 @@ public class CountDictionary<K> : IDictionary<K,int> where K:notnull {
 	}
 
 	public CountDictionary(IEnumerable<K> items) {
-		_inner = items.GroupBy(x=>x)
-			.ToDictionary(grp=>grp.Key,grp=>grp.Count() );
+		_inner = [];
+		foreach( var grp in items.GroupBy( x => x ) )
+			_inner.Add( grp.Key, grp.Count() );
 	}
 
 
 	public CountDictionary(Dictionary<K,int> inner){
-		_inner = inner;
-		foreach(K key in _inner.Keys.ToArray())
-			if(_inner[key] == 0)
-				_inner.Remove(key);
+		_inner = [];
+		foreach( var (key, count) in inner )
+			if( count != 0 )
+				_inner.Add( key, count );
 	}
 
 	#endregion
@@ -91,7 +95,7 @@ public class CountDictionary<K> : IDictionary<K,int> where K:notnull {
 
 	#region IDictionary<Key,int> implementation
 	public void Clear() => _inner.Clear();
-	public Dictionary<K, int>.KeyCollection Keys => _inner.Keys;
+	public OrderedDictionary<K, int>.KeyCollection Keys => _inner.Keys;
 	ICollection<K> IDictionary<K, int>.Keys => _inner.Keys;
 	public ICollection<int> Values => _inner.Values;
 	/// <summary> Gets the # of Keys. </summary>
@@ -99,18 +103,18 @@ public class CountDictionary<K> : IDictionary<K,int> where K:notnull {
 	public bool IsReadOnly => false;
 	public void Add( K key, int value ){ this[key]=value; }
 	public bool ContainsKey( K key ) => _inner.ContainsKey(key);
-	public bool Remove( K key ) => this.Remove(key);
+	public bool Remove( K key ) => _inner.Remove( key );
 	public bool TryGetValue( K key, [MaybeNullWhen( false )] out int value ){ value = this[key]; return true; }
 	public void Add( KeyValuePair<K, int> item ) => this[item.Key] = item.Value;
-	public bool Contains( KeyValuePair<K, int> item ) => _inner.Contains(item);
-	public void CopyTo( KeyValuePair<K, int>[] array, int arrayIndex ) => ((IDictionary<K,int>)_inner).CopyTo(array,arrayIndex);
-	public bool Remove( KeyValuePair<K, int> item ) => ((IDictionary<K, int>)_inner).Remove(item);
+	public bool Contains( KeyValuePair<K, int> item ) => ((ICollection<KeyValuePair<K, int>>)_inner).Contains( item );
+	public void CopyTo( KeyValuePair<K, int>[] array, int arrayIndex ) => ((ICollection<KeyValuePair<K, int>>)_inner).CopyTo( array, arrayIndex );
+	public bool Remove( KeyValuePair<K, int> item ) => ((ICollection<KeyValuePair<K, int>>)_inner).Remove( item );
 	public IEnumerator<KeyValuePair<K, int>> GetEnumerator() => _inner.GetEnumerator();
 	IEnumerator IEnumerable.GetEnumerator() => _inner.GetEnumerator();
 	#endregion
 
 
-	readonly Dictionary<K,int> _inner; 
+	readonly OrderedDictionary<K,int> _inner;
 }
 
 

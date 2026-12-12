@@ -14,7 +14,8 @@ public class ScorchingConvergence {
 			new SourceSelector( originOptions ).FromASingleLand(),
 			new DestinationSelector( ctx.Space )
 		)
-			.UseQuota(new Quota().AddAll( ctx.Self.Presence ))
+			// "All" as a count: an unlimited quota loops forever on Presence that can't move (Settle Into Hunting-Grounds).
+			.UseQuota(new Quota().AddGroup( originOptions.Select( s => ctx.Self.Presence.CountOn( s ) ).DefaultIfEmpty( 0 ).Max(), ctx.Self.Presence ))
 			.DoN();
 
 		// record Starting Invaders / Dahan

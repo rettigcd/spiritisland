@@ -16,7 +16,16 @@ public sealed class AgentGame {
 
 	public NewGameRequest Request { get; }
 	public GameState GameState => _game.GameState;
+
+	/// <summary> False for a game that will be played out and thrown away: no checkpoints, so <see cref="Save"/> is unreliable. </summary>
+	public bool KeepCheckpoints { get => _game.KeepCheckpoints; set => _game.KeepCheckpoints = value; }
 	public List<string> History { get; } = [];
+
+	/// <summary>
+	/// True for a game nobody watches (a search's continuation): log entries aren't collected as alerts, and decisions carry no
+	/// option details. Alerts and details are empty from then on; choices and the game itself are unchanged.
+	/// </summary>
+	public bool Quiet { get => _alertBuffer.Off; set => _alertBuffer.Off = value; }
 
 	public AgentGame( NewGameRequest request ) : this( request, null ) { }
 
@@ -70,7 +79,7 @@ public sealed class AgentGame {
 		}
 		game.GetDecision(); // settle, so nothing the replay produced is left to be reported later
 		if( game.IsOver != save["Over"]!.GetValue<bool>() ) // the engine is deterministic, so this means a bad save or a changed engine
-			throw new InvalidOperationException( "Restoring the saved game " + (game.IsOver ? "ended it: " + string.Join( "; ", game.FinalAlerts.Select( a => a.Text ) ) : "did not end it, but it was saved ended.") );
+			throw new InvalidOperationException( "Restoring the saved game " + (game.IsOver ? "ended it: " + string.Join( "; ", game.FinalAlerts.Select( a => a.Text ) ) : "did not end it, but it was saved ended: " + string.Join( "; ", ReadAlerts( save["FinalAlerts"] ).Select( a => a.Text ) )) );
 
 		// What the agent saw, as it was: replaying regenerated it, but not what happened before the checkpoint.
 		game._version = save["Version"]!.GetValue<int>();
@@ -140,7 +149,9 @@ public sealed class AgentGame {
 	public DecisionSnapshot? GetDecision() {
 		IDecisionPortal portal = _game.UserPortal.DecisionPortal;
 		while( true ) {
-			if( _pending is null && portal.WaitForNext( 20 ) ) {
+			// A finished engine raises no more decisions: don't wait out the timeout for one (that was most of a search's
+			// time when its continuations ended the game).
+			if( _pending is null && portal.WaitForNext( IsOver ? 0 : 20 ) ) {
 				IDecision next = portal.Next;
 				_startingCards ??= [.. GameState.Spirits.Single().Hand]; // setup is done once the first decision is asked
 				_carriedAlerts.AddRange( _alertBuffer.Drain() );
@@ -185,7 +196,7 @@ public sealed class AgentGame {
 
 	DecisionSnapshot Snapshot( IDecision decision ) {
 		string[] ids = OptionIds( decision );
-		return new DecisionSnapshot( _version, decision.Prompt, ids, _pendingAlerts, OptionDetails( decision, ids ), PromptDetails.For( decision.Prompt ) );
+		return new DecisionSnapshot( _version, decision.Prompt, ids, _pendingAlerts, Quiet ? [] : OptionDetails( decision, ids ), PromptDetails.For( decision.Prompt ) );
 	}
 
 	/// <summary>

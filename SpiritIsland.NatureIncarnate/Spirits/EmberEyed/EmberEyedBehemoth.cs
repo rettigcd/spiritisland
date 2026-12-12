@@ -78,7 +78,7 @@ public class EmberEyedBehemoth : Spirit {
 				GrowthTrack = new( options );
 				ActionScope.Current.Log( new Log.LayoutChanged( $"Rewind >> Restoring growth options for {Name}." ) );
 			}
-			Incarna.Empowered = options.Length == 3;
+			if( options.Length == 3 ) Incarna.Empowered = true; // (with 4 groups it may already be empowered: the Growth that empowers it removes the 4th group only at its end)
 		}
 	}
 
@@ -91,7 +91,9 @@ public class EmberEyedBehemoth : Spirit {
 		int count = json!.GetValue<int>();
 		if(count != GrowthTrack.Groups.Length)
 			GrowthTrack = new( GrowthTrack.Groups.Take( count ).ToArray() );
-		Incarna.Empowered = count == 3;
+		// Empowered itself is saved with the presence: the Growth that empowers the Incarna removes the 4th group only at its end,
+		// so a save made in between has 4 groups and an empowered Incarna (seed 7, self-play).
+		if( count == 3 ) Incarna.Empowered = true;
 	}
 
 }

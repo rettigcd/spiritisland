@@ -44,19 +44,13 @@ public class SettleIntoHuntingGrounds {
 
 public class FreezePresence( string _name, SpiritPresence _presence, IToken beast, IToken badland ) : BaseModEntity
 	,IModifyRemovingToken // Prevent presence from being moved.
-	,IRunWhenTimePasses
+	,IEndWhenTimePasses // an island mod: ends this turn (it was an IRunWhenTimePasses, which island mods never run, so the freeze lasted all game)
+	,ICleanupSpaceWhenTimePasses
 	,ISerializableSpaceEntity
 {
-	bool IRunWhenTimePasses.RemoveAfterRun => true;
-	TimePassesOrder IRunWhenTimePasses.Order => TimePassesOrder.Normal;
-	Task IRunWhenTimePasses.TimePasses(GameState gameState) {
-
-		foreach(var land in gameState.Spaces_Unfiltered ) {
-			land.Init(beast, 0);
-			land.Init(badland, 0 );
-		}
-
-		return Task.CompletedTask;
+	void ICleanupSpaceWhenTimePasses.CleanupSpace( Space space ) {
+		space.Init(beast, 0);
+		space.Init(badland, 0);
 	}
 
 

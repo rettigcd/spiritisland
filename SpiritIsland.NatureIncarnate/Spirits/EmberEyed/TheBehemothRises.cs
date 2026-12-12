@@ -33,7 +33,7 @@ public class TheBehemothRises : IActionFactory, IHaveDynamicUseCounts {
 					// to SS or adjacents
 					eeb.Presence.SacredSites.Union(from.Adjacent_Existing).Distinct().ToArray()
 				)
-				.UseQuota(new Quota().AddAll(incarna))
+				.UseQuota(new Quota().AddGroup(1, incarna)) // a count, not "all": "all" loops forever on an Incarna that can't move
 				.DoN();
 		} else {
 			Space? space = await self.Select( "Select space to place Incarna.", eeb.Presence.SacredSites, Present.Done );

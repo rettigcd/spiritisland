@@ -6,10 +6,16 @@ public class GameStateSerializationContext( GameState gameState ) : ISerializati
 
 	public Spirit SpiritAt( int index ) => gameState.Spirits[index];
 
-	public SpaceSpec SpaceSpecByLabel( string label ) => gameState.SpaceSpecs_Unfiltered.First( s => s.Label == label );
+	public SpaceSpec SpaceSpecByLabel( string label ) => FindSpaceSpec( label )
+		?? throw new InvalidOperationException( $"No land labelled '{label}'" );
 
-	public SpaceSpec SpaceSpecOrFakeByLabel( string label )
-		=> gameState.SpaceSpecs_Unfiltered.FirstOrDefault( s => s.Label == label ) ?? new FakeSpace( label );
+	public SpaceSpec SpaceSpecOrFakeByLabel( string label ) => FindSpaceSpec( label ) ?? new FakeSpace( label );
+
+	/// <summary> A land on the island, or one woven into a land on the island (Weave Together the Fabric of Place detaches the
+	/// original lands until time passes, but they keep their own pieces and mods, which may still refer to them). </summary>
+	SpaceSpec? FindSpaceSpec( string label )
+		=> gameState.SpaceSpecs_Unfiltered.FirstOrDefault( s => s.Label == label )
+		?? gameState.SpaceSpecs_Unfiltered.OfType<MultiSpaceSpec>().SelectMany( m => m.OrigSpaces ).FirstOrDefault( s => s.Label == label );
 
 	public Board BoardByName( string name ) => gameState.Island.Boards.First( b => b.Name == name );
 

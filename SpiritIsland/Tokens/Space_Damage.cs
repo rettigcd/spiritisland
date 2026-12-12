@@ -37,6 +37,7 @@ public partial class Space {
 			int index = invaders.IndexOf(invader);
 			var (_, moreDamagedToken) = await Invaders.ApplyDamageTo1(1, invader);
 			++damageInflicted;
+			--additionalTotalDamage;
 			if( 0 < moreDamagedToken.RemainingHealth )
 				invaders[index] = moreDamagedToken;
 			else

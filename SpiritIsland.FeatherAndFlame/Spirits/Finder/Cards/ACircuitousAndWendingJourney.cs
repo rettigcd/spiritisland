@@ -19,6 +19,7 @@ public class ACircuitousAndWendingJourney {
 	}
 
 	static void AddHalf( Quota quota, Space space, params ITokenClass[] groups ) {
+		if( groups.Length == 0 ) return; // no presence of any spirit in the land: nothing of that kind to push
 		int count = (space.SumAny( groups )+1) / 2; // +1 causes rounds up
 		quota.AddGroup( count, groups );
 	}

@@ -200,7 +200,8 @@ public static partial class Cmd {
 
 	static public SpiritAction DestroyPresence( string prompt = "Select Presence to Destroy" ) 
 		=> new SpiritAction( "Destroy 1 presence.", async self => {
-				SpaceToken spaceToken = await self.SelectAlways( A.SpaceTokenDecision.OfDeployedPresence( prompt, self ) );
+				SpaceToken? spaceToken = await self.SelectAlways( A.SpaceTokenDecision.OfDeployedPresence( prompt, self ) );
+				if( spaceToken is null ) return; // no presence left to destroy (found by the self-play runner)
 				await spaceToken.Destroy();
 			}
 		);
@@ -220,11 +221,13 @@ public static partial class Cmd {
 	//);
 
 	static public SpiritAction ReturnUpToNDestroyedToTrack( int count ) => new SpiritAction("Return up to N Destroyed Presence to Track", async self => {
-		count = Math.Max( count, self.Presence.Destroyed.Count );
+		count = Math.Min( count, self.Presence.Destroyed.Count ); // up to N, and only as many as were destroyed
 		while(count > 0) {
 			var dst = await self.Select( A.TrackSlot.ToCover( self ) );
 			if(dst == null) break;
-			await self.Presence.Destroyed.MoveToAsync( dst );
+			// A track isn't a place to move a piece to (its SinkAsync isn't implemented): take it from the pile and uncover the slot.
+			--self.Presence.Destroyed.Count;
+			await self.Presence.Return( dst );
 			--count;
 		}
 	});

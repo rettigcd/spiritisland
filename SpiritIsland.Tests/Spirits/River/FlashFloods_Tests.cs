@@ -83,7 +83,8 @@ public class FlashFloods_Tests {
 
 			// Then: can apply 2 points of damage
 			user.NextDecision.HasPrompt( "Damage (2 remaining)" ).HasOptions( "C@3,T@2,E@1" ).Choose( "C@3" );
-			user.NextDecision.HasPrompt( "Damage (1 remaining)" ).HasOptions( "C@2,T@2,E@1" ).Choose( "C@2" );
+			// (the damaged City is a new token on the land, so it is listed last: lands keep tokens in the order they arrived)
+			user.NextDecision.HasPrompt( "Damage (1 remaining)" ).HasOptions( "T@2,E@1,C@2" ).Choose( "C@2" );
 		} ).ShouldComplete();
 
 		// Then

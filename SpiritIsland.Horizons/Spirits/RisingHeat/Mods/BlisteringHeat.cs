@@ -9,21 +9,21 @@ class BlisteringHeat(Spirit spirit) : SpiritPresenceToken(spirit)
 	static public SpecialRule Rule => new SpecialRule(Name, Description);
 
 	#region Adding/Removing Invaders
-	async Task IModifyAddingToken.ModifyAddingAsync(AddingTokenArgs args) {
+	Task IModifyAddingToken.ModifyAddingAsync(AddingTokenArgs args) {
 		if( Self.Presence.IsSacredSite(args.To) 
 			&& args.Token is HumanToken ht 
 			&& ht.HasTag(TokenCategory.Invader)
 			&& 1 < ht.FullHealth 
 		) {
 			var downgraded = ht.AddHealth(-1);
-			if( downgraded.IsDestroyed ) {
-				await args.To.Destroy(ht,args.Count);
-				args.Count = 0;
-			} else {
+			// One the -1 kills (already damaged) is destroyed once it has arrived: see HandleTokenAddedAsync.
+			// (Destroying it here, before it was on the land, threw; and a move's count can't be changed. Found by the self-play runner.)
+			if( !downgraded.IsDestroyed ) {
 				_downgradedTokens.Add(downgraded);
 				args.Token = downgraded;
 			}
 		}
+		return Task.CompletedTask;
 	}
 
 	Task IModifyRemovingToken.ModifyRemovingAsync(RemovingTokenArgs args) {
@@ -46,6 +46,16 @@ class BlisteringHeat(Spirit spirit) : SpiritPresenceToken(spirit)
 	#region Creating / Removing Sacred Site
 
 	Task IHandleTokenAdded.HandleTokenAddedAsync(Space to, ITokenAddedArgs args) {
+		// An invader that arrived at full health because the -1 kills it (see ModifyAddingAsync).
+		if( args.Added is HumanToken ht
+			&& ht.HasTag(TokenCategory.Invader)
+			&& 1 < ht.FullHealth
+			&& ht.AddHealth(-1).IsDestroyed
+			&& Self.Presence.IsSacredSite(to)
+			&& 0 < to[ht]
+		)
+			return to.Destroy(ht, Math.Min(args.Count, to[ht]));
+
 		if( args.To is Space space && args.To == this ) {
 			int pc = space[this];
 			bool becameSacredSite = pc - args.Count < 2 && 2 <= pc;

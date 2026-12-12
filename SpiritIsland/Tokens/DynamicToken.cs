@@ -12,9 +12,18 @@ public abstract class DynamicToken(TokenVariety dynamicToken)
 
 	protected abstract int GetCount(Space space);
 
+	/// <summary> The token this keeps up to date. A save stores a reference to it, so a load gets back the one already on the board. </summary>
+	protected TokenVariety Variety => dynamicToken;
+
 	Task IHandleTokenAdded.HandleTokenAddedAsync(Space to, ITokenAddedArgs args) => Update(args.To);
 
 	Task IHandleTokenRemoved.HandleTokenRemovedAsync(ITokenRemovedArgs args) => Update(args.From);
+
+	/// <summary> Sets the token in every land, as it is now. Call when the mod comes into play. </summary>
+	public void UpdateAll( IEnumerable<Space> spaces ) {
+		foreach( Space space in spaces )
+			SetTokenCount( space, GetCount( space ) );
+	}
 
 	#region private
 

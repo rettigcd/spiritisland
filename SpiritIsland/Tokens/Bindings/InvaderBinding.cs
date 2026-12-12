@@ -32,7 +32,7 @@ public sealed class InvaderBinding( Space space ) {
 	/// <returns>(damage inflicted,damagedInvader)</returns>
 	public async Task<(int,HumanToken)> ApplyDamageTo1( int availableDamage, HumanToken originalInvader ) {
 		if(Space[originalInvader] < 1)
-			throw new InvalidOperationException( $"Cannot remove 1 {originalInvader} tokens because there aren't that many." );
+			throw new InvalidOperationException( $"Cannot remove 1 {originalInvader} tokens because there aren't that many. {Space.SpaceSpec.Label}: {Space.Summary}" );
 
 		if(Space.ModsOfType<IAdjustDamageToInvaders_ByStoppingIt>().Any()) return (0,originalInvader);
 
@@ -100,7 +100,8 @@ public sealed class InvaderBinding( Space space ) {
 				.OrderByDescending( x => x.FullHealth )
 				.ThenBy( x => x.StrifeCount )
 				.ThenBy( x => x.Damage )
-				.First();
+				.FirstOrDefault();
+			if( next is null ) break; // an earlier destroy took the rest with it (found by the self-play runner)
 			int countOfTypeToDestroy = Math.Min( remaining, Space[next]);
 			await DestroyNTokens( next, countOfTypeToDestroy );
 			remaining -= countOfTypeToDestroy;

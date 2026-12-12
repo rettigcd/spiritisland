@@ -6,7 +6,6 @@ public class WreakVengeananceForTheLandsCorruption : ISpiritMod, IConfigureMyAct
 	static public SpecialRule Rule => new SpecialRule( Name, Description );
 
 	void IConfigureMyActions.Configure(Spirit spirit, ActionScope scope) {
-		Token.Blight.BonusTag = Token.Badlands;
-		scope.AtEndOfThisAction(action => Token.Blight.BonusTag = null);
+		scope.SetBonusTag( Token.Blight, Token.Badlands ); // ends with the action
 	}
 }

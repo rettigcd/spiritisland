@@ -46,7 +46,9 @@ public class HearthToken( Spirit spirit )
 	async Task BringUpToAllPresence( Space from, IEnumerable<Space> destinationOptions ) {
 
 		await new TokenMover( Self, "Bring",
-			from.SourceSelector.UseQuota(new Quota().AddAll( Self.Presence )),
+			// A fixed count, not AddAll: presence that cannot move (Settle Into Hunting-Grounds) stays put,
+			// and "all that is still there" was then offered forever (found by the self-play runner).
+			from.SourceSelector.UseQuota(new Quota().AddGroup( Self.Presence.CountOn( from ), Self.Presence )),
 			new DestinationSelector( destinationOptions )
 		).DoUpToN();
 
@@ -99,6 +101,26 @@ public class HearthToken( Spirit spirit )
 
 		// Removing Dahan
 		if(args.Token is HumanToken healthToken && BonusAppliesToThis( healthToken )) {
+
+			// Damage the bonus was holding up: losing the bonus kills them.
+			// (Adjusting destroyed them right here, then the removal removed them again: the count went negative. Found by the self-play runner.)
+			HumanToken downgraded = healthToken.AddHealth( -_deltaHealth );
+			if(downgraded.IsDestroyed) {
+				if(args.Reason.IsDestroy()) {
+					// Being destroyed anyway: destroy them once, as ordinary Dahan one damage short of dead.
+					HumanToken fresh = downgraded.Healthy;
+					HumanToken alive = fresh.AddDamage( fresh.RemainingHealth - 1 );
+					args.From.Humans( args.Count, healthToken ).Adjust( _ => alive );
+					args.Token = alive;
+					return;
+				}
+				// Leaving (moved, removed, replaced): they are destroyed here, so nothing is left to leave.
+				await args.From.Humans( args.Count, healthToken ).AdjustHealthAsync( -_deltaHealth );
+				args.Token = downgraded;
+				args.Count = 0;
+				return;
+			}
+
 			// Downgrade the existing tokens health
 			// AND change what we are removing to be the downgraded token
 			// tokens being destroyed may reduce the count also.

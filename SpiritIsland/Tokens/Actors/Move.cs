@@ -38,6 +38,13 @@ public record Move(ITokenLocation Source, ILocation Destination) : IOption {
 			AddReason.MovedTo
 		);
 
+		// Arrived already destroyed (e.g. a damaged, Strifed Invader where Strife lowers Health): the destination destroyed it,
+		// with its own events, so all that is left of the move is leaving the source (self-play, Breath of Darkness seed 29).
+		if( addResult.Count != removeResult.Count ) {
+			await removedNotifier( removeResult );
+			return null;
+		}
+
 		// Publish
 		var tokenMoved = new TokenMovedArgs(removeResult, addResult);
 		await removedNotifier(tokenMoved);

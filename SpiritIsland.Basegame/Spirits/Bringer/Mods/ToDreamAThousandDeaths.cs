@@ -30,7 +30,9 @@ public class ToDreamAThousandDeaths(Spirit spirit) : BaseModEntity, IHandleInvad
 
 	// When an invader is destroyed, roll back the damage and push them instead.
 	async Task IModifyRemovingToken.ModifyRemovingAsync(RemovingTokenArgs args) {
-		if( args.Reason == RemoveReason.Destroyed && args.From is Space space && args.Token is HumanToken humanToDestroy ) {
+		if( args.Reason == RemoveReason.Destroyed && args.From is Space space && args.Token is HumanToken humanToDestroy
+			&& spirit.ActionIsMyPower // "When your Powers would Destroy": not fear cards, Ravage, other spirits...
+		) {
 
 			// Verify that the things we are removing, are actually on the space, so that logic below is easier to verify/think about.
 			int available = space[args.Token];
@@ -53,9 +55,13 @@ public class ToDreamAThousandDeaths(Spirit spirit) : BaseModEntity, IHandleInvad
 					// Explorers Towns => Push
 					await humanToDestroy.On(space).PushAsync(spirit);
 				else {
-					// City => hide it and restore it at end of round so we can't destroy it twice.
-					space.Adjust(humanToDestroy,-1); // remove it for now so it can't be selected again
-					ActionScope.Current.AtEndOfThisAction(scope=>space.Adjust(humanToDestroy,1)); // restore it at end of round.
+					// City (or Dahan) => hide it and restore it at end of round so we can't destroy it twice.
+					HumanToken hidden = humanToDestroy; // (this iteration's: the loop variable changes before the action ends)
+					space.Adjust(hidden,-1); // remove it for now so it can't be selected again
+					// Back undamaged if the damage had already killed it: a Dahan's damage isn't in the dream log, and a
+					// destroyed piece can't be put on a space (found by the self-play runner).
+					HumanToken restored = hidden.IsDestroyed ? hidden.AddDamage( -hidden.Damage ) : hidden;
+					ActionScope.Current.AtEndOfThisAction(scope=>space.Adjust(restored,1)); // restore it at end of round.
 					// !! this prevents actions doing other things to the city like adding strife to it, etc.
 				}
 

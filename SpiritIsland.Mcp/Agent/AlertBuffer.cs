@@ -8,8 +8,11 @@ namespace SpiritIsland.Agent;
 /// </summary>
 sealed class AlertBuffer {
 
+	/// <summary> True: entries are dropped (nobody will read them, and formatting each one costs). </summary>
+	public bool Off { get; set; }
+
 	public void Add( ILogEntry entry ) {
-		if( entry is DecisionLogEntry ) return;
+		if( Off || entry is DecisionLogEntry ) return;
 		var alert = new Alert( KindOf( entry ), entry.Msg( LogLevel.Info ) );
 		lock( _lock ) _alerts.Add( alert );
 	}

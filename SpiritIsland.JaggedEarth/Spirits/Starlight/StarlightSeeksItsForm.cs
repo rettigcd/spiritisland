@@ -37,7 +37,9 @@ public class StarlightSeeksItsForm : Spirit {
 		}
 	}
 
-	readonly static Track NewGrowth1 = new Track( "so1" ) {  
+	// New instances per spirit (properties, not static fields): revealing a slot changes it (e.g. NewGrowth3 gets an element),
+	// and a shared instance carried one game's element into every other Starlight in the process. Found by the self-play runner.
+	static Track NewGrowth1 => new Track( "so1" ) {  
 		Icon = new IconDescriptor { BackgroundImg = Img.Starlight_GrowthOption1 },
 		OnRevealAsync = async (track,spirit) => {
 			await new PickNewGrowthOption(
@@ -46,7 +48,7 @@ public class StarlightSeeksItsForm : Spirit {
 			).ActivateAsync( spirit );
 		}
 	};
-	readonly static Track NewGrowth2 = new Track( "so2" ) {  
+	static Track NewGrowth2 => new Track( "so2" ) {  
 		Icon = new IconDescriptor { BackgroundImg = Img.Starlight_GrowthOption2 },
 		OnRevealAsync = async (track,spirit) => {
 			await new PickNewGrowthOption(
@@ -55,7 +57,7 @@ public class StarlightSeeksItsForm : Spirit {
 			).ActivateAsync( spirit );
 		}
 	};
-	readonly static Track NewGrowth3 = new Track( "so3" ) {
+	static Track NewGrowth3 => new Track( "so3" ) {
 		Icon = new IconDescriptor {
 			ContentImg = Img.Starlight_AssignElement,
 			Super = Plus1Coin,
@@ -70,7 +72,7 @@ public class StarlightSeeksItsForm : Spirit {
 			).ActivateAsync( spirit );
 		}
 	};
-	readonly static Track NewGrowth4 = new Track( "so4" ) {  
+	static Track NewGrowth4 => new Track( "so4" ) {  
 		Icon = new IconDescriptor { 
 			BigSub = new IconDescriptor{ BackgroundImg = Img.Starlight_GrowthOption4 },
 			Super = Plus1Coin,

@@ -22,6 +22,7 @@ public class GrowthThroughSacrifice {
 		// Presence placed in an illegal land will allow adding more there, although it technically shouldn't.
 		string joinStr = doBoth ? "AND" : "OR";
 		var space = await other.SelectAlways($"Select location to Remove Blight {joinStr} Add Presence", other.Presence.Lands);
+		if( space is null ) return; // no lands left (e.g. targeting yourself and destroying your last Presence)
 
 		var spaceCtx = other.Target(space);
 

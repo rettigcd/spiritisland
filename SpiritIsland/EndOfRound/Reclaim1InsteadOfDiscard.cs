@@ -20,7 +20,10 @@ public class Reclaim1InsteadOfDiscard : IPromptsSpiritWhenTimePasses, ISerializa
 	}
 
 	async Task IRunWhenTimePasses.TimePasses( GameState _ ) {
-		var reclaimCard = await spirit.SelectPowerCard( "Reclaim 1 played card", 1, _purchased, CardUse.Reclaim, Present.Done );
+		// Only cards still there to reclaim: one may have been forgotten since the snapshot (found by the self-play runner).
+		PowerCard[] options = [.. _purchased.Where( c => spirit.InPlay.Contains( c ) || spirit.DiscardPile.Contains( c ) )];
+		if( options.Length == 0 ) return;
+		var reclaimCard = await spirit.SelectPowerCard( "Reclaim 1 played card", 1, options, CardUse.Reclaim, Present.Done );
 		if(reclaimCard != null)
 			spirit.Reclaim(reclaimCard);
 	}

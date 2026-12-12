@@ -21,19 +21,20 @@ public class StormSwath {
 
 			// This Power has +1 range. (see attribute)
 
-			// in a land adjacent to both origin and target
-			Space thirdSpace = await SelectLandAdjacentToBoth( ctx, origin );
+			// in a land adjacent to both origin and target (if there is one)
+			Space? thirdSpace = await SelectLandAdjacentToBoth( ctx, origin );
 
 			// 1 damage to each invader.
-			await ctx.Target( thirdSpace ).DamageEachInvader( 1 );
+			if( thirdSpace is not null )
+				await ctx.Target( thirdSpace ).DamageEachInvader( 1 );
 
 			// in lands where you did Damage, Destroy 1 town
-			foreach(var space in new[] { ctx.Space, origin, thirdSpace }.Distinct())
+			foreach(var space in new[] { ctx.Space, origin, thirdSpace }.OfType<Space>().Distinct())
 				await ctx.Target( space ).Invaders.DestroyNOfClass( 1, Human.Town );
 		}
 	}
 
-	static async Task<Space> SelectLandAdjacentToBoth( TargetSpaceCtx ctx, Space origin ) {
+	static async Task<Space?> SelectLandAdjacentToBoth( TargetSpaceCtx ctx, Space origin ) {
 
 		return await ctx.Self.SelectAlways(
 			"Select land for 1 damge to each invader",
@@ -41,8 +42,10 @@ public class StormSwath {
 		);
 	}
 
-	static Task<Space> FindOriginLand( TargetSpaceCtx ctx ) {
-		return ctx.Self.SelectAlways( "Select Origin land", TargetSpaceAttribute.RequireTargettedSpace().Sources, true );
+	// No origin left (e.g. Mists Shift and Flow moved the Sacred Site into the target land): the target is the origin.
+	static async Task<Space> FindOriginLand( TargetSpaceCtx ctx ) {
+		return await ctx.Self.SelectAlways( "Select Origin land", TargetSpaceAttribute.RequireTargettedSpace().Sources, true )
+			?? ctx.Space;
 	}
 
 }

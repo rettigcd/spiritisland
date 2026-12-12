@@ -38,8 +38,10 @@ public sealed class Tokens_ForIsland : IRunWhenTimePasses, IHaveMemento {
 
 	bool IRunWhenTimePasses.RemoveAfterRun => false;
 	Task IRunWhenTimePasses.TimePasses( GameState gameState ) {
+		// A snapshot: the island mods that end now are removed with the "Island-Mods" entry, and every land's cleanup must still see them.
+		ISpaceEntity[] islandMods = [.. _islandMods.Keys];
 		foreach(var pair in _tokenCounts)
-			new Space( pair.Key, pair.Value, _islandMods.Keys ).TimePasses();
+			new Space( pair.Key, pair.Value, islandMods ).TimePasses();
 		return Task.CompletedTask;
 	}
 

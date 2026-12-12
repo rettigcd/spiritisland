@@ -58,7 +58,8 @@ public class TriggerAfterNoRavageOrBuild( Spirit spirit, TargetSpaceCtx ctx, ITo
 	async Task IRunAfterInvaderPhase.AfterInvaderPhase( GameState gameState ) {
 		if(_hadRavageOrBuild) { _hadRavageOrBuild = false; return; }
 
-		Space space = ActionScope.Current.Spaces.Single( ss => 0 < ss[this] );
+		// Its own target, not a search of the island: the target may be off it (Breath of Darkness's Endless Dark; found by the self-play runner).
+		Space space = ctx.Space;
 		// Do action
 		await using ActionScope actionScope = await ActionScope.StartSpiritAction( ActionCategory.Spirit_Power, _spirit );
 		await TriggeredAction( _spirit.Target( space.SpaceSpec ) );

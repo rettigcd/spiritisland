@@ -79,6 +79,44 @@ public class WeaveTogether_Tests {
 		TerrainMapper.Current.IsInland(joined).ShouldBeFalse();
 	}
 
+	[Fact]
+	public async Task BoardOcean_AfterWeavingTheOceanIntoALand_IsTheWovenLand() {
+		// Found by the self-play runner: Board.Ocean cast the ocean to a SingleSpaceSpec, so Ocean's Drowning threw once
+		// the ocean had been woven into a land.
+		var gs = new SoloGameState(new Ocean(), Boards.B);
+		var joined = await When_WeaveTogether(gs, gs.Board[0], gs.Board[2]);
+
+		gs.Board.Ocean.ShouldBe(joined.SpaceSpec);
+	}
+
+	[Fact]
+	public async Task Unweaving_EmptyLands_DoesNotThrow() {
+		// Found by the self-play runner: with nothing to distribute, the unweave built a quota with no token classes and threw.
+		var gs = new SoloGameState(new LureOfTheDeepWilderness(), Boards.B);
+		gs.Tokens[gs.Board[2]].Given_ClearAll();
+		gs.Tokens[gs.Board[4]].Given_ClearAll();
+		await When_WeaveTogether(gs, gs.Board[2], gs.Board[4]);
+
+		await gs.TriggerTimePasses();
+
+		gs.Spaces_Unfiltered.Any(s => s.Label == "B2:B4").ShouldBeFalse();
+		gs.Spaces_Unfiltered.Any(s => s.Label == "B2").ShouldBeTrue();
+	}
+
+	[Fact]
+	public async Task Unweaving_PutsTheLandsBackInTheirPlaces() {
+		// The board's order is the order the Invaders act in, and a restored game builds the board in the original order:
+		// lands put back at the end made a restored game Ravage in a different order (found by the self-play runner).
+		var gs = new SoloGameState(new LureOfTheDeepWilderness(), Boards.B);
+		string[] before = [.. gs.Board.Spaces_Unfiltered.Select( s => s.Label )];
+		await When_WeaveTogether(gs, gs.Board[2], gs.Board[4]);
+
+		await gs.TriggerTimePasses();
+
+		gs.Board.Spaces_Unfiltered.Select( s => s.Label ).ToArray().ShouldBe( before );
+		gs.Board[2].Label.ShouldBe( "B2" );
+	}
+
 	static async Task<Space> When_WeaveTogether(SoloGameState gs,SpaceSpec targetSpace, SpaceSpec otherSpace) {
 		// When: Weave Together played on B4 & B2
 		await WeaveTogetherTheFabricOfPlace.ActAsync(gs.Spirit.Target(targetSpace)).AwaitUser(user => {

@@ -19,11 +19,11 @@ public partial class SweepIntoTheSea {
 		var distanceFromOceans = new DistanceFromOceanCalculator()
 			.SetTargets( oceans )
 			.Calculate();
-		int curDistance = distanceFromOceans[ctx.Space];
+		if( !distanceFromOceans.TryGet( ctx.Space, out int curDistance ) ) return null; // no way to an Ocean (e.g. the Endless Dark)
 
 		return await ctx.Self.Select( 
 			"Push explorer/town towards ocean", 
-			ctx.Space.Adjacent.Where( tokens => distanceFromOceans[tokens] < curDistance ), 
+			ctx.Space.Adjacent.Where( tokens => distanceFromOceans.TryGet( tokens, out int d ) && d < curDistance ), 
 			Present.Always 
 		);
 	}
@@ -67,7 +67,7 @@ public partial class SweepIntoTheSea {
 			return this;
 		}
 
-		public int this[Space space] => shortestDistances[space];
+		public bool TryGet( Space space, out int distance ) => shortestDistances.TryGetValue( space, out distance );
 
 	}
 	#endregion DistanceFromOceanCalculator

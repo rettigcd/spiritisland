@@ -5,19 +5,25 @@ public sealed class PowerCard : IPowerActionFactory {
 
 	#region static Factories
 
-	static public PowerCard For(Type type) {
-		MethodInfo method = type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+	static public PowerCard For(Type type) => _byType.GetOrAdd( type, t => ForDecorated( t.GetMethods(BindingFlags.Public | BindingFlags.Static)
 			.Where(m => m.GetCustomAttributes<CardAttribute>().Count() == 1)
-			.VerboseSingle($"PowerCard {type.Name} missing static method with SpiritCard, MinorCard or MajorCard attribute");
-		return ForDecorated(method);
-	}
+			.VerboseSingle($"PowerCard {t.Name} missing static method with SpiritCard, MinorCard or MajorCard attribute") ) );
+	static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, PowerCard> _byType = new();
 
 	static public PowerCard ForDecorated(Func<TargetSpaceCtx,Task> asyncAction){ return ForDecorated(asyncAction.Method); }
 	static public PowerCard ForDecorated(Func<TargetSpiritCtx,Task> asyncAction){ return ForDecorated(asyncAction.Method); }
 	static public PowerCard ForDecorated(Func<Spirit, Task> asyncAction) { return ForDecorated(asyncAction.Method); }
 
 
-	static PowerCard ForDecorated(MethodInfo method) {
+	/// <remarks>
+	/// One card per method, made once: a card is immutable (see <see cref="ToJson"/>), and a restored game already gets the
+	/// shared instance by title from PowerCardRegistry. Every game builds every card, and reading their attributes by
+	/// reflection was most of the cost of building a game (the self-play search builds thousands).
+	/// </remarks>
+	static PowerCard ForDecorated(MethodInfo method) => _cards.GetOrAdd( method, Build );
+	static readonly System.Collections.Concurrent.ConcurrentDictionary<MethodInfo, PowerCard> _cards = new();
+
+	static PowerCard Build(MethodInfo method) {
 		var name = method.DeclaringType!.Name;
 		var ctxFactory = method.GetCustomAttributes<GeneratesContextAttribute>().First();
 		if( ctxFactory is TargetSpaceAttribute tsa )

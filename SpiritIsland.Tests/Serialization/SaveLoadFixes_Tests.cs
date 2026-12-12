@@ -158,6 +158,47 @@ public class SaveLoadFixes_Tests {
 	}
 
 	[Fact]
+	public void DefendPerPresence_KeepsFollowingPresence_AfterASaveAndLoad() {
+		// Boon of Swarming Bedevilment: each presence grants Defend 1 in its land, kept up to date as presence comes and goes.
+		Space Land( GameState gs ) => gs.Island.Boards[0][1].ScopeSpace; // (no presence there to start)
+		var (_, restored, _) = Restore( OneSpirit( RiverSurges.Name ), gs => {
+			gs.AddIslandMod( new PresenceCountDefend( gs.Spirits[0].Presence, "🐝" ) );
+			Land( gs ).AddAsync( gs.Spirits[0].Presence.Token, 2 ).GetAwaiter().GetResult();
+		} );
+		Land( restored ).Defend.Count.ShouldBe( 2 );
+
+		Land( restored ).RemoveAsync( restored.Spirits[0].Presence.Token, 1 ).GetAwaiter().GetResult();
+
+		// (a load used to leave the saved Defend 2 on the board beside a new token: Defend 3)
+		Land( restored ).Defend.Count.ShouldBe( 1 );
+	}
+
+	[Fact]
+	public void ToweringRootsExtraRangeFromIncarna_SurvivesASaveAndLoad() {
+		var (_, restored, _) = Restore( OneSpirit( NatureIncarnate.ToweringRootsOfTheJungle.Name ) );
+
+		restored.Spirits[0].PowerRangeCalc.ShouldBeOfType<NatureIncarnate.HeartTree>();
+	}
+
+	[Fact]
+	public void BreathOfDarknessTargetingTheEndlessDark_SurvivesASaveAndLoad() {
+		var (_, restored, _) = Restore( OneSpirit( NatureIncarnate.BreathOfDarknessDownYourSpine.Name ) );
+
+		restored.Spirits[0].PowerRangeCalc.ShouldBeOfType<NatureIncarnate.ShadowTouchedRealm_RangeCalculator>();
+	}
+
+	[Fact]
+	public void EncirclesPackHunting_SurvivesASaveAndLoad_AndCanTarget() {
+		var (_, restored, _) = Restore( OneSpirit( BranchAndClaw.SharpFangs.Name ).ConfigAspects( [BranchAndClaw.Encircle.ConfigKey] ) );
+
+		Spirit spirit = restored.Spirits[0];
+		spirit.PowerRangeCalc.ShouldBeOfType<BranchAndClaw.PackHunting>();
+		// (it used to read a Previous calculator it never had)
+		Space land = spirit.Presence.Lands.First();
+		spirit.PowerRangeCalc.GetTargetingRoute( land, new TargetCriteria( 0 ) ).Targets.ShouldContain( land );
+	}
+
+	[Fact]
 	public void ABargainOfCoursingPathsMark_CanBeSavedAndLoaded() {
 		Type mark = Nested( typeof( BargainOfCoursingPaths ), "CoursingPaths" );
 		var (_, restored, _) = Restore( OneSpirit( RiverSurges.Name ), gs =>

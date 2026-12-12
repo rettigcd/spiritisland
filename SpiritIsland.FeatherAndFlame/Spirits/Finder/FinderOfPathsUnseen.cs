@@ -116,7 +116,8 @@ public class FinderOfPathsUnseen : Spirit, ISpiritMod, IModifyAvailableActions, 
 	#endregion Responsibility To The Dead
 
 	void IModifyAvailableActions.Modify(List<IActionFactory> orig, Phase phase) {
-		if( orig.Count != 0 )
+		// "once between Actions": not again until one of Finder's other actions has resolved
+		if( orig.Count != 0 && UsedActions.LastOrDefault() != _openTheWays )
 			orig.Add(_openTheWays);
 	}
 
@@ -135,7 +136,9 @@ public class FinderOfPathsUnseen : Spirit, ISpiritMod, IModifyAvailableActions, 
 	protected override JsonNode? CustomStateToJson( ISerializationContext ctx ) {
 		if( GatewayToken is null ) return null;
 		string from = ( (ISerializableSpaceEntity)GatewayToken ).ToJson( ctx )[2]!.GetValue<string>();
-		bool stillOnBoard = ctx.Tokens[ctx.SpaceSpecByLabel( from )].OfType<GatewayToken>().Any( g => g == GatewayToken );
+		// An end on a woven land that has since been unwoven no longer exists: that gateway links nothing.
+		SpaceSpec fromSpec = ctx.SpaceSpecOrFakeByLabel( from );
+		bool stillOnBoard = fromSpec is not FakeSpace && ctx.Tokens[fromSpec].OfType<GatewayToken>().Any( g => g == GatewayToken );
 		return stillOnBoard ? from : null;
 	}
 

@@ -252,9 +252,14 @@ public sealed partial class Space
 		if(this[originalInvader] < tokenCount)
 			throw new ArgumentOutOfRangeException( $"collection does not contain {tokenCount} {originalInvader}" );
 
-		TokenReplacedArgs replacement = await ReplaceAsync( originalInvader, tokenCount, originalInvader.AddStrife(strifeDelta) );
-
-		return replacement.Added.AsHuman();
+		// ReplaceAsync replaces 1 piece with N, so do the pieces one at a time. (Passing tokenCount as N left all but one of
+		// the originals in place and added extra invaders. Found by the self-play runner.)
+		HumanToken added = originalInvader.AddStrife(strifeDelta);
+		for(int i = 0; i < tokenCount; ++i) {
+			TokenReplacedArgs replacement = await ReplaceAsync( originalInvader, 1, originalInvader.AddStrife(strifeDelta) );
+			added = replacement.Added.AsHuman(); // may differ from the request: a mod can change what arrives (e.g. Blistering Heat's -1 Health)
+		}
+		return added;
 	}
 
 	/// <summary>
@@ -268,11 +273,20 @@ public sealed partial class Space
 		if(newToken.HasTag(TokenCategory.Invader))
 			newToken = newToken.AddStrife(oldToken.StrifeCount);
 
-		// if downgrading it, destroys it, then do nothing
+		// The new piece keeps the damage (Rules Reference: "a replaced Invader keeps any Damage it had"), so it may arrive
+		// with damage >= its health, e.g. a damaged Dahan replaced by an Explorer. Then it is immediately destroyed.
 		if(newToken.IsDestroyed) {
 			// Invaders
 			if( newToken.HasTag( TokenCategory.Invader ) && PreventsInvaderDamage() ) return TokenReplacedArgs.Null(this,oldToken,newToken);
-			// Dahan
+
+			// A destroyed piece can't sit on a space, so place it one damage short of dead, then destroy it (with its fear).
+			HumanToken fresh = GetDefault( newTokenClass );
+			HumanToken alive = fresh.AddDamage( fresh.RemainingHealth - 1 );
+			if(alive.HasTag(TokenCategory.Invader))
+				alive = alive.AddStrife(oldToken.StrifeCount);
+			TokenReplacedArgs placed = await ReplaceAsync( oldToken, 1, alive );
+			if( 0 < this[alive] ) await Destroy( alive, 1 );
+			return placed;
 		}
 
 		return await ReplaceAsync( oldToken, 1, newToken );
@@ -326,6 +340,12 @@ public sealed partial class Space
 		await ModifyAdding( addingArgs );
 
 		if(addingArgs.Count < 0) throw new IndexOutOfRangeException( nameof( addingArgs.Count ) );
+
+		// A modifier made it arrive already dead (e.g. a damaged Invader gaining Strife while Strife lowers Health): it is destroyed at once.
+		if(0 < addingArgs.Count && addingArgs.Token is HumanToken { IsDestroyed: true } dead) {
+			await AdjustUpOrDestroyAsync( dead, addingArgs.Count );
+			return ( new TokenAddedArgs( dead, this, 0, addReason ), NotifyAddedAsync );
+		}
 
 		// Do Add
 		if(0 < addingArgs.Count)

@@ -169,7 +169,8 @@ public class WeaveTogetherTheFabricOfPlace {
 			.Select( x => x.Class ).Distinct()
 			.ToArray();
 		// await toSpace.Gather(self)
-		await new TokenMover(self, $"Distribute tokens to un-woven {toSpace.Label}", fromSpace, toSpace)
+		if(tokenClasses.Length != 0)
+			await new TokenMover(self, $"Distribute tokens to un-woven {toSpace.Label}", fromSpace, toSpace)
 			.UseQuota(new Quota().AddGroup( int.MaxValue, tokenClasses ))
 			.ConfigSource(s=>s.FilterSource( ss => ss == fromSpace ))
 			.DoUpToN();

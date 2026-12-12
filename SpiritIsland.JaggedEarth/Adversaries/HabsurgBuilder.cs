@@ -12,7 +12,7 @@ class HabsurgBuilder : BuildEngine {
 
 	static async Task MigratoryHerders( InvaderCard card ) {
 		Space[] cardDependentBuildSpaces = GetSpacesMatchingCard( card );
-		ActionScope actionScope = await ActionScope.Start(ActionCategory.Invader);// ??? !! should we reuse the original action?
+		await using ActionScope actionScope = await ActionScope.Start(ActionCategory.Invader);// ??? !! should we reuse the original action?
 
 		// In each land matching a Build Card
 		foreach(Space space in cardDependentBuildSpaces) {

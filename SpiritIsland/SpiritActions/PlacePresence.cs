@@ -44,7 +44,8 @@ public sealed class PlacePresence : SpiritAction {
 		var move = await self.SelectAlways(Prompts.SelectPresenceTo(), self.DeployablePresence().BuildMoves(_ => toOptions).ToArray());
 		var result = await move.Apply();
 
-		await Placed.InvokeAsync(result!);
+		if( result is not null ) // nothing was placed (found by the self-play runner: Sun Bright Whirlwind's Stiff Wind read a null)
+			await Placed.InvokeAsync(result);
 	}
 
 	Space[] GetDestinationOptions(Spirit self) {

@@ -36,7 +36,10 @@ public class InvaderGates( GameState gs ) {
 				case Stage.Fear:
 					if( 0 < gs.Fear.ActivatedCards.Count ) {
 						_next = new InvaderAction( "Fear", "Fear card: " + gs.Fear.ActivatedCards.Peek().Text );
-						_run = async () => { await gs.Fear.ResolveNextActivatedCard(); };
+						_run = async () => {
+							await gs.Fear.ResolveNextActivatedCard();
+							gs.CheckWinLoss(); // a card can earn the last fear card (Terror Level 4) before the next resolves
+						};
 					} else {
 						gs.CheckWinLoss();
 						_stage = Stage.Slots;

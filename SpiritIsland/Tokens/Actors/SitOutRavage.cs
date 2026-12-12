@@ -51,9 +51,15 @@ static public class SitOutRavage {
 	/// Marks 1 Token Type as not-participating (and queues up restore at end of acction
 	/// </summary>
 	static void DontParticipateInRavageThisAction( Space space, HumanToken humanToken, int countToNotParticipate ) {
-		var group = space.Humans( countToNotParticipate, humanToken );
-		group.Adjust( SitOut ); // migrates group to new token type
-		ActionScope.Current.AtEndOfThisAction( scope => group.Adjust( _ => humanToken ) );
+		HumanToken sittingOut = SitOut( humanToken );
+		if( sittingOut == humanToken ) return; // already sitting out (e.g. picked again by a second Ravage in the same action)
+		space.Humans( countToNotParticipate, humanToken ).Adjust( _ => sittingOut ); // migrates group to new token type
+		ActionScope.Current.AtEndOfThisAction( scope => {
+			// Restore only those still here and unchanged: some may have been removed, or changed, since.
+			int stillSittingOut = System.Math.Min( countToNotParticipate, space[sittingOut] );
+			if( 0 < stillSittingOut )
+				space.Humans( stillSittingOut, sittingOut ).Adjust( _ => humanToken );
+		} );
 	}
 	static HumanToken SitOut(HumanToken humanToken) => humanToken.SetRavageSide( RavageSide.None );
 

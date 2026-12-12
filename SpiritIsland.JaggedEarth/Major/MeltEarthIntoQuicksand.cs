@@ -33,8 +33,18 @@ public class MeltEarthIntoQuicksand {
 
 	public class Quicksand : BaseModEntity, IHandleTokenAdded, IEndWhenTimePasses, ISerializableSpaceEntity {
 		public async Task HandleTokenAddedAsync( Space to, ITokenAddedArgs args ) {
-			if(args.Added.HasAny(TokenCategory.Invader,TokenCategory.Dahan))
-				await to.Destroy( args.Added, args.Count );
+			if( args.Reason != AddReason.MovedTo ) return; // "Moved into": not built, explored or added
+			if( args.Added is not HumanToken added || !added.HasAny(TokenCategory.Invader,TokenCategory.Dahan) ) return;
+
+			// What arrived may already have changed (e.g. Hearth fortifies arriving Dahan): destroy as many of its class.
+			int remaining = args.Count;
+			foreach( HumanToken token in to.HumanOfTag( added.HumanClass ).OrderByDescending( t => t == added ).ThenByDescending( t => t.FullHealth ) ) {
+				int count = Math.Min( remaining, to[token] );
+				if( count <= 0 ) continue;
+				await to.Destroy( token, count );
+				remaining -= count;
+				if( remaining == 0 ) break;
+			}
 		}
 
 		JsonArray ISerializableSpaceEntity.ToJson( ISerializationContext ctx ) => new JsonArray( Tag );

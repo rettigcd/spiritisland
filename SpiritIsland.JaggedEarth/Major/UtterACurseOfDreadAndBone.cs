@@ -50,6 +50,7 @@ public class UtterACurseOfDreadAndBone {
 	static async Task DamageAdjacentLand( TargetSpaceCtx ctx ) {
 		// !! could make this a single SpaceToken step.
 		var space = await ctx.Self.SelectAlways("Select land for 1 Damage", ctx.Adjacent);
+		if( space is null ) return; // no adjacent land, e.g. targeting the Endless Dark (found by the self-play runner)
 		await ctx.Target(space).DamageInvaders(1);
 	}
 

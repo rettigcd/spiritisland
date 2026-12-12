@@ -30,7 +30,7 @@ class VisionsOfAShiftingFuture {
 
 	static void InsertIntoTop2( Spirit spirit, List<InvaderCard> deck, InvaderCard topCard ) {
 		int index = ((FracturedDaysSplitTheSky)spirit).OneOrTwo();
-		deck.Insert( index, topCard );
+		deck.Insert( Math.Min( index, deck.Count ), topCard ); // the last card: nothing to shuffle it with (self-play, seeds 7 and 10)
 	}
 
 }

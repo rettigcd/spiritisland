@@ -147,11 +147,11 @@ public class ToweringRoots_Incarna_Tests : ToweringRoots_Base {
 	[Fact]
 	public async Task MoveIncarna_AsPartOfPlacingPresence() {
 		_gs.MinorCards = new PowerCardDeck(
-			[
+			[ // (four different cards: a card is one shared object, and a deck never holds the same card twice)
 				PowerCard.ForDecorated(WeepForWhatIsLost.ActAsync),
-				PowerCard.ForDecorated(WeepForWhatIsLost.ActAsync),
-				PowerCard.ForDecorated(WeepForWhatIsLost.ActAsync),
-				PowerCard.ForDecorated(WeepForWhatIsLost.ActAsync)
+				PowerCard.For(typeof(Basegame.UncannyMelting)),
+				PowerCard.For(typeof(Basegame.VeilTheNightsHunt)),
+				PowerCard.For(typeof(Basegame.VisionsOfFieryDoom))
 			],
 			2,
 			PowerType.Minor,

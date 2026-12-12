@@ -158,6 +158,21 @@ public sealed class ActionScope : IAsyncDisposable {
 
 	public bool ContainsKey(string key) => _dict is not null && _dict.ContainsKey(key);
 
+	/// <summary>
+	/// For this action (and actions nested in it), <paramref name="token"/> also has <paramref name="bonus"/>'s tag (e.g. Blight is also
+	/// Badlands). Kept on the scope, not the token: tokens are shared by every game in the process, and a value on the token
+	/// leaked between games (a search's continuations cleared it in the game they were searching for).
+	/// </summary>
+	public void SetBonusTag( ITag token, ITag bonus ) => (_bonusTags ??= [])[token] = bonus;
+
+	/// <summary> The bonus tag set for <paramref name="token"/> by the current action or one it is nested in; null if none. </summary>
+	public static ITag? BonusTagOf( ITag token ) {
+		for( ActionScope? scope = _scopeContainer.Value?.Current; scope is not null; scope = scope._old )
+			if( scope._bonusTags is not null && scope._bonusTags.TryGetValue( token, out ITag? bonus ) ) return bonus;
+		return null;
+	}
+	Dictionary<ITag, ITag>? _bonusTags;
+
 	public T SafeGet<T>(string key, Func<T> initializer) {
 		if( ContainsKey(key) )
 			return (T)_dict![key];

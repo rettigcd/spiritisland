@@ -15,4 +15,17 @@ public class ShadowTouchedRealm_RangeCalculator : DefaultRangeCalculator {
 		);
 	}
 
+	#region Json
+
+	// (without its own tag it would be saved as the default calculator, and a load would stop powers targeting the Endless Dark)
+	public override JsonArray ToJson( ISerializationContext ctx ) => new JsonArray( Tag );
+
+	const string Tag = "ShadowTouchedRealm";
+
+	[ModuleInitializer]
+	internal static void RegisterSerialization()
+		=> RangeCalcRegistry.Register( Tag, ( json, ctx ) => new ShadowTouchedRealm_RangeCalculator() );
+
+	#endregion Json
+
 }

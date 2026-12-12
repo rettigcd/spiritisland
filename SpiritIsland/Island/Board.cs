@@ -14,7 +14,14 @@ public class Board {
 
 	public int InvaderActionCount { get; set; } = 1;
 
-	public SingleSpaceSpec Ocean => (SingleSpaceSpec)Spaces_Existing.Single( s => s.IsOcean );
+	/// <summary> The space holding this board's Ocean. May be a MultiSpaceSpec when Weave Together the Fabric of Place joined the Ocean to a land. </summary>
+	public SpaceSpec Ocean => Spaces_Existing.First( s => s.IsOcean && OceanParts( s ).Any( p => p.Boards.Contains( this ) ) );
+
+	static IEnumerable<SingleSpaceSpec> OceanParts( SpaceSpec s ) => s switch {
+		SingleSpaceSpec one => [one],
+		MultiSpaceSpec many => many.OrigSpaces.Where( p => p.IsOcean ),
+		_ => []
+	};
 	
 	public SpaceSpec this[int index]{ get => _spaces[index]; }
 
@@ -46,6 +53,7 @@ public class Board {
 		_spaces = spaces
 			.Select(s => new SingleSpaceSpec(s.terrain, s.label, this, s.startingItems))
 			.ToArray();
+		_originalOrder = _spaces.Select( s => s.Label ).ToArray();
 	}
 
 	#endregion
@@ -60,12 +68,21 @@ public class Board {
 	}
 
 	/// <summary> Used by Weave Together... </summary>
+	/// <remarks>
+	/// A land put back (Unweave) goes back where it was, not to the end: the order of the board's lands is the order the
+	/// Invaders act in, and a restored game, whose board is built in the original order, has to act in the same order as the
+	/// live one did (found by the self-play runner: a Ravage after an unweave cascaded Blight from a different land first).
+	/// It also keeps board[i] meaning the same land. Lands not on the original board (a woven land) go after them.
+	/// </remarks>
 	public void AddSpace(SpaceSpec space) {
-		_spaces = _spaces.Union(new[] { space }).ToArray();
+		_spaces = [.. _spaces.Union( [space] ).OrderBy( s => Array.IndexOf( _originalOrder, s.Label ) is int i and >= 0 ? i : int.MaxValue )];
 	}
 
 	/// <returns> Used by Weave Together... </returns>
 	public SpaceSpec[] Remove(SpaceSpec space) {
+		// The board's own instance: spaces are equal by label, and a caller may pass an equal but new one (Unweave rebuilds the
+		// woven land), whose empty adjacency would leave the neighbors still linked to it (found by the self-play runner).
+		space = _spaces.FirstOrDefault( s => s == space ) ?? space;
 		var oldAdj = space.Adjacent_Existing.ToArray();
 		space.Disconnect();
 		_spaces = _spaces.Where(s => s != space).ToArray();
@@ -81,6 +98,7 @@ public class Board {
 	BoardLayout? _layout;
 	readonly List<BoardSide> _sides = [];
 	SpaceSpec[] _spaces;
+	readonly string[] _originalOrder;
 
 
 

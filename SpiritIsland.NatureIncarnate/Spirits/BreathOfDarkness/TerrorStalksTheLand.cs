@@ -21,9 +21,12 @@ public class TerrorStalksTheLand(Spirit spirit) : BaseModEntity, IAdjustDamageTo
 	}
 
 	Task IModifyRemovingToken.ModifyRemovingAsync(RemovingTokenArgs args) {
-		if( args.Count == 1 && args.Reason.IsDestroy() && spirit.ActionIsMyPower && args.From is Space space && args.Token is HumanToken ht ) {
+		// Not in the Endless Dark itself: a piece abducted with no health left is destroyed on arrival, and abducting that again
+		// recursed until the stack overflowed (self-play, seeds 28-38). And only when it is that Invader being destroyed.
+		if( args.Count == 1 && args.Reason.IsDestroy() && spirit.ActionIsMyPower && args.From is Space space
+			&& space.SpaceSpec != EndlessDark.Space && args.Token is HumanToken ht && ht.HasTag( TokenCategory.Invader ) ) {
 			var invaders = space.HumanOfTag(TokenCategory.Invader);
-			if( invaders.Length == 1 ) {
+			if( invaders.Length == 1 && invaders[0] == ht ) {
 				args.Count = 0;
 				return invaders[0].On(space).MoveTo(EndlessDark.Space.ScopeSpace);
 			}

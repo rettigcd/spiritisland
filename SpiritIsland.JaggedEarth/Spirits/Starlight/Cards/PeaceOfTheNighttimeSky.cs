@@ -30,12 +30,14 @@ public class RepeatThenForgetPower : RepeatAttribute {
 		bool repeated = false;
 
 		public async Task<bool> ShouldRepeat( Spirit self ) {
-			if( repeated
+			// The repeat costs forgetting the card, so it needs the card still in play: a second copy of the
+			// power (e.g. from Gift of Twinned Days) after it was forgotten can't repeat (found by the self-play runner).
+			var thisCard = self.InPlay.FirstOrDefault( x => x.Title == PeaceOfTheNighttimeSky.Name );
+			if( repeated || thisCard is null
 				|| !await self.UserSelectsFirstText( "Repeat Power,Forget Card,+1 moon", "Yes, forget it", "no thanks." )
 			) return false;
 
 			// Forget this Power Card
-			var thisCard = self.InPlay.Single( x => x.Title == PeaceOfTheNighttimeSky.Name );
 			self.Forget.ThisCard( thisCard );
 
 			//  Gain 1 Moon.

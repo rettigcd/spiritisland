@@ -36,6 +36,7 @@ public class RepeatCardForCost( string exclude = "" ) : IActionFactory, ISeriali
 			.Where( card => card.Title != _exclude )
 			.Where( card => card.CouldActivateDuring( phase, self ) )
 			.Where( card => card.Cost <= maxCardCost )
+			.Distinct() // a card already repeated this turn is in UsedActions twice, and a choice can't offer it twice
 			.ToArray();
 		return options;
 	}

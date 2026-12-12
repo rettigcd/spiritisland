@@ -39,6 +39,21 @@ public class InvaderDeck : IHaveMemento {
 
 	public List<InvaderCard> Discards {get;} = [];
 
+	/// <summary>
+	/// For search (determinization): reshuffles the unrevealed cards among the positions of the same stage, so the deck's
+	/// stage pattern (public) is kept but which land each card names (hidden) is not. Never call this in a real game.
+	/// Adversaries that place a known card at a known position (e.g. Scotland's coastal card) lose that knowledge here.
+	/// </summary>
+	public void ShuffleUnrevealed( Random rnd ) {
+		foreach( var stage in _unrevealedCards.Select( ( card, index ) => (card, index) ).GroupBy( x => x.card.InvaderStage ) ) {
+			int[] positions = [.. stage.Select( x => x.index )];
+			InvaderCard[] cards = [.. stage.Select( x => x.card )];
+			rnd.Shuffle( cards );
+			for( int i = 0; i < positions.Length; ++i )
+				_unrevealedCards[positions[i]] = cards[i];
+		}
+	}
+
 	public int InvaderStage => (Explore.Cards.FirstOrDefault() ?? UnrevealedCards.First()).InvaderStage;
 
 	/// <summary>

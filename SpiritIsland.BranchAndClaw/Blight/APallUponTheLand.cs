@@ -21,16 +21,18 @@ public class APallUponTheLand : BlightCard {
 			// for now, just have the 1st spirit pick (House Rules advantage)
 			var gs = GameState.Current;
 
-			bool IsOnBoard(Spirit spirit) => spirit.Presence.IsOn( boardCtx.Board );
+			// Only presence in the board's lands in play. (Presence.IsOn(board) also counts the Ocean, which holds Ocean's
+			// Hungry Grasp's presence but isn't one of these lands: choosing that spirit left nothing to pick - a crash.)
+			SpaceToken[] PresenceOnBoard( Spirit spirit ) => [.. spirit.Presence.Deployed.WhereIsOn( boardCtx.Board.Spaces.ScopeTokens() )];
 			var spiritOptions = gs.Spirits
-				.Where( IsOnBoard )
+				.Where( s => PresenceOnBoard( s ).Length > 0 )
 				.ToArray();
 			if(spiritOptions.Length == 0) return;
 
 			var spirit = spiritOptions.Length == 1 ? spiritOptions[0]
 				: await boardCtx.Self.SelectAlways( "Select Spirit to Destroy 1 presence", spiritOptions );
 
-			var spaceToken = await spirit.SelectAlways( "Select Presence to Destory", spirit.Presence.Deployed.WhereIsOn(boardCtx.Board.Spaces.ScopeTokens()) );
+			var spaceToken = await spirit.SelectAlways( "Select Presence to Destory", PresenceOnBoard( spirit ) );
 			await spaceToken.Destroy();
 		} );
 

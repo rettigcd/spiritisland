@@ -69,7 +69,9 @@ public sealed class RavageBehavior : ISpaceEntity, IEndWhenTimePasses, ISerializ
 
 		RavageData data = new RavageData( space );
 
-		var scope = await ActionScope.Start( ActionCategory.Invader ); // start scope before Stoppers run
+		// Start scope before Stoppers run. Disposed however this ends: a stopped Ravage used to return without disposing it,
+		// leaving it Current (SI01 when a Power's Ravage was stopped; found by the self-play runner).
+		await using var scope = await ActionScope.Start( ActionCategory.Invader );
 
 		// Check for Stoppers
 		var stoppers = data.Space.ModsOfType<ISkipRavages>()
@@ -86,16 +88,9 @@ public sealed class RavageBehavior : ISpaceEntity, IEndWhenTimePasses, ISerializ
 		foreach(IConfigRavages configurer in data.Space.ModsOfType<IConfigRavages>().ToArray() )
 			await configurer.Config( data.Space );
 
-		try {
-			await RunSequence( data );
+		await RunSequence( data );
 
-			ActionScope.Current.Log( new Log.RavageEntry( [..data.Result] ) );
-		}
-		finally {
-			if(scope != null) {
-				await scope.DisposeAsync();
-			}
-		}
+		ActionScope.Current.Log( new Log.RavageEntry( [..data.Result] ) );
 
 	}
 

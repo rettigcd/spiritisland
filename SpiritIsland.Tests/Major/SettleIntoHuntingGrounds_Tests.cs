@@ -98,6 +98,32 @@ public class SettleIntoHuntingGrounds_Tests {
 	}
 
 	[Fact]
+	public async Task EndsWhenTimePasses() {
+		Spirit spirit = new RiverSurges();
+		Board board = Boards.A;
+		GameState gameState = new SoloGameState( spirit, board );
+		Space a1 = board[1].ScopeSpace;
+		Space a2 = board[2].ScopeSpace;
+
+		// Given: spirit on A1 and A2
+		a1.Given_HasTokens("1RSiS");
+		a2.Given_HasTokens("1RSiS");
+
+		//   And: played Settle into hunting grounds last turn
+		await spirit.When_ResolvingCard<SettleIntoHuntingGrounds>();
+		await gameState.TriggerTimePasses();
+
+		// Then: the presence no longer counts as beasts and badlands
+		a1.Summary.ShouldBe("1RSiS");
+
+		//  And: it can move again
+		await DrawTowardsAConsumingVoid.ActAsync( spirit.Target(a2) ).AwaitUser( u => {
+			u.NextDecision.HasPrompt("Select presence to move.").HasOptions("RSiS on A1").Choose("RSiS on A1");
+		}).ShouldComplete();
+		a1.Summary.ShouldBe("[none]");
+	}
+
+	[Fact]
 	public async Task BeastIsFoundButDoesntMove() {
 		var gs = new SoloGameState();
 		var originalLand = gs.Board[7].ScopeSpace;

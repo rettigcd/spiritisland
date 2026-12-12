@@ -23,9 +23,9 @@ public class AbsorbCorruption {
 
 	}
 
-	static void Pay1EnergyToRemoveBlight( TargetSpaceCtx ctx ) {
-		ctx.RemoveBlight();
+	static async Task Pay1EnergyToRemoveBlight( TargetSpaceCtx ctx ) {
 		ctx.Self.Energy--;
+		await ctx.RemoveBlight(); // was not awaited: a decision raised by the removal (e.g. Grinning Trickster) was left hanging
 	}
 
 }

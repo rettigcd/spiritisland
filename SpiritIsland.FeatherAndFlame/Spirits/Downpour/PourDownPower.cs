@@ -18,6 +18,9 @@ class PourDownPower : IModifyAvailableActions, IOwnedActionFactories {
 	#endregion constructor
 
 	public void Modify(List<IActionFactory> orig, Phase phase) {
+		// "during the Fast/Slow phase": offered in Growth, it came before the growth groups (Growth then thought a group
+		// was under way) and used up a charge there (found by the self-play runner).
+		if( phase is not (Phase.Fast or Phase.Slow) ) return;
 		int remaining = Remaining;
 		if( 0 < remaining ) {
 			orig.Add(_a1);

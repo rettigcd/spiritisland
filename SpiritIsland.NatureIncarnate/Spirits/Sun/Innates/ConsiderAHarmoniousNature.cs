@@ -100,7 +100,8 @@ public class DestroyPresenceInsteadOfAddingBlight( Spirit spirit, string source 
 	readonly string _source = source;
 
 	public async Task ModifyAddingAsync( AddingTokenArgs args ) {
-		if(args.Token == Token.Blight 
+		if(args.Token == Token.Blight
+			&& args.Reason != AddReason.MovedTo // Blight pushed or gathered in isn't added (and a move's count can't change); as for Vitality
 			&& await _spirit.UserSelectsFirstText($"Destroy 1 presence instead of adding {args.Count} of blight to {args.To.Label}?", "Yes, destroy my presence instead", "No, bring on the blight!")
 		) {
 			ActionScope.Current.Log(new Log.Debug($"{_source} stopped blight on {args.To.Label} by destroying presence."));

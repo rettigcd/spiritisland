@@ -21,7 +21,8 @@ public class HazardsSpreadAcrossTheIsland{
 		if( token is HumanToken ht && 0 < ht.StrifeCount )
 			await ctx.AddStrife();
 		else
-			await ctx.Space.AddAsync( token,1);
+			// The type, not that piece: e.g. Many Minds' presence-Beast adds an ordinary Beast (found by the self-play runner).
+			await ctx.Space.AddAsync( token.Class == Token.Beast ? Token.Beast : token, 1 );
 	}
 
 	static SpaceToken[] FindHazardTokenInAdjacentLand( TargetSpaceCtx ctx ) {

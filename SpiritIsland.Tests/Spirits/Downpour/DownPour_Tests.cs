@@ -32,5 +32,20 @@ public class DownPour_Tests {
 
 	}
 
+	[Trait("SpecialRule","PourDownPower")]
+	[Fact]
+	public void PourDownPower_IsOnlyOfferedInFastAndSlow() {
+		var gs = new SoloGameState( new DownpourDrenchesTheWorld(), Boards.A );
+		gs.Initialize();
+		var spirit = gs.Spirit;
+
+		// Given: enough Water for 2 uses
+		spirit.Elements[Element.Water] = 4;
+
+		static bool IsPdp( IActionFactory a ) => a.Title.EndsWith( "(PDP)" );
+		spirit.GetAvailableActions( Phase.Growth ).Any( IsPdp ).ShouldBeFalse();
+		spirit.GetAvailableActions( Phase.Fast ).Count( IsPdp ).ShouldBe( 2 );
+		spirit.GetAvailableActions( Phase.Slow ).Count( IsPdp ).ShouldBe( 2 );
+	}
 
 }

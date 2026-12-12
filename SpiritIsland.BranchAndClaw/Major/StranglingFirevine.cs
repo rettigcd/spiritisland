@@ -16,8 +16,10 @@ public class StranglingFirevine {
 
 		// Add 1 wilds in the originating Sands. 
 
-		Space original = await ctx.Self.SelectAlways("Select origination space", TargetSpaceAttribute.RequireTargettedSpace().Sources, true);
-		await original.Wilds.AddAsync(1);
+		// (No origin left, e.g. the presence there was destroyed before this resolved: skip it. Found by the self-play runner.)
+		Space? original = await ctx.Self.SelectAlways("Select origination space", TargetSpaceAttribute.RequireTargettedSpace().Sources, true);
+		if( original is not null )
+			await original.Wilds.AddAsync(1);
 
 		// 1 damage per wilds in / adjacent to target land.
 		int wildsDamage = ctx.Space.InOrAdjacentTo.Sum(s=>s.Wilds.Count);

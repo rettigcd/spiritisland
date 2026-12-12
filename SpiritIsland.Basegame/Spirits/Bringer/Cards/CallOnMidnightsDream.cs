@@ -35,6 +35,7 @@ public class CallOnMidnightsDream {
 			ctx.Self.Energy += ctx.Dahan.CountAll;
 
 			if( major.Cost <= ctx.Self.Energy
+				&& ctx.Self.Hand.Contains( major ) // not if it was the card forgotten to gain it (found by the self-play runner)
 				&& await ctx.Self.UserSelectsFirstText( $"Pay {major.Cost} to play {major.Title} immediately?", "Yes play it","no thanks" ) 
 			)
 				ctx.Self.PlayCard( major );

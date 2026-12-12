@@ -14,7 +14,7 @@ public class BlightTokenBinding( Space space ) : TokenBinding( space, Token.Blig
 
 public class BlockBlightToken : ISpaceEntity, IModifyAddingToken, IEndWhenTimePasses, ISerializableSpaceEntity {
 	public Task ModifyAddingAsync( AddingTokenArgs args ) {
-		if(args.Token == Token.Blight)
+		if(args.Token == Token.Blight && args.Reason != AddReason.MovedTo) // added, not pushed or gathered in (a move's count can't change); as for Vitality
 			args.Count = 0;
 		return Task.CompletedTask;
 	}

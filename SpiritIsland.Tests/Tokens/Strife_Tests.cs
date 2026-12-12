@@ -164,4 +164,22 @@ public class Strife_Tests {
 
 	}
 
+	[Fact]
+	public async Task Ravage_RemovesStrifeFromEachOfSeveralIdenticalInvaders() {
+		// Found by the self-play runner: removing Strife from 2 identical strifed Towns replaced 1 of them with 2 Towns,
+		// so 1 kept its Strife and an extra Town appeared (and the Ravage then threw, damaging a Town that wasn't there).
+		var gs = new SoloGameState();
+		var tokens = ActionScope.Current.Spaces_Unfiltered
+			.First( s => IsInPlay(s.SpaceSpec) && !s.HasInvaders() );
+
+		// Given: 2 strifed towns and nothing to fight them
+		tokens.Init( StdTokens.Town.HavingStrife( 1 ), 2 );
+
+		//  When: we ravage there
+		await tokens.SpaceSpec.When_CardRavages();
+
+		//  Then: still 2 towns, neither strifed
+		tokens.InvaderSummary().ShouldBe( "2T@2" );
+	}
+
 }

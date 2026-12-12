@@ -35,10 +35,15 @@ public class LetsSeeWhatHappens {
 		// (a Spirit action: ActionScope.Start is only for non-spirit actions, and this one is owned by the spirit)
 		await using var maxScope = await ActionScope.StartSpiritAction(ActionCategory.Spirit_Power, ctx.Self);
 		maxScope.MoverFactory = new TrickesterMoverFactory();
+		maxScope[ScopeKey] = true; // Cleaning up Messes is a Drag ignores this power
+
 
 		await card.InvokeOn( new LetsSeeWhatHappensCtx( ctx ) );
 		return card;
 	}
+
+	/// <summary> Set on the action scope of the card this power uses. </summary>
+	public const string ScopeKey = "LetsSeeWhatHappens";
 
 	static PowerCard DiscardMinorPowersUntilYouTargetLand( Spirit self ) {
 		PowerCard card;

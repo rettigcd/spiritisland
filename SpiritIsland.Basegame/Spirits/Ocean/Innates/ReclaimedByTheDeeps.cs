@@ -56,10 +56,11 @@ public class ReclaimedByTheDeeps {
 
 	static void MakeOcean(Space space) {
 		SpaceSpec spaceSpec = space.SpaceSpec;
-		SingleSpaceSpec ocean = spaceSpec.Boards[0].Ocean;
+		SpaceSpec ocean = spaceSpec.Boards[0].Ocean;
 
-		// Update boundaries
-		ocean.SetLayout( MultiSpaceSpec.CalcLayout([ocean, space.SpaceSpec]) );
+		// Update boundaries (a woven Ocean has its layout calculated from its parts)
+		if(ocean is SingleSpaceSpec single)
+			single.SetLayout( MultiSpaceSpec.CalcLayout([single, space.SpaceSpec]) );
 
 		// Add adjacents to ocean
 		ocean.SetAdjacentToSpaces(space.SpaceSpec.Adjacent.ToArray());

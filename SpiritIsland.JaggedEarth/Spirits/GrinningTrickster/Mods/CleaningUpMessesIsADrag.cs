@@ -12,6 +12,7 @@ public class CleaningUpMessesIsADrag(Spirit spirit) : BaseModEntity, IHandleToke
 		if(args.Removed == Token.Blight
 			&& args.Reason switch { RemoveReason.Removed or RemoveReason.Replaced => true, _ => false }
 			&& spirit.ActionIsMyPower
+			&& !ActionScope.Current.ContainsKey( LetsSeeWhatHappens.ScopeKey )
 		) {
 			return Cmd.DestroyPresence($"{CleaningUpMessesIsADrag.Name} Destroy presence for blight cleanup")
 				.ActAsync(spirit);

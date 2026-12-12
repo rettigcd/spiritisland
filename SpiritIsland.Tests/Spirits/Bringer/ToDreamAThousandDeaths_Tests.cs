@@ -72,6 +72,20 @@ public class ToDreamAThousandDeaths_Tests {
 		_board[5].Assert_HasInvaders("");
 	}
 
+	[Fact]
+	public async Task NotMyPower_DestroysNormally() {
+		var land = _board[5].ScopeSpace;
+		land.Given_InitSummary("2E@1");
+
+		// When: something other than Bringer's Powers destroys an explorer (e.g. a fear card)
+		await using( ActionScope scope = await ActionScope.Start(ActionCategory.Fear) )
+			await land.Destroy( land.HumanOfTag( Human.Explorer ).Single(), 1 ).ShouldComplete("destroy");
+
+		// Then: it is destroyed, not pushed
+		_board[5].Assert_HasInvaders("1E@1");
+		Assert_GeneratedFear( 0 );
+	}
+
 	static string IslandState() {
 		return GameState.Current.Spaces_Unfiltered.OrderBy(x=>x.Label)
 			.Select( x=>x.ToString() )
