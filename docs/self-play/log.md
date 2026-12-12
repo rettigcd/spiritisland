@@ -870,3 +870,12 @@ More search, now that it is cheap. Lightning look:32 with halving, held-out 101-
 same seeds: 55), ~75 s a game on 8 workers. The eight weakest spirits at look:16 (seeds 1-10): 2 wins of 80 (look:8: 0 on
 those seeds), so for them search budget is not the lever; their evaluation or continuation rules are (as Vital Strength).
 Fractured Days' Visions of a Shifting Future threw on the last Invader card (2 games at look:16); fixed, with a test.
+
+## 2026-12-12 02:57
+
+Expert iteration step 1 on broad data: evaluation weights fitted (fit_eval.py) to the 925-game all-spirit run, tested on
+held-out seeds 26-40 for all 37 spirits (555 games each): 194 wins against 216 for the River-fitted defaults (paired: 66
+better, 88 worse). Defaults kept. Second time a win-predicting fit makes the search worse (Vital Strength was the first):
+predicting the result from a position is not the same as ranking moves. A next try would fit to the search's own
+values (the option means in the decisions records) rather than to game results. The default on 26-40: 216/555 (39%),
+as on 1-25.
