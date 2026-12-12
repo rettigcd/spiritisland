@@ -80,3 +80,27 @@ play the spirit's cards the way they are meant to be played.
 
 So a third rule: **once income outruns the hand, gain power cards, Majors** (it has the energy for them), and use them
 for the damage and fear its own cards lack.
+
+## What was tried (seeds 1-50 unless noted; plain look:8:rules3:2 won 4 there)
+
+| Change | Wins / 50 |
+|---|---|
+| Card-aware rules3 extras (afford, dahan3, defend, stack, newsite, gather) | 3 |
+| fearCard=5, fear=2 | 6 |
+| Extras + sitesAll=3, guarded=1, fearCard=5, fear=2, unreached=1 | 6 |
+| Weights fitted to 150 of its own games | 5 |
+| Continuations drawing Majors and gaining cards (with cards=4: 6) | 6 |
+| One or three Invader phases ahead | 1 each |
+| Play-all off (32 seeds) | 3 (same as with it) |
+| Game-ending continuations scored +-100 instead of +-1000 (plain) | 5 |
+| **All of the above that helped, with +-100** | **9 (18%)** |
+| The same at +-30 | 9 |
+| The same at look:16 | 0 of 16 (2 at look:8 on those seeds) |
+| Weights refitted on 150 games of the best setting | 5 |
+
+More search makes it worse, not better (look:16 twice): the evaluation points the wrong way for this spirit, and a
+harder search exploits that more. Fitting weights to predict the win does not fix it either: the fit learns what goes
+with winning, not what to aim for. What is likely missing is a plan over many rounds (Dahan stacked in defended lands,
+cards drawn for damage), which a two-phase search scored by a board evaluation does not find. Candidates: an expert's
+notes on a few losses, or a plan-level rule written from them.
+
