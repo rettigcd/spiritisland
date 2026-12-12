@@ -784,3 +784,9 @@ Vital Strength at its best setting (extras + spirit weights, terminal=100), seed
 0 of the first 16 (look:8 2 on those): for Vital Strength more search makes it worse (as before, 0/9 at look:16), so the
 evaluation itself points the wrong way for it, and optimizing it harder loses more. Fitting the weights a second round,
 on 150 games (seeds 101-250) of this setting, as River's second fit did.
+
+## 2026-12-12 00:02
+
+Vital Strength, 150 games (101-250) at its best setting: 22 wins (15%). Fit on them (held-out ll -0.360 against -0.468
+for the base rate): fearCard 4.3, flipped 8.6, sites 5.6, cards 4.1, build 2.7, ravage 2.0, energy 1.8, Dahan 0.
+Testing it on 1-50.
