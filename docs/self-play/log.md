@@ -1053,3 +1053,12 @@ rule, as the author's Vital Strength game was.
 Regression after today's six engine fixes: random play, all 37 spirits, seeds 1-200 (7,400 games): 0 errors. look:4,
 all spirits, seeds 41-60: 195 wins (191 before), 0 errors. Next: the other 23 spirits at look:32, seeds 26-40, to
 complete the look:32 table.
+
+## 2026-12-12 14:23
+
+**Every spirit at look:32 (seeds 26-40).** Ran the 23 spirits not yet tried at look:32 (345 games, 0 engine errors);
+with the 14 weak ones from earlier, all 37: 337/555 (61%) against look:16's 252 (45%) and look:8's 216 (39%); 26
+spirits at 8 of 15 or more. Big gains: Many Minds 6 -> 12, Sun Bright 6 -> 12, Relentless Gaze 6 -> 11, Keeper 8 -> 13,
+Sharp Fangs 9 -> 13, Vital Strength 2 -> 9 (with the growth cycle). Only Thunderspeaker drops (1 -> 0). The 0-3 group is
+unchanged: Shifting Memory, Vengeance, Downpour, Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
+Table in all-spirits.md.

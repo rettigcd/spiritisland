@@ -59,50 +59,57 @@ What it shows:
 
 After the fixes (same seeds): Stone 8/25 (was 5), Vengeance 4/25 (was 2), Ember-Eyed 0/25 with no errors.
 
-## look:16 against look:8, held-out seeds 26-40
+## look:8, look:16 and look:32, held-out seeds 26-40
 
-Same settings, 15 seeds a spirit (555 games each run). look:16: 252/555 (45%); look:8: 216/555 (39%). Most spirits gain
+Same settings, 15 seeds a spirit (555 games each run). look:16: 252/555 (45%); look:8: 216/555 (39%). look:32
+(added 2026-12-12, after the engine fixes below): **337/555 (61%)**, 26 of 37 spirits at 8 of 15 or more. Most spirits gain
 or hold; Volcano (7 -> 1), Sun Bright and Ocean lose. The ten weakest stay at 0-2 of 15 at either budget: for them the
 lever is the evaluation and continuation rules, not search budget. A few games here hit engine errors since fixed
 (Breath of Darkness, Fractured Days, Downpour, Sharp Fangs) or Serpent's memory cap (4 games; workers now use
 workstation GC).
 
-| Spirit | look:8 | look:16 |
-|---|---|---|
-| A Spread of Rampant Green | 11/15 | 15/15 |
-| Fathomless Mud of the Swamp | 11/15 | 15/15 |
-| Hearth Vigil | 12/15 | 15/15 |
-| Devouring Teeth Lurk Underfoot | 15/15 | 15/15 |
-| Eyes Watch from the Trees | 15/15 | 15/15 |
-| River Surges in Sunlight | 6/15 | 13/15 |
-| Rising Heat of Stone and Sand | 11/15 | 13/15 |
-| Breath of Darkness Down Your Spine | 7/15 | 12/15 |
-| Shadows Flicker Like Flame | 12/15 | 12/15 |
-| Ocean's Hungry Grasp | 14/15 | 12/15 |
-| Wandering Voice Keens Delirium | 9/15 | 11/15 |
-| Towering Roots of the Jungle | 12/15 | 11/15 |
-| Grinning Trickster Stirs Up Trouble | 8/15 | 10/15 |
-| Shroud of Silent Mist | 3/15 | 9/15 |
-| Sharp Fangs Behind the Leaves | 5/15 | 9/15 |
-| Lure of the Deep Wilderness | 5/15 | 8/15 |
-| Lightning's Swift Strike | 8/15 | 8/15 |
-| Keeper of the Forbidden Wilds | 10/15 | 8/15 |
-| Bringer of Dreams and Nightmares | 3/15 | 6/15 |
-| Relentless Gaze of the Sun | 3/15 | 6/15 |
-| Many Minds Move as One | 4/15 | 6/15 |
-| Sun Bright Whirlwind | 8/15 | 6/15 |
-| Stone's Unyielding Defiance | 3/15 | 4/15 |
-| Heart of the Wildfire | 3/15 | 3/15 |
-| Wounded Waters Bleeding | 4/15 | 3/15 |
-| Serpent Slumbering Beneath the Island | 1/15 | 2/15 |
-| Vital Strength of the Earth | 1/15 | 2/15 |
-| Shifting Memory Of Ages | 1/15 | 1/15 |
-| Thunderspeaker | 1/15 | 1/15 |
-| Volcano Looming High | 7/15 | 1/15 |
-| Dances Up Earthquakes | 0/15 | 0/15 |
-| Downpour Drenches The World | 0/15 | 0/15 |
-| Finder Of Paths Unseen | 0/15 | 0/15 |
-| Fractured Days Split the Sky | 0/15 | 0/15 |
-| Starlight Seeks Its Form | 0/15 | 0/15 |
-| Ember-Eyed Behemoth | 1/15 | 0/15 |
-| Vengeance as a Burning Plague | 2/15 | 0/15 |
+| Spirit | look:8 | look:16 | look:32 |
+|---|---|---|---|
+| A Spread of Rampant Green | 11/15 | 15/15 | 15/15 |
+| Devouring Teeth Lurk Underfoot | 15/15 | 15/15 | 15/15 |
+| Eyes Watch from the Trees | 15/15 | 15/15 | 15/15 |
+| Fathomless Mud of the Swamp | 11/15 | 15/15 | 15/15 |
+| Hearth Vigil | 12/15 | 15/15 | 15/15 |
+| River Surges in Sunlight | 6/15 | 13/15 | 14/15 |
+| Breath of Darkness Down Your Spine | 7/15 | 12/15 | 14/15 |
+| Shadows Flicker Like Flame | 12/15 | 12/15 | 14/15 |
+| Towering Roots of the Jungle | 12/15 | 11/15 | 13/15 |
+| Sharp Fangs Behind the Leaves | 5/15 | 9/15 | 13/15 |
+| Keeper of the Forbidden Wilds | 10/15 | 8/15 | 13/15 |
+| Rising Heat of Stone and Sand | 11/15 | 13/15 | 12/15 |
+| Ocean's Hungry Grasp | 14/15 | 12/15 | 12/15 |
+| Many Minds Move as One | 4/15 | 6/15 | 12/15 |
+| Sun Bright Whirlwind | 8/15 | 6/15 | 12/15 |
+| Grinning Trickster Stirs Up Trouble | 8/15 | 10/15 | 11/15 |
+| Lure of the Deep Wilderness | 5/15 | 8/15 | 11/15 |
+| Relentless Gaze of the Sun | 3/15 | 6/15 | 11/15 |
+| Stone's Unyielding Defiance | 3/15 | 4/15 | 11/15 |
+| Wounded Waters Bleeding | 4/15 | 3/15 | 11/15 |
+| Wandering Voice Keens Delirium | 9/15 | 11/15 | 10/15 |
+| Bringer of Dreams and Nightmares | 3/15 | 6/15 | 10/15 |
+| Volcano Looming High | 7/15 | 1/15 | 10/15 |
+| Shroud of Silent Mist | 3/15 | 9/15 | 9/15 |
+| Lightning's Swift Strike | 8/15 | 8/15 | 9/15 |
+| Vital Strength of the Earth | 1/15 | 2/15 | 9/15 |
+| Heart of the Wildfire | 3/15 | 3/15 | 6/15 |
+| Serpent Slumbering Beneath the Island | 1/15 | 2/15 | 6/15 |
+| Shifting Memory Of Ages | 1/15 | 1/15 | 3/15 |
+| Vengeance as a Burning Plague | 2/15 | 0/15 | 3/15 |
+| Downpour Drenches The World | 0/15 | 0/15 | 2/15 |
+| Ember-Eyed Behemoth | 1/15 | 0/15 | 1/15 |
+| Thunderspeaker | 1/15 | 1/15 | 0/15 |
+| Dances Up Earthquakes | 0/15 | 0/15 | 0/15 |
+| Finder Of Paths Unseen | 0/15 | 0/15 | 0/15 |
+| Fractured Days Split the Sky | 0/15 | 0/15 | 0/15 |
+| Starlight Seeks Its Form | 0/15 | 0/15 | 0/15 |
+
+look:32 notes. Every spirit but Thunderspeaker gains or holds against look:16, most by 2-8 games; the runs since
+look:16 also carry engine fixes (Serpent's shared track, a slow card resolved during Fast, Visions with an empty deck,
+Unearth a Beast with two triggers, "push any number") and Vital Strength's growth-cycle rule, so not all of the gain is
+budget. 0 engine errors in the last run (23 spirits, 345 games). Still at 0-3 of 15: Shifting Memory, Vengeance, Downpour, Ember-Eyed,
+Thunderspeaker, Dances, Finder, Fractured Days, Starlight. look:64 lifts some of them only to 2-5 of 15 (plan.md).

@@ -67,7 +67,8 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
 | Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | 62% (101-300); with halving **64%** |
 
-The low-complexity list is done (all above 50% held out). **Since then (2026-12-12): the weakest spirits at more
+The low-complexity list is done (all above 50% held out). **Since then (2026-12-12): every spirit at look:32** (seeds
+26-40, all-spirits.md): 337/555 (61%; look:16 45%), 26 of 37 spirits at 8 of 15 or more. **The weakest spirits at more
 search.** Several "weak" spirits only needed budget: at look:32, seeds 101-130, Volcano 60%, Wounded Waters 57%, Heart
 of the Wildfire 53%, Stone 50% (all 1-4 of 15 at look:16). Still at 0-3 of 15 at look:32 (seeds 26-40): Vengeance,
 Shifting Memory, Downpour, Serpent (memory cap), Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
