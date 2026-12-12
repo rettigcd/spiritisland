@@ -790,3 +790,11 @@ on 150 games (seeds 101-250) of this setting, as River's second fit did.
 Vital Strength, 150 games (101-250) at its best setting: 22 wins (15%). Fit on them (held-out ll -0.360 against -0.468
 for the base rate): fearCard 4.3, flipped 8.6, sites 5.6, cards 4.1, build 2.7, ravage 2.0, energy 1.8, Dahan 0.
 Testing it on 1-50.
+
+## 2026-12-12 00:08
+
+Vital Strength with the second fit's weights, seeds 1-50: 5 wins (9 with the setting it was fitted on). Fitting to
+predict the win finds what goes with winning, not what to aim for. Vital Strength parked again at its best, 18% (9/50:
+extras, spirit weights, terminal 100).
+Speed, idle machine, River seed 3 look:8: 52.7 s a game with checkpoints in continuations, 46.0 s without (13% faster,
+same decisions). Testing sequential halving (same budget) on River 1-100.
