@@ -903,3 +903,11 @@ Serpent's memory cap: 2.25 GB peak on seed 36 was server GC's per-core heaps; wo
 Thunderspeaker (1/25 in the all-spirit run) studied and parked: spirits/thunderspeaker.md. Its income stays at 1 energy,
 so it plays one card a turn and never again Manifestation of Power and Glory; 14 variants (continuation rules, weights,
 look:16, two new features `bank` and `armed`, weight 0 by default) all win 1-4 of 25.
+
+## 2026-12-12 05:05
+
+Downpour (0/25): its special rule Pour Down Power was offered in Growth whenever it had 2 Water, ahead of the growth
+groups, and a pick there used a charge. Fixed (Fast/Slow only, with a test). look:8 seeds 1-25 after it: still 0 wins,
+but 7.6 rounds (was 6.5) and 3.0 fear cards (was 1.4); with the new `elements` feature (elements a turn from the tracks)
+at 1: 2 wins. A scan of every spirit's Growth picks (rules3, seeds 1-3) found no other non-growth action offered there.
+Thunderspeaker and Downpour also tried with a 1- and 3-phase horizon (0-1 wins of 25): horizon is not their problem.

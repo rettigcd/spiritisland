@@ -87,8 +87,11 @@ losses are written out for annotation in `reviews/` (README there says how to ma
 
 Open:
 - The all-spirit picture is in `all-spirits.md` (look:8, 25 seeds each): 40% overall, 13 of 37 spirits at 50% or more,
-  nine at 0-1 of 25. Next: the low ones, one at a time as for the low-complexity spirits; the expert-review route for
-  the ones whose losses look like a missing plan.
+  nine at 0-1 of 25; look:16 on held-out seeds 26-40: 45%. The low ones, one at a time: Thunderspeaker parked
+  (spirits/thunderspeaker.md: 14 variants, all 1-4 of 25). Downpour had an engine bug (Pour Down Power offered in Growth),
+  fixed, still 0-2 of 25. Replays of Starlight (banks $7 it never spends) and Dances (makes $0 cards Impending) show
+  plans the continuations don't have, not broken rules. For these, weight and rule tweaks don't move the result:
+  next is a learned continuation policy (step 2) or an expert's notes on a loss (step 4).
 - Cost: not searching decisions where the rules are already good (damage assignment).
 - Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
   a Lightning-only fit (33/100 against 42).
