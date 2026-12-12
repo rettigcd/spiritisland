@@ -803,3 +803,8 @@ same decisions). Testing sequential halving (same budget) on River 1-100.
 
 Sequential halving (SELFPLAY_HALVING=1, same budget as look:8), River seeds 1-100: 60 wins against 53 without (what
 look:16 gave at terminal 1000, at half its cost). Confirming on 101-300 (102/200 without).
+
+## 2026-12-12 00:24
+
+Sequential halving, River look:8 held-out (101-300): 110/200 against 102 without. A gain on both seed sets. Checking
+Lightning look:16 with it (53/100 without; look:32 60) before making it the default.
