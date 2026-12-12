@@ -72,6 +72,9 @@ public static class WorkerPool {
 			} else
 				psi.FileName = self;
 			psi.ArgumentList.Add( "--worker" );
+			// A worker plays one game on one thread at a time: server GC's per-core heaps only add memory
+			// (Serpent seed 36 at look:16 peaked at 2.25 GB with it, 1.4 GB without).
+			psi.Environment["DOTNET_gcServer"] = "0";
 			var p = Process.Start( psi )!;
 			var w = new Worker( p );
 			p.ErrorDataReceived += ( _, e ) => { if( e.Data is not null ) lock( w._stderr ) if( w._stderr.Count < 2000 ) w._stderr.Add( e.Data.Trim() ); };
