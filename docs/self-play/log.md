@@ -694,3 +694,8 @@ Fathomless Mud held-out (101-300), look:8:rules3:2, default weights: 164/200 = 8
 Search cost: SELFPLAY_PROFILE=1 (River seed 3, look:8): 7,440 continuations, ~70 s; playing them ~88% (the engine: the
 inner policy is ~2%), restoring ~10%, scoring <1%; 222,725 checkpoint saves inside continuations took 12 s. Continuations
 now keep no checkpoints (SoloGame.KeepCheckpoints): same decisions; the speed-up to be measured on an idle machine.
+
+## 2026-12-11 22:09
+
+Rising Heat of Stone and Sand, look:8:rules3:2, seeds 1-100: 67 wins (30 Blighted Island, 2 destroyed, 1 time ran
+out). Held-out check queued after a feature-recording run (River 401-600, Vital Strength 251-400, with land snapshots).
