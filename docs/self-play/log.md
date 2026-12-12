@@ -1047,3 +1047,9 @@ Loss reviews for the author, look:64 (the best budget): reviews/downpour-seed26.
 starlight-seed27.md, ember-eyed-seed27.md. All four are Blighted Island by round 6-7 with 1-2 fear cards: they don't
 last long enough to build their engines. An expert's notes on where they go wrong are the likeliest source of a plan
 rule, as the author's Vital Strength game was.
+
+## 2026-12-12 13:51
+
+Regression after today's six engine fixes: random play, all 37 spirits, seeds 1-200 (7,400 games): 0 errors. look:4,
+all spirits, seeds 41-60: 195 wins (191 before), 0 errors. Next: the other 23 spirits at look:32, seeds 26-40, to
+complete the look:32 table.
