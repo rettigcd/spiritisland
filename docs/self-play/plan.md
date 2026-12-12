@@ -64,6 +64,20 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Rising Heat of Stone and Sand | | | |
 | Sun Bright Whirlwind | | | |
 
+**Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
+repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
+fast player without search). Learning = fit the evaluation (and later the policy) to the search's own games. Card and
+spirit properties as inputs, not names, so it carries to spirits it hasn't seen (the reviewer goal). Neural networks
+would be the learned parts, not a replacement; genetic algorithms only for a few hyperparameters. Steps:
+1. Evaluation: non-linear models tie the linear one on today's ~25 whole-board totals (log, 2026-12-11), so first
+   position-aware inputs. Records now carry a per-land snapshot (SELFPLAY_FEATURES); design features offline on them.
+2. A learned continuation policy (copy the search's choices), replacing rules3 inside rollouts; then a fast player.
+3. Cheaper search: sequential halving (built, SELFPLAY_HALVING=1, untested), shorter rollouts once the evaluation is good,
+   profile the restore cost.
+4. Expert review: the author may annotate losses (Vital Strength first); annotated decisions become test positions.
+
+Vital Strength is parked at ~12%: spirits/vital-strength.md has the study and what was tried.
+
 Open:
 - The all-spirit picture with the fitted lookahead (look:8 is ~50 s a game on 16 cores, so a sample of seeds per spirit),
   to find which spirits the River-fitted weights do not suit.
