@@ -54,6 +54,7 @@ public static class GameRunner {
 			error ??= Describe( ex );
 			trace?.Invoke( "    EXCEPTION (outside the engine, e.g. in the policy): " + ex );
 		}
+		if( LookaheadPolicy.Profile ) trace?.Invoke( "    profile: " + LookaheadPolicy.ProfileSummary() + $", game {sw.ElapsedMilliseconds / 1000.0:F1} s" );
 		GameRecord rec = Record( setup, policyName, gameSeed, agentSeed, game, decisions, options, sw.ElapsedMilliseconds, error )
 			with { Powers = meter.Score, PowerCards = meter.Cards, PowerTiers = meter.Tiers, PowersByRound = meter.ByRound, EnergyByRound = meter.EnergyByRound };
 		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands );
