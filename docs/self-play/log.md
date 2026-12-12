@@ -798,3 +798,8 @@ predict the win finds what goes with winning, not what to aim for. Vital Strengt
 extras, spirit weights, terminal 100).
 Speed, idle machine, River seed 3 look:8: 52.7 s a game with checkpoints in continuations, 46.0 s without (13% faster,
 same decisions). Testing sequential halving (same budget) on River 1-100.
+
+## 2026-12-12 00:15
+
+Sequential halving (SELFPLAY_HALVING=1, same budget as look:8), River seeds 1-100: 60 wins against 53 without (what
+look:16 gave at terminal 1000, at half its cost). Confirming on 101-300 (102/200 without).
