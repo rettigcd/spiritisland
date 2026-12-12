@@ -842,3 +842,19 @@ bad as random at card plays (4.38 vs 4.47; most expensive first 4.33) and at "Ac
 No costs 14.6 points). Tried as continuation rules for River (look:8, seeds 1-100, baseline 60): most expensive card
 first (`costly`) 51, always Yes at thresholds (new extra `yes`) 57. A continuation policy that copies the search more
 closely did not make the search stronger here; search budget (look:16 with halving, 76%) is the lever that works.
+
+## 2026-12-12 02:06
+
+All 37 spirits at look:8:rules3:2, seeds 1-25 (925 games, 8 workers, ~1.5 h): 366 wins (40%); 13 spirits at 50% or more.
+Table in `all-spirits.md`. 13 games ended in errors, which led to three engine fixes (commit "Fix three ways a game
+differed after a restore or alongside other games"):
+- Vengeance's "Blight is also Badlands" lived on the shared Blight token, so a search's continuations (other games in
+  the process) cleared it in the real game mid-action. This silently weakened Vengeance in every search run so far
+  (Savage Revenge and its other damage lost the Badlands bonus). Now per action (`ActionScope.SetBonusTag`).
+- Ember-Eyed: a restore during the Growth that empowers the Incarna un-empowered it (9 of 25 games errored).
+- Token order on a land depended on what had been removed before (Dictionary slot reuse), and a restore changed it, so
+  handlers ran in another order (Stone). CountDictionary now keeps insertion order. One test's option order changed.
+New tests restore every spirit at each of 200 random decisions. Breath of Darkness's stack overflow (2 games) did not
+come back after the fixes; left open in engine-bugs.md.
+
+Also: Sun Bright look:16 with halving, held-out 101-300: 127/200 (64%; flat look:16 62%).

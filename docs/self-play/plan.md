@@ -65,7 +65,7 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Devouring Teeth Lurk Underfoot | 89% | look:8:rules3:2 | **96%** (104/108 of 101-300) |
 | Fathomless Mud of the Swamp | 88% (38/43) | look:8:rules3:2 | **82%** (101-300) |
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
-| Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | **62%** (101-300) |
+| Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | 62% (101-300); with halving **64%** |
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
@@ -86,8 +86,9 @@ worse, so its evaluation is what is wrong; an expert's notes on its losses are t
 losses are written out for annotation in `reviews/` (README there says how to mark them up).
 
 Open:
-- The all-spirit picture with the fitted lookahead (look:8 is ~1.8 s of machine time a game, so ~25 seeds per spirit is ~30 min),
-  to find which spirits the River-fitted weights do not suit.
+- The all-spirit picture is in `all-spirits.md` (look:8, 25 seeds each): 40% overall, 13 of 37 spirits at 50% or more,
+  nine at 0-1 of 25. Next: the low ones, one at a time as for the low-complexity spirits; the expert-review route for
+  the ones whose losses look like a missing plan.
 - Cost: not searching decisions where the rules are already good (damage assignment).
 - Tried and worse: a three-phase horizon (22/100), refitting a third time (37/100), inner rules3+reach (32/100),
   a Lightning-only fit (33/100 against 42).
