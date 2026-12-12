@@ -814,3 +814,16 @@ Lightning look:16 with it (53/100 without; look:32 60) before making it the defa
 Lightning look:16 with halving, seeds 1-100: 63 wins (53 flat; flat look:32 60). Sequential halving is now the
 default (SELFPLAY_HALVING=0 for flat), and decisions are recorded under it too. Confirming Lightning look:16 on
 101-300; Vital Strength's best setting with halving on 1-50.
+
+## 2026-12-12 01:06
+
+Lightning look:16 with halving, held-out seeds 101-300: 122/200 (61%), level with flat look:32 (62% on 101-400) at half
+the continuations. Vital Strength's best setting with halving: 10/50 (was 9). Three Vital Strength losses (seeds 7, 6, 3)
+written out decision by decision in `reviews/` for the author to annotate.
+
+Speed. A thread-time profile showed the continuation thread waiting more than it worked: AgentGame.GetDecision waited
+20 ms for a decision before checking that the engine had ended, so every continuation that ended the game idled 20 ms.
+Fixed (wait 0 ms once the engine task is complete). Also SoloGame no longer saves before each pick when it keeps no
+checkpoints, and continuations are Quiet (no alerts, no option details). River look:8 seed 5: 42.7 s -> 12.5 s, with
+identical decisions; tests 1945/1945. In a batch, 48 River games take 90 s on 16 workers and 85 s on 8 (the machine
+has 8 physical cores): 8 workers per run from now on. River 1-48 at the new speed: 28 wins (58%), as before.

@@ -97,6 +97,7 @@ for the damage and fear its own cards lack.
 | The same at +-30 | 9 |
 | The same at look:16 | 0 of 16 (2 at look:8 on those seeds) |
 | Weights refitted on 150 games of the best setting | 5 |
+| The best setting with sequential halving (now the default) | **10 (20%)** |
 
 More search makes it worse, not better (look:16 twice): the evaluation points the wrong way for this spirit, and a
 harder search exploits that more. Fitting weights to predict the win does not fix it either: the fit learns what goes
