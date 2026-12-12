@@ -699,3 +699,10 @@ now keep no checkpoints (SoloGame.KeepCheckpoints): same decisions; the speed-up
 
 Rising Heat of Stone and Sand, look:8:rules3:2, seeds 1-100: 67 wins (30 Blighted Island, 2 destroyed, 1 time ran
 out). Held-out check queued after a feature-recording run (River 401-600, Vital Strength 251-400, with land snapshots).
+
+## 2026-12-11 22:17
+
+Sun Bright Whirlwind, look:8:rules3:2, seeds 1-100: 40 wins (48 Blighted Island, 9 time ran out, 3 destroyed). Trying
+look:16 (Lightning went 42 -> 49 -> 60 with more rollouts). SELFPLAY_DECISIONS added (searched decisions with state,
+option scores and choice); recording River 401-600 and Vital Strength 251-400 with features, land snapshots and
+decisions.
