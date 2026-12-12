@@ -82,7 +82,10 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 
 	double Rollout( JsonObject save, string option, int rolloutSeed, int targetRound )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
+			long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 			AgentGame copy = AgentGame.Restore( save );
+			if( !SaveInRollouts ) copy.KeepCheckpoints = false; // played out and thrown away
+			long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 			var rnd = new Random( rolloutSeed );
 			Determinize.Reshuffle( copy.GameState, rnd );
 			copy.Select( copy.GetDecision()!.Version, option );
@@ -90,11 +93,33 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k ) {
 				GameState g = copy.GameState;
 				if( g.RoundNumber > targetRound || g.RoundNumber == targetRound && g.Phase == Phase.Slow ) break;
-				copy.Select( next.Version, policy.Choose( copy, next ) );
+				long c0 = System.Diagnostics.Stopwatch.GetTimestamp();
+				string pick = policy.Choose( copy, next );
+				if( Profile ) Interlocked.Add( ref ChooseTicks, System.Diagnostics.Stopwatch.GetTimestamp() - c0 );
+				copy.Select( next.Version, pick );
 			}
 			ActionScope.Initialize( copy.GameState.RootScope );
-			return Evaluate( copy.GameState );
+			long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
+			double value = Evaluate( copy.GameState );
+			if( Profile ) {
+				Interlocked.Add( ref RestoreTicks, t1 - t0 );
+				Interlocked.Add( ref PlayTicks, t2 - t1 );
+				Interlocked.Add( ref EvalTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t2 );
+				Interlocked.Increment( ref Rollouts );
+			}
+			return value;
 		} ).GetAwaiter().GetResult();
+
+	/// <summary> SELFPLAY_ROLLOUT_CHECKPOINTS=1: continuations save checkpoints as a real game does (off: ~15% faster). </summary>
+	public static readonly bool SaveInRollouts = Environment.GetEnvironmentVariable( "SELFPLAY_ROLLOUT_CHECKPOINTS" ) == "1";
+
+	/// <summary> SELFPLAY_PROFILE=1: time spent restoring, playing and scoring continuations (summed over threads). </summary>
+	public static readonly bool Profile = Environment.GetEnvironmentVariable( "SELFPLAY_PROFILE" ) == "1";
+	public static long RestoreTicks, PlayTicks, EvalTicks, Rollouts, ChooseTicks;
+	public static string ProfileSummary() {
+		double f = System.Diagnostics.Stopwatch.Frequency;
+		return $"rollouts {Rollouts}: restore {RestoreTicks / f:F1} s, play {PlayTicks / f:F1} s (inner policy {ChooseTicks / f:F1} s), evaluate {EvalTicks / f:F1} s";
+	}
 
 	/// <summary>
 	/// How good the board looks just after an Invader phase (higher is better): a weighted sum of hand-picked features, the
