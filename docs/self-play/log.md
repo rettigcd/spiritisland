@@ -717,3 +717,17 @@ little data yet, and the search's own labels are noisy (8 rollouts; game-ending 
 200 games being recorded.
 Sun Bright Whirlwind: study written (spirits/sun-bright-whirlwind.md). One fix from a replay: the search could stop a
 damage-dealing choice with damage left ("Done"); offered damage to Invaders is now always dealt.
+
+## 2026-12-11 22:42
+
+Sun Bright Whirlwind look:16:rules3:2, seeds 1-100: 50 wins (look:8: 40). Running look:32 with the damage rule.
+Recording run (look:8, default weights): River 401-600 96/200 = 48%; Vital Strength 251-400 10/150 = 7%.
+Position-aware features (scratch landfeat.py: undefended Ravage damage, Dahan counterattack, Invaders in and out of reach,
+coming Town/City builds, presence about to be lost, Dahan in sacred sites), 4-fold cross-validated logistic: River
+logloss 0.5461 -> 0.5464 (none), Vital Strength 0.1891 -> 0.1864 (slight). Predicting the win from the board has a
+ceiling: much of the outcome is in cards not yet seen.
+Learned policy on all 200 River games (22,946 searched decisions): held-out agreement with the search 37% (random 30%,
+most-invaders rule 33%); regret 49.6 score points a decision against the search's best (random 64.6): a quarter of the
+way from random to the search. No better than the rules on aiming and pushing; not yet worth putting in the
+continuations. Next for it: option features that say what the option does (the card's effect on that land), and labels
+less noisy than 8 rollouts.
