@@ -687,3 +687,10 @@ First expert-iteration step: does a non-linear evaluation explain wins better th
 - River (900 games, 7,192 positions): a tie. Held-out AUC logistic 0.76-0.81, MLP(4) 0.77-0.81, boosted 0.75-0.81.
 With these ~25 whole-board totals, non-linearity adds nothing; the limit is the features (no positions: which land has
 the Dahan, the Defend, the Invaders), not the model. Next for the evaluation: per-land features, then more games.
+
+## 2026-12-11 22:08
+
+Fathomless Mud held-out (101-300), look:8:rules3:2, default weights: 164/200 = 82% (36 Blighted Island). Done.
+Search cost: SELFPLAY_PROFILE=1 (River seed 3, look:8): 7,440 continuations, ~70 s; playing them ~88% (the engine: the
+inner policy is ~2%), restoring ~10%, scoring <1%; 222,725 checkpoint saves inside continuations took 12 s. Continuations
+now keep no checkpoints (SoloGame.KeepCheckpoints): same decisions; the speed-up to be measured on an idle machine.
