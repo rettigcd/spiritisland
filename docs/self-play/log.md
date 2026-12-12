@@ -657,3 +657,11 @@ Vital Strength, seeds 1-50, against plain look:8:rules3:2 (4 wins on these seeds
   by default) at sitesAll=3,guarded=1,fearCard=5,fear=2,unreached=1: 6 wins, fear cards 2.5 -> 3.4.
 Hand-set changes move it little. Next: fit the weights to Vital Strength's own games (features logged from 150 games,
 seeds 101-250, with the last setting).
+
+## 2026-12-11 19:11
+
+Vital Strength, seeds 1-50 (plain look:8 won 4 here): weights fitted to 150 of its own games (15 wins; the fit gives
+Dahan weight, River's had none, and sitesAll/guarded nothing): 5 wins. Continuations drawing Majors and gaining cards
+(SELFPLAY_PROFILES override): 6; with cards=4: 6. A replay (seed 2) still ends with 12-16 energy unspent; with cards=4 it
+gains 4 cards in 10 rounds instead of 1. Every hand-made change so far lands at 5-6 of 50. Added a second game to the
+spirit study. Testing the horizon next (1 and 3 Invader phases).
