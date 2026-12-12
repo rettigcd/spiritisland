@@ -706,3 +706,14 @@ Sun Bright Whirlwind, look:8:rules3:2, seeds 1-100: 40 wins (48 Blighted Island,
 look:16 (Lightning went 42 -> 49 -> 60 with more rollouts). SELFPLAY_DECISIONS added (searched decisions with state,
 option scores and choice); recording River 401-600 and Vital Strength 251-400 with features, land snapshots and
 decisions.
+
+## 2026-12-11 22:20
+
+Expert iteration step 2, first look: a per-prompt-kind conditional logit over option features (the named land's pieces,
+Defend, Ravage/Build match, reach; the moved piece; card cost; growth parts) trained to copy the search's choices
+(scratch policyfit.py). On the first 22 recorded River games (look:8): held-out agreement with the search 37% (random
+30%, the most-invaders rule 32%); regret against the search's best option 60 score points a decision (random 66). Too
+little data yet, and the search's own labels are noisy (8 rollouts; game-ending rollouts score +-1000). To revisit on the
+200 games being recorded.
+Sun Bright Whirlwind: study written (spirits/sun-bright-whirlwind.md). One fix from a replay: the search could stop a
+damage-dealing choice with damage left ("Done"); offered damage to Invaders is now always dealt.
