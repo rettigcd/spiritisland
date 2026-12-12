@@ -66,3 +66,17 @@ Why the search can't find it: the continuations are played by `rules3`, which ai
 Invaders. In them Rituals never meets 3 Dahan, so gathering Dahan shows no gain within two Invader phases, and the
 search, which only compares continuations, has no way to see it. The fix belongs in the continuation policy: it has to
 play the spirit's cards the way they are meant to be played.
+
+## A second game (seed 2, the new extras and sitesAll=3,guarded=1,fearCard=5,fear=2,unreached=1; time ran out)
+
+- Energy piled up unspent: 12-15 energy in rounds 6-9 with 4 card plays and only 6 cards owned (one card gained by
+  growth, round 1; the rest was presence and reclaim). The spirit was short of cards, not of energy: Majors (4-7 energy)
+  were affordable every turn and never taken.
+- Defended lands without Dahan (A1, A8, each a sacred site) never lost a Ravage but never lost their Invaders either:
+  Towns and Cities sat there all game and built. Defend only holds; the damage has to come from Dahan, Rituals and new
+  power cards.
+- Rituals never found 3 Dahan in range; Draw of the Fruitful Earth went to A5 and A6 (stacking 3 Dahan in A5 once).
+- Gift of Strength reached its top tier by round 8 and repeated A Year of Perfect Stillness.
+
+So a third rule: **once income outruns the hand, gain power cards, Majors** (it has the energy for them), and use them
+for the damage and fear its own cards lack.
