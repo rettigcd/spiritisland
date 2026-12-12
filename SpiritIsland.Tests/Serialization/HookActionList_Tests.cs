@@ -319,6 +319,23 @@ public class HookActionList_Tests {
 		restored.ShouldBeSameAs( original ); // not a fresh SpaceEntitySerialization construction
 	}
 
+	/// <summary> Unearth a Beast of Wrathful Stone played twice on one land: two triggers there, each resolving to its own
+	/// (found by the self-play runner: Wounded Waters seed 40, look:32, failed to restore with "more than one element"). </summary>
+	[Fact]
+	public void PostInvaderPhaseActionRegistry_ResolvesTwoTriggersOnOneLand_EachToItsOwn() {
+		var gs = new SoloGameState();
+		var space = gs.Board[2];
+		var ctx = CtxFor( gs );
+		var targetCtx = gs.Spirit.Target( space );
+		var first = new SpiritIsland.NatureIncarnate.TriggerAfterNoRavageOrBuild( gs.Spirit, targetCtx, Token.Beast );
+		var second = new SpiritIsland.NatureIncarnate.TriggerAfterNoRavageOrBuild( gs.Spirit, targetCtx, Token.Beast );
+		gs.Tokens[space].Init( first, 1 );
+		gs.Tokens[space].Init( second, 1 );
+
+		PostInvaderPhaseActionRegistry.Deserialize( ( (IRunAfterInvaderPhase)first ).ToJson( ctx ), ctx ).ShouldBeSameAs( first );
+		PostInvaderPhaseActionRegistry.Deserialize( ( (IRunAfterInvaderPhase)second ).ToJson( ctx ), ctx ).ShouldBeSameAs( second );
+	}
+
 	[Fact]
 	public void GameState_RoundTrips_PostInvaderPhaseActions_ViaWrapperMethods() {
 		var gs = new SoloGameState();

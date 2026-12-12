@@ -107,7 +107,9 @@ public class TriggerAfterNoRavageOrBuild( Spirit spirit, TargetSpaceCtx ctx, ITo
 	/// SpaceEntitySerialization.Deserialize - same recurring identity-resolution shape as
 	/// England.HighImmegrationSlot.
 	/// </summary>
-	JsonArray IRunAfterInvaderPhase.ToJson( ISerializationContext serCtx ) => new JsonArray( Tag, ctx.SpaceSpec.Label );
+	/// The card can be played on the same land again before the first trigger fires, so the entry also says which of that
+	/// land's triggers it is (found by the self-play runner: Wounded Waters seed 40).
+	JsonArray IRunAfterInvaderPhase.ToJson( ISerializationContext serCtx ) => new JsonArray( Tag, ctx.SpaceSpec.Label, serCtx.IndexOfSpaceEntity( ctx.SpaceSpec, this ) );
 
 	const string Tag = "TriggerAfterNoRavageOrBuild";
 
@@ -123,7 +125,8 @@ public class TriggerAfterNoRavageOrBuild( Spirit spirit, TargetSpaceCtx ctx, ITo
 		} );
 		PostInvaderPhaseActionRegistry.Register( Tag, ( json, serCtx ) => {
 			SpaceSpec spec = serCtx.SpaceSpecByLabel( json[1]!.GetValue<string>() );
-			return serCtx.ExistingSpaceEntity<TriggerAfterNoRavageOrBuild>( spec );
+			int index = json.Count > 2 ? json[2]!.GetValue<int>() : 0; // (saves from before the index have one trigger a land)
+			return serCtx.ExistingSpaceEntity<TriggerAfterNoRavageOrBuild>( spec, index );
 		} );
 	}
 }

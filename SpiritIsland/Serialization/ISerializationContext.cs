@@ -57,6 +57,12 @@ public interface ISerializationContext {
 	/// </summary>
 	T ExistingSpaceEntity<T>( SpaceSpec spec ) where T : class, ISpaceEntity => Tokens[spec].OfType<T>().Single();
 
+	/// <summary> The <paramref name="index"/>-th entity of type T on the land, for a type a land can hold several of. </summary>
+	T ExistingSpaceEntity<T>( SpaceSpec spec, int index ) where T : class, ISpaceEntity => Tokens[spec].OfType<T>().ElementAt( index );
+
+	/// <summary> Where <paramref name="entity"/> is among the land's entities of its type: what <see cref="ExistingSpaceEntity{T}(SpaceSpec,int)"/> takes back. </summary>
+	int IndexOfSpaceEntity<T>( SpaceSpec spec, T entity ) where T : class, ISpaceEntity => Tokens[spec].OfType<T>().ToList().IndexOf( entity );
+
 	/// <summary>
 	/// Every `ISpaceEntity` that ends up in a Space's token dictionary (a `HumanToken` value, an
 	/// `ITokenClass` singleton like `Token.Beast`, or a per-game `ISerializableSpaceEntity` mod instance)
