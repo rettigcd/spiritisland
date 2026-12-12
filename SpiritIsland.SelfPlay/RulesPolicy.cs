@@ -41,11 +41,12 @@ namespace SpiritIsland.SelfPlay;
 /// - defend: Defend and skip-the-Invaders powers target the land about to Ravage with most damage its Defend won't stop.
 /// - stack: a power that gathers Dahan targets a sacred site where the most Dahan can come together.
 /// - newsite: presence goes where it makes a new sacred site (Vital Strength: Defend 3 there), not onto one.
+/// - yes: "Activate Element Threshold?" is always Yes (the search says Yes; River data 2026-12-12: No cost 14.6 points).
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -62,6 +63,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		_extras ??= SpiritProfiles.For( gs.Spirits.Single().SpiritName ).Union( _added ).ToHashSet();
 
 		if( d.Prompt.StartsWith( "Select Growth" ) ) return Growth( gs, notDone );
+		if( Has( "yes" ) && d.Prompt == "Activate Element Threshold?" && notDone.Contains( "Yes" ) ) return "Yes";
 		if( d.Prompt.Contains( "Target Space" ) ) return ByCardText( gs, d.Prompt, notDone ) ?? MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( threatAware && d.Prompt.StartsWith( "Push" ) ) return SafestPush( gs, notDone ) ?? Any( notDone );
 		if( Has( "gather" ) && d.Prompt.StartsWith( "Gather" ) ) return SafestGather( gs, notDone ) ?? Any( notDone );
