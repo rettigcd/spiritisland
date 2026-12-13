@@ -1166,3 +1166,13 @@ Shifting Memory itself: 3/15 on 26-40 either way (its Energy comes from Gain 9 E
 Against the earlier 342/555 on these seeds (all-spirits.md, new column): Ember-Eyed 0 -> 12, Dances 1 -> 9, Stone and
 Wounded Waters 6 -> 14, Volcano 4 -> 9, Finder 2 -> 6. Still low: Starlight 1 (13/30 held out), Thunderspeaker and
 Fractured Days 2, Shifting Memory 3.
+
+## 2026-12-12 22:47
+
+Correction to the Dances entry: SELFPLAY_PROFILES takes "base+extra+...", and its first word is dropped, so the
+variants there ran without "site". The adopted profile has it. Default build (with the board-placement filter too),
+look:32, seeds 101-130: **21/30** (baseline 3/30).
+
+Shifting Memory profile variants, look:32, seeds 26-40 (current profile 3/15): +energy 3, +energy+costly 5, minor for
+major +energy 6, etrack for track 2. Held out, 101-130: current 3/30, minor+energy 4, energy+costly 6. Too small to
+adopt; left as is. Its losses aren't a missing rule of these kinds.
