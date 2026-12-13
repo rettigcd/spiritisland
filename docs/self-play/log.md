@@ -1141,3 +1141,13 @@ Behemoth Rises to every phase, so it was forced in Init and its growth menu coun
 choice in Growth only. Policy: the search kept rising twice per turn (the second costs energy) and never used Smash,
 Stomp, and Flatten. Both policies now drop a second rise while the innate is unused. look:32: seeds 26-40 1/15 ->
 11/15; held out, 101-130: 21/30.
+
+## 2026-12-12 20:15
+
+**Dances Up Earthquakes: plays kept for Impending.** The engine makes Impending only the card plays left after the
+cards played, and the search never declined a play (PlayAll), so Dances played its cheap cards and almost never
+impended the $2-3 ones its deck is built around (round 5 at the earliest). New "impend" rule: keep the last play while
+the hand holds a card costing 2+, impend the costliest, put all the energy it can onto it. look:32, seeds 26-40 (0
+before): rule with the search deciding 4/15; the rules also deciding Make Impending and its energy 3/15; and card plays
+too 6/15. Held out, seeds 101-130: baseline 3/30, rule searched 5/30, rules deciding all three 13/30 (fear cards a game
+1.6 -> 3.4). Adopted (Dances' profile and LookaheadPolicy.SpiritRulePrompts); default build 7/15 on 26-40.
