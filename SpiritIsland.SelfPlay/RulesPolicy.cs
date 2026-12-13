@@ -75,8 +75,23 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		return innateMayCome ? [.. options.Where( o => o != Rise )] : options;
 	}
 
+	/// <summary>
+	/// "Select Presence to place": while a presence can come off a track, not one moved from the board ("SMoA on A7 => A4"),
+	/// which reveals nothing. Shifting Memory's search moved one A7 -> A4 two growths running and had no Energy till round 4.
+	/// SELFPLAY_KEEP_BOARD_PLACE=1 keeps them.
+	/// </summary>
+	public static string[] WithoutBoardPlacement( string prompt, string[] options ) {
+		if( KeepBoardPlace || !prompt.StartsWith( "Select Presence to place" ) ) return options;
+		string[] fromTrack = [.. options.Where( o => !FromBoard().IsMatch( o ) )];
+		return fromTrack.Length > 0 ? fromTrack : options;
+	}
+	static readonly bool KeepBoardPlace = Environment.GetEnvironmentVariable( "SELFPLAY_KEEP_BOARD_PLACE" ) == "1";
+
+	[System.Text.RegularExpressions.GeneratedRegex( @"^\S+ on [A-Za-z]+\d+ => " )]
+	private static partial System.Text.RegularExpressions.Regex FromBoard();
+
 	public string Choose( AgentGame game, DecisionSnapshot d ) {
-		string[] opts = WithoutCostlyRise( game.GameState, d.Options );
+		string[] opts = WithoutBoardPlacement( d.Prompt, WithoutCostlyRise( game.GameState, d.Options ) );
 		string[] notDone = [.. opts.Where( o => o != "Done" )];
 		if( notDone.Length == 0 ) return opts[0];
 
