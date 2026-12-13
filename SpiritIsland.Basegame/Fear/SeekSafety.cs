@@ -28,14 +28,11 @@ public class SeekSafety : FearCardBase, IFearCard {
 	static SpiritAction PushExplorerIntoSpaceWithMoreTownsOrCities => new SpiritAction("", PushExplorerIntoSpaceWithMoreTownsOrCities_Imp );
 	static async Task PushExplorerIntoSpaceWithMoreTownsOrCities_Imp( Spirit self ) {
 
-		var gs = GameState.Current;
-		Dictionary<Space, int> buildingCounts = ActionScope.Current.Spaces
-			.ToDictionary(
-				s => s,
-				s => s.TownsAndCitiesCount()
-			);
+		// Counted when needed, not from a table of the board's lands: a neighbor may be missing from that table
+		// (found by the self-play runner: Finder Of Paths Unseen seed 117, KeyNotFoundException). Pushing an Explorer changes no count.
+		static int buildingCounts( Space s ) => s.TownsAndCitiesCount();
 
-		Space[] GetNeighborWithMoreBuildings( Space s ) => s.Adjacent.Where( n => buildingCounts[n] > buildingCounts[s] ).ToArray();
+		Space[] GetNeighborWithMoreBuildings( Space s ) => s.Adjacent.Where( n => buildingCounts(n) > buildingCounts(s) ).ToArray();
 		bool HasNeighborWithMoreBuildings( Space s ) => GetNeighborWithMoreBuildings( s ).Length != 0;
 
 		// Select Source
@@ -51,11 +48,9 @@ public class SeekSafety : FearCardBase, IFearCard {
 		int sourceCount=0;
 		await source.SourceSelector
 			.UseQuota(new Quota().AddGroup( 1, Human.Explorer ))
-			.Track(tl => sourceCount = buildingCounts[(Space)tl.Location] )
-			.ConfigDestination( ds=>ds.FilterDestination( dst => sourceCount < buildingCounts[dst] ) )
+			.Track(tl => sourceCount = buildingCounts((Space)tl.Location) )
+			.ConfigDestination( ds=>ds.FilterDestination( dst => sourceCount < buildingCounts(dst) ) )
 			.PushUpToN( self );
-
-		await self.Target( source ).PushUpTo( 1, Human.Explorer );
 	}
 
 	static async Task GatherExplorerOrTown( TargetSpaceCtx destCtx ) {
