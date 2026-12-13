@@ -1254,3 +1254,11 @@ seed 117 now finishes (win, round 7).
 Many Minds 24 -> 16, Shroud 22 -> 22, Thunderspeaker 27 -> 18, Vengeance 20 -> 7, Volcano 24 -> 13, Wandering Voice
 28 -> 17 (217 -> 165). Spirits that already grow Energy lose tempo saving up; it helps only those with no Energy
 income to speak of (Shifting Memory, Heart). Not adopted for these.
+
+## 2026-12-13 06:04
+
+Starlight, from a loss (seed 102): Energy piles up ($10 by round 4, $19 by round 6) with only $0-1 cards to spend it on;
+it gains no Power Card by growth in rounds 1-5, having picked Reclaim over "Gain Power Card / Move 1" at its first
+unlocked option. Tried on seeds 101-130 (base 13): majorif 7, major+costly 8; a rule picking the unlocked growth that
+gains a card, else an extra play: 9 with the rule deciding, 12 in rollouts only. None adopted (code not kept).
+Starlight's 13/30 stays; what the search does with its unlocks is no worse than these plans.
