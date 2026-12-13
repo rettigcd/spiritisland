@@ -1176,3 +1176,12 @@ look:32, seeds 101-130: **21/30** (baseline 3/30).
 Shifting Memory profile variants, look:32, seeds 26-40 (current profile 3/15): +energy 3, +energy+costly 5, minor for
 major +energy 6, etrack for track 2. Held out, 101-130: current 3/30, minor+energy 4, energy+costly 6. Too small to
 adopt; left as is. Its losses aren't a missing rule of these kinds.
+
+## 2026-12-12 23:07
+
+**Thunderspeaker: majors it couldn't pay for.** Seed 43: from round 3 it took Reclaim All + two Gain Power Card each
+growth, drew two majors ($4-9) each time and forgot a card for each (often the major just drawn), on $1 a turn (the
+"track" rule always took card plays), playing only Words of Warning. New extra "majorif": a major only when Energy plus
+income reach 4. look:32, seeds 26-40 (current profile 5/15, up from 0 with the board-placement filter): majorif 5,
+minor 5, etrack 2, etrack+majorif 2, afford+majorif 8. Held out, 101-130: current 6/30, afford+major 19/30,
+**afford+majorif 27/30**. Adopted: Thunderspeaker = afford, reclaim, blight, pick, majorif.
