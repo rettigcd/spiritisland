@@ -1262,3 +1262,8 @@ it gains no Power Card by growth in rounds 1-5, having picked Reclaim over "Gain
 unlocked option. Tried on seeds 101-130 (base 13): majorif 7, major+costly 8; a rule picking the unlocked growth that
 gains a card, else an extra play: 9 with the rule deciding, 12 in rollouts only. None adopted (code not kept).
 Starlight's 13/30 stays; what the search does with its unlocks is no worse than these plans.
+
+## 2026-12-13 06:16
+
+Finder, seeds 101-130 (base 6): +track+reclaim 5, +track+minor 6. Parked again; its losses are mostly blight, a few
+time-runs-out and two with Finder destroyed.
