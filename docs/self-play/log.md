@@ -1236,3 +1236,14 @@ gaining most Energy, take that growth; LookaheadPolicy follows the rule then, an
 Seeds 101-130: base 3, bank 7, bank only for cards $3+ 6, that with costly 4. Seeds 131-160: base 7, bank 12 (19 against
 10 of 60). Adopted for Shifting Memory. It still often ends a round with $6-10 unspent: more plays, not more energy, is
 its next limit.
+
+## 2026-12-13 05:09
+
+`bank` on the other weak spirits, seeds 101-130 (base -> bank): Downpour 13 -> 13, Finder 6 -> 5, Fractured Days 0 -> 0,
+Heart 14 -> 21, Keeper 22 -> 20, Serpent 15 -> 22, Starlight 13 -> 5. On 131-160: Heart 12 -> 18, Serpent 19 -> 16.
+Adopted for Heart (39 against 26 of 60); Serpent (38 against 34) left as it was.
+
+The base run's one error (Finder seed 117, KeyNotFoundException in Seek Safety) was an engine bug, with a second one
+beside it: Terror Level 1 pushed a second Explorer anywhere (a filtered push was added in 2024 without removing the old
+one), and the town/city counts came from a table a neighbor could be missing from. Fixed in 1a343fd7 (main 63252d53);
+seed 117 now finishes (win, round 7).

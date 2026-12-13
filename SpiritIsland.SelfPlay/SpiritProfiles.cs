@@ -26,7 +26,7 @@ public static class SpiritProfiles {
 		["Finder Of Paths Unseen"] = ["elements", "blight", "pick", "costly"],
 		["Fractured Days Split the Sky"] = ["track", "site", "blight"],
 		["Grinning Trickster Stirs Up Trouble"] = ["track", "reclaim", "elements", "blight", "minor", "etrack"],
-		["Heart of the Wildfire"] = ["track", "reclaim", "elements", "blight", "pick"],
+		["Heart of the Wildfire"] = ["track", "reclaim", "elements", "blight", "pick", "bank"], // bank: 14 -> 21 of 30 (101-130), 12 -> 18 (131-160)
 		["Hearth Vigil"] = ["track", "site", "blight", "energy", "etrack"],
 		["Keeper of the Forbidden Wilds"] = ["track", "reclaim", "elements", "blight"],
 		["Lightning's Swift Strike"] = ["track", "reclaim", "site", "elements", "blight", "pick", "minor", "costly"],
