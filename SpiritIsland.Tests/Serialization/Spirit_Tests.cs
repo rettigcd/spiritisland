@@ -634,6 +634,61 @@ public class Spirit_Tests {
 		target.GatewayToken.ShouldBeSameAs( restoredOnFrom ); // spirit resolves to that same instance, not a fresh one
 	}
 
+	/// <summary> Another gateway can end on the land where Finder's own starts (self-play, Finder seed 128): the restore
+	/// must pick Finder's own of the two, not fail on finding more than one. </summary>
+	[Fact]
+	public void RoundTrips_FinderOfPathsUnseen_GatewayWhoseLandHasAnotherGateway() {
+		var gs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		gs.Initialize();
+		var ctx = CtxFor( gs );
+		var original = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)gs.Spirit;
+
+		Space from = gs.Tokens[gs.Board[2]];
+		_ = new GatewayToken( original.Presence.Token, gs.Tokens[gs.Board[3]], from ); // ends on "from"
+		original.GatewayToken = new GatewayToken( original.Presence.Token, from, gs.Tokens[gs.Board[4]] );
+
+		JsonObject tokensJson = gs.Tokens.ToJson( ctx );
+		JsonObject spiritJson = original.ToJson( ctx );
+
+		var restoredGs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		restoredGs.Initialize();
+		var restoredCtx = CtxFor( restoredGs );
+		Tokens_ForIsland.FromJson( restoredGs.Tokens, tokensJson, restoredCtx );
+		var target = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)restoredGs.Spirit;
+		target.RestoreFromJson( spiritJson, restoredCtx );
+
+		restoredGs.Tokens[restoredGs.Board[2]].OfType<GatewayToken>().Count().ShouldBe( 2 ); // still two gateways, not one
+		GatewayToken own = restoredGs.Tokens[restoredGs.Board[4]].OfType<GatewayToken>().Single();
+		restoredGs.Tokens[restoredGs.Board[3]].OfType<GatewayToken>().Single().ShouldNotBeSameAs( own );
+		target.GatewayToken.ShouldBeSameAs( own );
+	}
+
+	/// <summary> Two gateways can start on the same land: Finder's own is the one that goes where it went. </summary>
+	[Fact]
+	public void RoundTrips_FinderOfPathsUnseen_GatewaySharingItsStartWithAnother() {
+		var gs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		gs.Initialize();
+		var ctx = CtxFor( gs );
+		var original = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)gs.Spirit;
+
+		Space from = gs.Tokens[gs.Board[2]];
+		_ = new GatewayToken( original.Presence.Token, from, gs.Tokens[gs.Board[3]] );
+		original.GatewayToken = new GatewayToken( original.Presence.Token, from, gs.Tokens[gs.Board[4]] );
+
+		JsonObject tokensJson = gs.Tokens.ToJson( ctx );
+		JsonObject spiritJson = original.ToJson( ctx );
+
+		var restoredGs = new SoloGameState( new SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen(), Boards.A );
+		restoredGs.Initialize();
+		var restoredCtx = CtxFor( restoredGs );
+		Tokens_ForIsland.FromJson( restoredGs.Tokens, tokensJson, restoredCtx );
+		var target = (SpiritIsland.FeatherAndFlame.FinderOfPathsUnseen)restoredGs.Spirit;
+		target.RestoreFromJson( spiritJson, restoredCtx );
+
+		restoredGs.Tokens[restoredGs.Board[2]].OfType<GatewayToken>().Count().ShouldBe( 2 );
+		target.GatewayToken.ShouldBeSameAs( restoredGs.Tokens[restoredGs.Board[4]].OfType<GatewayToken>().Single() );
+	}
+
 	/// <summary> A gateway removes itself from the board when presence at an end leaves, but the spirit still references it.
 	/// That stale reference must not be saved (there is nothing to resolve it to on restore). </summary>
 	[Fact]

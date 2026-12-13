@@ -139,11 +139,22 @@ public class FinderOfPathsUnseen : Spirit, ISpiritMod, IModifyAvailableActions, 
 		// An end on a woven land that has since been unwoven no longer exists: that gateway links nothing.
 		SpaceSpec fromSpec = ctx.SpaceSpecOrFakeByLabel( from );
 		bool stillOnBoard = fromSpec is not FakeSpace && ctx.Tokens[fromSpec].OfType<GatewayToken>().Any( g => g == GatewayToken );
-		return stillOnBoard ? from : null;
+		return stillOnBoard ? new JsonArray( from, GatewayToken.To.Label ) : null;
 	}
 
-	protected override void RestoreCustomStateFromJson( JsonNode? json, ISerializationContext ctx )
-		=> GatewayToken = json is null ? null : ctx.ExistingSpaceEntity<GatewayToken>( ctx.SpaceSpecByLabel( json.GetValue<string>() ) );
+	/// <summary> [from, to]; older saves have only the "from" label. Both ends, because another gateway can start or end on
+	/// the same land (self-play, Finder seed 128). </summary>
+	protected override void RestoreCustomStateFromJson( JsonNode? json, ISerializationContext ctx ) {
+		if( json is null ) { GatewayToken = null; return; }
+		if( json is JsonArray ends ) {
+			SpaceSpec from = ctx.SpaceSpecByLabel( ends[0]!.GetValue<string>() );
+			SpaceSpec to = ctx.SpaceSpecByLabel( ends[1]!.GetValue<string>() );
+			GatewayToken = ctx.Tokens[from].OfType<GatewayToken>().First( g => g.From == from && g.To == to );
+		} else {
+			SpaceSpec from = ctx.SpaceSpecByLabel( json.GetValue<string>() );
+			GatewayToken = ctx.Tokens[from].OfType<GatewayToken>().First( g => g.From == from );
+		}
+	}
 
 	#region IOwnedActionFactories
 

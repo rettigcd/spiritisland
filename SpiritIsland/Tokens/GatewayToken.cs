@@ -15,6 +15,9 @@ public class GatewayToken : ISpaceEntity, IHandleTokenRemoved, ISerializableSpac
 		from.Init( this, 1 );
 		to.Init( this, 1 );
 	}
+	public SpaceSpec From => _from;
+	public SpaceSpec To => _to;
+
 	public void RemoveSelf() {
 		var scope = ActionScope.Current;
 		scope.AccessTokens(_from).Init( this, 0 );
@@ -57,7 +60,8 @@ public class GatewayToken : ISpaceEntity, IHandleTokenRemoved, ISerializableSpac
 			// logical token. Reuse whichever instance the first call already placed on `from` (its
 			// constructor Init's both ends immediately) rather than constructing a second, disconnected
 			// one that would re-Init both ends again and leave 2 separate instances sitting there.
-			GatewayToken? existing = ctx.Tokens[from].OfType<GatewayToken>().FirstOrDefault();
+			// Matched on both ends: another gateway can share a land with this one.
+			GatewayToken? existing = ctx.Tokens[from].OfType<GatewayToken>().FirstOrDefault( g => g._from == from && g._to == to );
 			return existing ?? new GatewayToken( spirit.Presence.Token, from.ScopeSpace, to.ScopeSpace );
 		} );
 }
