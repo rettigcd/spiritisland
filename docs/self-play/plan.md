@@ -67,17 +67,14 @@ diagnose losses; confirm on held-out seeds 101-300.
 | Rising Heat of Stone and Sand | 67% | look:8:rules3:2 | **69%** (101-300) |
 | Sun Bright Whirlwind | 40% | look:16:rules3:2, terminal 100 (70%) | 62% (101-300); with halving **64%** |
 
-The low-complexity list is done (all above 50% held out). **Since then (2026-12-12): every spirit at look:32** (seeds
-26-40, all-spirits.md): 337/555 (61%; look:16 45%), 26 of 37 spirits at 8 of 15 or more. **The weakest spirits at more
-search.** Several "weak" spirits only needed budget: at look:32, seeds 101-130, Volcano 60%, Wounded Waters 57%, Heart
-of the Wildfire 53%, Stone 50% (all 1-4 of 15 at look:16). Still at 0-3 of 15 at look:32 (seeds 26-40): Vengeance,
-Shifting Memory, Downpour, Serpent (memory cap), Ember-Eyed, Thunderspeaker, Dances, Finder, Fractured Days, Starlight.
-At look:64 (26-40): Serpent, once three engine bugs were fixed, about half (23/45 with 101-130); Downpour, Vengeance
-5/15, Finder 4, Thunderspeaker, Dances, Fractured Days, Shifting Memory 2, Starlight, Ember-Eyed 0. For those: a
-plan-level rule per spirit, as Vital Strength's growth cycle (best from an expert's game). At look:128 (26-40): Vengeance 7/15,
-Downpour 6, Shifting Memory 5, Thunderspeaker and Ember-Eyed 3, Dances and Finder 2, Fractured Days 0. Starlight's 0
-everywhere was an engine bug (its tracks never took effect, fixed 77b04cf9): now 37% at look:64 (101-130). Per-spirit
-weight tuning at look:8 was noise for these (log).
+The low-complexity list is done (all above 50% held out). **Now (2026-12-13): every spirit at look:32, seeds 41-55:
+391/555 (70%)** (all-spirits.md, "new rules" column). What moved the weak spirits was reading their games for a plan
+the policies couldn't make, not weight or budget tuning: Ember-Eyed (an engine bug, then no second rise while the innate
+is unused) 0 -> 12 of 15; Dances (keep plays for Impending) 3 -> 21 of 30 held out; never placing a presence moved
+from the board (all spirits, 361 -> 391); Thunderspeaker (afford, majors only when payable) 6 -> 27 of 30 held out;
+Vengeance (afford) 11 -> 20 and 12 -> 14 of 30. Still low at look:32 held out (101-130): Fractured Days 0-1 of 30,
+Shifting Memory 3, Finder 6-9, Starlight 13. Profile variants (energy, costly, minor/major, afford, track) don't move
+them; next for each is the same: read a loss for a missing plan.
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
@@ -98,12 +95,10 @@ worse, so its evaluation is what is wrong; an expert's notes on its losses are t
 losses are written out for annotation in `reviews/` (README there says how to mark them up).
 
 Open:
-- The all-spirit picture is in `all-spirits.md` (look:8, 25 seeds each): 40% overall, 13 of 37 spirits at 50% or more,
-  nine at 0-1 of 25; look:16 on held-out seeds 26-40: 45%. The low ones, one at a time: Thunderspeaker parked
-  (spirits/thunderspeaker.md: 14 variants, all 1-4 of 25). Downpour had an engine bug (Pour Down Power offered in Growth),
-  fixed, still 0-2 of 25. Replays of Starlight (banks $7 it never spends) and Dances (makes $0 cards Impending) show
-  plans the continuations don't have, not broken rules. For these, weight and rule tweaks don't move the result:
-  next is a learned continuation policy (step 2) or an expert's notes on a loss (step 4).
+- The low spirits, one at a time, by reading a loss (above): Fractured Days, Shifting Memory, Finder, Starlight.
+  spirits/thunderspeaker.md (parked before "afford" + "majorif") is out of date: it now wins 27 of 30 held out.
+  When a plan is found, a rule or filter in RulesPolicy (used by the rules and, where the search would undo it, as a
+  filter before it or in LookaheadPolicy.SpiritRulePrompts), checked against the current profile on seeds 101-130.
 - Evaluation fitted to the search's own values (scripts/fit_values.py): worse than the defaults overall, better for
   Wounded Waters only, which now uses it (`LookaheadPolicy.SpiritWeights`, the place for any spirit's own weights).
 - Cost: not searching decisions where the rules are already good (damage assignment).
