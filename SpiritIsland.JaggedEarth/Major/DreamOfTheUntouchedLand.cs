@@ -23,10 +23,10 @@ public class DreamOfTheUntouchedLand {
 			// Add a random new island board next to target board ignore its setup icons.
 			Board newBoard = PickNewRandomBoard(gs);
 
-			// Reconfigure 1-board island to 2-board island - !! only works if starting with 1 board
-			var existingBoard = gs.Island.Boards[0];
-
-			gs.Island.AddBoard( newBoard.Sides[0], existingBoard.Sides[0] );
+			// Joined where its orientation puts it. (Joining side 0 to the first board's side 0, as before, ignored the orientation
+			// picked: the lands next to each other didn't match the layout, and a restore joined them differently. Found by the
+			// self-play runner: a target offered before a restore wasn't offered after it.)
+			gs.Island.AddBoard( newBoard );
 
 			//if( gs.Spirits.Length == 1  // SOLO GAME
 			//	&& true // added to side 0 or 2 - HOW DO WE DETERMINE THIS?

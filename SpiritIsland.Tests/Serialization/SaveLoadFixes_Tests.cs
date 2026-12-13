@@ -222,7 +222,32 @@ public class SaveLoadFixes_Tests {
 		Touches( restored.Island.Boards[0], restored.Island.Boards[1] ).ShouldBeTrue(); // the added board is joined to the first one
 	}
 
-	static bool Touches( Board a, Board b ) => a.Spaces_Unfiltered.Any( s => s.Adjacent_Existing.Any( n => b.Spaces_Unfiltered.Contains( n ) ) );
+	[Fact]
+	public void ABoardAddedWhereverItFits_HasTheSameNeighboursAfterASaveAndLoad() {
+		// Found by the self-play runner: Dream of the Untouched Land put the new board at a random place but joined side 0 to
+		// side 0, and a load joins the sides that touch there, so the lands next to each other changed with a restore.
+		int count = OneSpiritIsland().AvailableConnections().Length;
+		count.ShouldBeGreaterThan( 1 );
+		for( int i = 0; i < count; ++i ) {
+			var (original, restored, _) = Restore( OneSpirit( RiverSurges.Name ), gs => {
+				Island island = gs.Island;
+				BoardOrientation orientation = island.AvailableConnections()[i];
+				string name = BoardFactory.AvailableBoards.Except( island.Boards.Select( b => b.Name ) ).First();
+				island.AddBoard( BoardFactory.Build( name, orientation ) );
+			} );
+			Neighbours( restored ).ShouldBe( Neighbours( original ), $"placement {i}" );
+			Neighbours( original ).ShouldNotBeEmpty( $"placement {i}" );
+		}
+	}
+
+	Island OneSpiritIsland() => _builder.BuildGame( OneSpirit( RiverSurges.Name ) ).Island;
+
+	/// <summary> The pairs of lands on different boards that are next to each other. </summary>
+	static string[] Neighbours( GameState gs ) => [.. gs.Island.Boards[0].Spaces_Unfiltered
+		.SelectMany( s => s.Adjacent_Existing.Where( n => gs.Island.Boards[1].Spaces_Unfiltered.Contains( n ) ).Select( n => s.Label + "-" + n.Label ) )
+		.Order()];
+
+	static bool Touches( Board a, Board b ) =>a.Spaces_Unfiltered.Any( s => s.Adjacent_Existing.Any( n => b.Spaces_Unfiltered.Contains( n ) ) );
 
 	[Fact]
 	public void LoadingAnEarlierSave_TakesAwayABoardThatWasAddedSince() {

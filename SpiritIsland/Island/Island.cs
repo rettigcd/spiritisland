@@ -126,6 +126,18 @@ public sealed class Island : IHaveMemento {
 			}
 	}
 
+	/// <summary>
+	/// Adds a board where its orientation puts it, joined to the boards whose sides it touches there: the same joins a save and
+	/// load makes (<see cref="TryChangeBoardsTo"/>), so the lands next to each other match the layout and survive a restore.
+	/// </summary>
+	public void AddBoard( Board added ) {
+		Boards = [.. Boards, added];
+		ConnectToTheOtherBoards( added );
+		ValidateNoOverlap();
+		ValidateAccessibleOceans();
+	}
+
+	/// <summary> Joins two given sides, whatever the boards' orientations say (a restore joins by orientation: see <see cref="AddBoard(Board)"/>). </summary>
 	public void AddBoard( BoardSide newBoardSide, BoardSide existing ) {
 		newBoardSide.ConnectTo( existing );
 		var boardList = Boards.ToList();
