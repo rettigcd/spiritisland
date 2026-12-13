@@ -1198,3 +1198,17 @@ Tried and dropped: no "Play N extra Cards this turn" growth while the hand's pay
 (Fractured Days took it twice with 2 cards and $1). Seeds 101-130, the six spirits that have it: Rampant Green 28 -> 29,
 Finder 6 -> 8, Fractured Days 0 -> 1, Starlight 13 -> 7, Stone 21 -> 21, Volcano 25 -> 27 (+10 -10). Fractured Days is
 still 0-1 of 30 at look:32; its losses are something else.
+
+## 2026-12-13 02:33
+
+**Finder: two engine bugs, no profile gain.** Finder (6/30 on seeds 101-130) ends turns with $5-15 and plays 1 card.
+Its "+1 Card PLay" slot wasn't seen as a card-play slot by "track" and "afford" (they matched "cardplay"); now it is.
+look:32, seeds 101-130: current 6, +track 9, +afford 6, +major 5, +track+major 4. Left as is.
+
+The major variants hit two engine bugs, fixed in their own commits and cherry-picked to local main:
+- 0189c626 (main 9521aa98): a restore merged two gateways sharing a land (the reader reused any gateway on its "from"
+  land), and Finder, which saved only its gateway's "from" land, threw on finding two there (seed 128). Both ends now.
+- 29cb9e5f (main 731861b8): Sweep Into the Sea pushed "while the land has an Explorer or Town", and
+  Bargain of Coursing Paths' mark on the land it pushed into sent each piece back without asking: it never ended
+  (seed 118, a continuation's hang at the first decision; found with SELFPLAY_TRACE_ROLLOUTS). It now pushes the
+  pieces there when it resolves, once each.
