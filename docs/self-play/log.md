@@ -1267,3 +1267,8 @@ Starlight's 13/30 stays; what the search does with its unlocks is no worse than 
 
 Finder, seeds 101-130 (base 6): +track+reclaim 5, +track+minor 6. Parked again; its losses are mostly blight, a few
 time-runs-out and two with Finder destroyed.
+
+## 2026-12-13 07:04
+
+All spirits at look:32 on fresh seeds 71-85: **405/555 (73%)**, 0 errors (56-70: 407). Shifting Memory 1/15 even with
+`bank` (its gain on 101-160 doesn't show here), Heart 13/15. Column added to all-spirits.md.

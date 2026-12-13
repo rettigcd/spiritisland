@@ -68,45 +68,45 @@ lever is the evaluation and continuation rules, not search budget. A few games h
 (Breath of Darkness, Fractured Days, Downpour, Sharp Fangs) or Serpent's memory cap (4 games; workers now use
 workstation GC).
 
-| Spirit | look:8 | look:16 | look:32 | look:32, seeds 41-55 | 41-55, new rules | seeds 56-70 |
-|---|---|---|---|---|---|---|
-| A Spread of Rampant Green | 11/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
-| Devouring Teeth Lurk Underfoot | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
-| Eyes Watch from the Trees | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
-| Fathomless Mud of the Swamp | 11/15 | 15/15 | 15/15 | 14/15 | 15/15 | 15/15 |
-| Hearth Vigil | 12/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
-| River Surges in Sunlight | 6/15 | 13/15 | 14/15 | 14/15 | 15/15 | 14/15 |
-| Breath of Darkness Down Your Spine | 7/15 | 12/15 | 14/15 | 15/15 | 15/15 | 15/15 |
-| Shadows Flicker Like Flame | 12/15 | 12/15 | 14/15 | 15/15 | 13/15 | 14/15 |
-| Towering Roots of the Jungle | 12/15 | 11/15 | 13/15 | 14/15 | 14/15 | 14/15 |
-| Sharp Fangs Behind the Leaves | 5/15 | 9/15 | 13/15 | 12/15 | 13/15 | 14/15 |
-| Keeper of the Forbidden Wilds | 10/15 | 8/15 | 13/15 | 6/15 | 7/15 | 10/15 |
-| Rising Heat of Stone and Sand | 11/15 | 13/15 | 12/15 | 14/15 | 15/15 | 14/15 |
-| Ocean's Hungry Grasp | 14/15 | 12/15 | 12/15 | 13/15 | 14/15 | 12/15 |
-| Many Minds Move as One | 4/15 | 6/15 | 12/15 | 12/15 | 13/15 | 12/15 |
-| Sun Bright Whirlwind | 8/15 | 6/15 | 12/15 | 14/15 | 10/15 | 12/15 |
-| Grinning Trickster Stirs Up Trouble | 8/15 | 10/15 | 11/15 | 13/15 | 12/15 | 13/15 |
-| Lure of the Deep Wilderness | 5/15 | 8/15 | 11/15 | 12/15 | 8/15 | 12/15 |
-| Relentless Gaze of the Sun | 3/15 | 6/15 | 11/15 | 13/15 | 12/15 | 14/15 |
-| Stone's Unyielding Defiance | 3/15 | 4/15 | 11/15 | 6/15 | 14/15 | 14/15 |
-| Wounded Waters Bleeding | 4/15 | 3/15 | 11/15 | 6/15 | 14/15 | 15/15 |
-| Wandering Voice Keens Delirium | 9/15 | 11/15 | 10/15 | 13/15 | 13/15 | 10/15 |
-| Bringer of Dreams and Nightmares | 3/15 | 6/15 | 10/15 | 9/15 | 9/15 | 13/15 |
-| Volcano Looming High | 7/15 | 1/15 | 10/15 | 4/15 | 9/15 | 9/15 |
-| Shroud of Silent Mist | 3/15 | 9/15 | 9/15 | 9/15 | 10/15 | 11/15 |
-| Lightning's Swift Strike | 8/15 | 8/15 | 9/15 | 8/15 | 12/15 | 10/15 |
-| Vital Strength of the Earth | 1/15 | 2/15 | 9/15 | 8/15 | 7/15 | 5/15 |
-| Heart of the Wildfire | 3/15 | 3/15 | 6/15 | 8/15 | 8/15 | 10/15 |
-| Serpent Slumbering Beneath the Island | 1/15 | 2/15 | 6/15 | 7/15 | 9/15 | 9/15 |
-| Shifting Memory Of Ages | 1/15 | 1/15 | 3/15 | 1/15 | 3/15 | 1/15 |
-| Vengeance as a Burning Plague | 2/15 | 0/15 | 3/15 | 8/15 | 7/15 | 10/15 |
-| Downpour Drenches The World | 0/15 | 0/15 | 2/15 | 5/15 | 8/15 | 8/15 |
-| Ember-Eyed Behemoth | 1/15 | 0/15 | 1/15 | 0/15 | 12/15 | 11/15 |
-| Thunderspeaker | 1/15 | 1/15 | 0/15 | 2/15 | 2/15 | 8/15 |
-| Dances Up Earthquakes | 0/15 | 0/15 | 0/15 | 1/15 | 9/15 | 10/15 |
-| Finder Of Paths Unseen | 0/15 | 0/15 | 0/15 | 2/15 | 6/15 | 3/15 |
-| Fractured Days Split the Sky | 0/15 | 0/15 | 0/15 | 0/15 | 2/15 | 1/15 |
-| Starlight Seeks Its Form | 0/15 | 0/15 | 0/15 | 4/15 | 1/15 | 4/15 |
+| Spirit | look:8 | look:16 | look:32 | look:32, seeds 41-55 | 41-55, new rules | seeds 56-70 | seeds 71-85 |
+|---|---|---|---|---|---|---|---|
+| A Spread of Rampant Green | 11/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 14/15 |
+| Devouring Teeth Lurk Underfoot | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
+| Eyes Watch from the Trees | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
+| Fathomless Mud of the Swamp | 11/15 | 15/15 | 15/15 | 14/15 | 15/15 | 15/15 | 15/15 |
+| Hearth Vigil | 12/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 | 15/15 |
+| River Surges in Sunlight | 6/15 | 13/15 | 14/15 | 14/15 | 15/15 | 14/15 | 15/15 |
+| Breath of Darkness Down Your Spine | 7/15 | 12/15 | 14/15 | 15/15 | 15/15 | 15/15 | 15/15 |
+| Shadows Flicker Like Flame | 12/15 | 12/15 | 14/15 | 15/15 | 13/15 | 14/15 | 12/15 |
+| Towering Roots of the Jungle | 12/15 | 11/15 | 13/15 | 14/15 | 14/15 | 14/15 | 12/15 |
+| Sharp Fangs Behind the Leaves | 5/15 | 9/15 | 13/15 | 12/15 | 13/15 | 14/15 | 14/15 |
+| Keeper of the Forbidden Wilds | 10/15 | 8/15 | 13/15 | 6/15 | 7/15 | 10/15 | 12/15 |
+| Rising Heat of Stone and Sand | 11/15 | 13/15 | 12/15 | 14/15 | 15/15 | 14/15 | 14/15 |
+| Ocean's Hungry Grasp | 14/15 | 12/15 | 12/15 | 13/15 | 14/15 | 12/15 | 14/15 |
+| Many Minds Move as One | 4/15 | 6/15 | 12/15 | 12/15 | 13/15 | 12/15 | 12/15 |
+| Sun Bright Whirlwind | 8/15 | 6/15 | 12/15 | 14/15 | 10/15 | 12/15 | 12/15 |
+| Grinning Trickster Stirs Up Trouble | 8/15 | 10/15 | 11/15 | 13/15 | 12/15 | 13/15 | 12/15 |
+| Lure of the Deep Wilderness | 5/15 | 8/15 | 11/15 | 12/15 | 8/15 | 12/15 | 9/15 |
+| Relentless Gaze of the Sun | 3/15 | 6/15 | 11/15 | 13/15 | 12/15 | 14/15 | 13/15 |
+| Stone's Unyielding Defiance | 3/15 | 4/15 | 11/15 | 6/15 | 14/15 | 14/15 | 13/15 |
+| Wounded Waters Bleeding | 4/15 | 3/15 | 11/15 | 6/15 | 14/15 | 15/15 | 14/15 |
+| Wandering Voice Keens Delirium | 9/15 | 11/15 | 10/15 | 13/15 | 13/15 | 10/15 | 14/15 |
+| Bringer of Dreams and Nightmares | 3/15 | 6/15 | 10/15 | 9/15 | 9/15 | 13/15 | 11/15 |
+| Volcano Looming High | 7/15 | 1/15 | 10/15 | 4/15 | 9/15 | 9/15 | 13/15 |
+| Shroud of Silent Mist | 3/15 | 9/15 | 9/15 | 9/15 | 10/15 | 11/15 | 11/15 |
+| Lightning's Swift Strike | 8/15 | 8/15 | 9/15 | 8/15 | 12/15 | 10/15 | 12/15 |
+| Vital Strength of the Earth | 1/15 | 2/15 | 9/15 | 8/15 | 7/15 | 5/15 | 4/15 |
+| Heart of the Wildfire | 3/15 | 3/15 | 6/15 | 8/15 | 8/15 | 10/15 | 13/15 |
+| Serpent Slumbering Beneath the Island | 1/15 | 2/15 | 6/15 | 7/15 | 9/15 | 9/15 | 11/15 |
+| Shifting Memory Of Ages | 1/15 | 1/15 | 3/15 | 1/15 | 3/15 | 1/15 | 1/15 |
+| Vengeance as a Burning Plague | 2/15 | 0/15 | 3/15 | 8/15 | 7/15 | 10/15 | 6/15 |
+| Downpour Drenches The World | 0/15 | 0/15 | 2/15 | 5/15 | 8/15 | 8/15 | 7/15 |
+| Ember-Eyed Behemoth | 1/15 | 0/15 | 1/15 | 0/15 | 12/15 | 11/15 | 11/15 |
+| Thunderspeaker | 1/15 | 1/15 | 0/15 | 2/15 | 2/15 | 8/15 | 8/15 |
+| Dances Up Earthquakes | 0/15 | 0/15 | 0/15 | 1/15 | 9/15 | 10/15 | 8/15 |
+| Finder Of Paths Unseen | 0/15 | 0/15 | 0/15 | 2/15 | 6/15 | 3/15 | 4/15 |
+| Fractured Days Split the Sky | 0/15 | 0/15 | 0/15 | 0/15 | 2/15 | 1/15 | 1/15 |
+| Starlight Seeks Its Form | 0/15 | 0/15 | 0/15 | 4/15 | 1/15 | 4/15 | 3/15 |
 
 Starlight's rows (0 everywhere) are from before an engine fix (77b04cf9: its presence tracks never took effect);
 after it, look:32 6/15 here, look:64 11/30 on seeds 101-130.
@@ -120,6 +120,9 @@ from the board while a track has one. **391/555 (70%)**, 0 errors. With the last
 
 "seeds 56-70" (2026-12-13): fresh seeds, same build. **407/555 (73%)**; 1 error (Ocean seed 62: an inland land
 left coastal after Weave Together the Fabric of Place joined the Ocean to a land, fixed since; that game is now a win).
+
+"seeds 71-85" (2026-12-13): fresh seeds, with the Seek Safety fix and `bank` for Shifting Memory and Heart.
+**405/555 (73%)**, 0 errors.
 
 look:32 notes. Every spirit but Thunderspeaker gains or holds against look:16, most by 2-8 games; the runs since
 look:16 also carry engine fixes (Serpent's shared track, a slow card resolved during Fast, Visions with an empty deck,
