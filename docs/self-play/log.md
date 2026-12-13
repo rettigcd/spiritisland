@@ -1185,3 +1185,16 @@ growth, drew two majors ($4-9) each time and forgot a card for each (often the m
 income reach 4. look:32, seeds 26-40 (current profile 5/15, up from 0 with the board-placement filter): majorif 5,
 minor 5, etrack 2, etrack+majorif 2, afford+majorif 8. Held out, 101-130: current 6/30, afford+major 19/30,
 **afford+majorif 27/30**. Adopted: Thunderspeaker = afford, reclaim, blight, pick, majorif.
+
+## 2026-12-13 00:48
+
+**"afford" for the other weak spirits** (track -> afford, or afford added; major -> majorif), look:32, seeds 101-130,
+current -> variant: Vengeance 11 -> 20 (+9 -0), Keeper 22 -> 25, Bringer 24 -> 25, Shifting Memory 3 -> 5,
+Fractured Days 0 -> 1, Volcano 25 -> 23, Serpent 15 -> 13, Finder 6 -> 4, Starlight 13 -> 9, Downpour 13 -> 9, Heart of
+the Wildfire 14 -> 3. Only Vengeance checked on new seeds 131-160: 12 -> 14 (+5 -3). Adopted for Vengeance (60 games:
++14 -3, though half of that is the seeds it was picked on).
+
+Tried and dropped: no "Play N extra Cards this turn" growth while the hand's payable cards don't fill the plays
+(Fractured Days took it twice with 2 cards and $1). Seeds 101-130, the six spirits that have it: Rampant Green 28 -> 29,
+Finder 6 -> 8, Fractured Days 0 -> 1, Starlight 13 -> 7, Stone 21 -> 21, Volcano 25 -> 27 (+10 -10). Fractured Days is
+still 0-1 of 30 at look:32; its losses are something else.
