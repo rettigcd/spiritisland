@@ -239,7 +239,9 @@ ul.growth li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 ul.growth .growth-action { display: flex; align-items: center; justify-content: center; padding: 1px; background: #fff; color: #222; border-width: 2px; }
 ul.growth .growth-action.plain { border-color: var(--border); }
 .growth-picture { display: block; width: 42px; height: 56px; object-fit: contain; pointer-events: none; }
-ul.growth li.used .growth-action { opacity: .4; }
+/* what cannot be chosen is faded (in a used group, or once something in the list can be chosen), so what still can be stands out */
+ul.growth li.used .growth-action.plain, ul.growth:has(button.growth-action.choosable) .growth-action.plain { opacity: .4; }
+ul.growth li.used:has(button.growth-action.choosable) { text-decoration: none; color: inherit; } /* (a group with an action left to choose is not used up) */
 
 /* Pictures in text: elements, speeds and invader-card terrains. */
 .icon { width: 1.25em; height: 1.25em; vertical-align: -0.3em; object-fit: contain; }
@@ -326,6 +328,9 @@ dialog.rules-dialog p { font-size: .95em; }
 .spirit-badge.drop-over { box-shadow: none; outline: 3px solid var(--active); outline-offset: 3px; }
 .zone.drop-ready { border-color: var(--option); border-style: dashed; background: color-mix(in srgb, var(--option) 9%, transparent); }
 .zone.drop-over { border-color: var(--active); border-style: solid; background: color-mix(in srgb, var(--active) 16%, transparent); }
+.track-zone { border: 2px solid transparent; border-radius: 8px; }
+.track-zone.drop-ready { border-color: var(--option); border-style: dashed; background: color-mix(in srgb, var(--option) 9%, transparent); }
+.track-zone.drop-over { border-color: var(--active); border-style: solid; background: color-mix(in srgb, var(--active) 16%, transparent); }
 .island .mark { fill: none; stroke: var(--option); stroke-linejoin: round; }
 .island .mark.destination { fill: rgba(240, 140, 0, .16); }
 .island .mark.hovered { stroke: var(--active); }

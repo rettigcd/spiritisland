@@ -76,10 +76,10 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
   const growthStart = (group: number, action: number) => actionStart(t => t.group === group && t.action === action);
   const useStart = (source: SourceKey) => () => { if (!busy && !justDragged.current) onPickSource(source); };
   // Pointing at an action shows what it could target; pressing and moving drags it onto one of them (a land, or a spirit's badge).
-  const pointing = (source: SourceKey) => ({
+  const pointing = (source: SourceKey, areas?: readonly string[]) => ({
     onMouseEnter: () => onHoverSource(source), onMouseLeave: () => onHoverSource(null),
     onFocus: () => onHoverSource(source), onBlur: () => onHoverSource(null),
-    onPointerDown: drag(source, true),
+    onPointerDown: drag(source, true, undefined, areas),
   });
 
   const choose = (o: OptionView | undefined) => () => { if (o && !busy && !justDragged.current) onChoose(o.id); };
@@ -164,28 +164,31 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       const r = b.getBoundingClientRect();
       return r.left <= x && x <= r.right && r.top <= y && y <= r.bottom;
     });
-  /** This spirit's card area (In play, Discard) under the pointer, if any. */
-  const zoneUnder = (from: HTMLElement, x: number, y: number) =>
+  /** The area of this spirit's panel (In play, Discard, the presence tracks...) under the pointer that is one of `allowed`, if any (areas can be inside one another). */
+  const zoneUnder = (from: HTMLElement, x: number, y: number, allowed: readonly string[]) =>
     [...(from.closest('.spirit')?.querySelectorAll<HTMLElement>('[data-drop-zone]') ?? [])].find(z => {
+      if (!allowed.includes(z.dataset.dropZone!)) return false;
       const r = z.getBoundingClientRect();
       return r.left <= x && x <= r.right && r.top <= y && y <= r.bottom;
     });
   /**
    * @param copyOfButton what is carried: a copy of the button pressed (an action), or, if false, the spirit's presence.
    * @param choice for a card that is chosen rather than aimed: the option, and the areas it can be dropped on to choose it.
+   * @param areas for an action aimed at this spirit (a growth action): the areas of the panel it can be dropped on, as well as the badge.
    */
-  const drag = (source: SourceKey | null, copyOfButton = false, choice?: { option: OptionView; to: readonly string[] }) => (e: PointerEvent) => {
+  const drag = (source: SourceKey | null, copyOfButton = false, choice?: { option: OptionView; to: readonly string[] }, areas?: readonly string[]) => (e: PointerEvent) => {
     if (busy || e.button !== 0) return;
     e.preventDefault(); // no text selection while dragging
     const startX = e.clientX, startY = e.clientY;
     let moved = false;
     let copy: HTMLElement | null = null;
     const button = e.currentTarget as HTMLElement;
+    const ready = choice?.to ?? areas; // the areas of the panel this can be dropped on
     const onMove = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
         moved = true;
         if (source) onSelect(source); // picked, so the lands (and spirits) it can reach show
-        if (choice) button.closest('.spirit')?.querySelectorAll<HTMLElement>('[data-drop-zone]').forEach(z => z.classList.toggle('drop-ready', choice.to.includes(z.dataset.dropZone!)));
+        if (ready) button.closest('.spirit')?.querySelectorAll<HTMLElement>('[data-drop-zone]').forEach(z => z.classList.toggle('drop-ready', ready.includes(z.dataset.dropZone!)));
         if (copyOfButton) {
           copy = button.cloneNode(true) as HTMLElement;
           copy.classList.add('carried');
@@ -201,8 +204,8 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
         // only a badge this drag can be dropped on (a power that targets that spirit) shows the red ring: presence and tokens cannot go on a badge
         const aimed = (source && moves.get(source)) || [];
         document.querySelectorAll('[data-drop-spirit]').forEach(b => b.classList.toggle('drop-over', b === over && aimed.some(o => o.target.toSpirit === b.getAttribute('data-drop-spirit'))));
-        const zone = choice ? zoneUnder(button, ev.clientX, ev.clientY) : undefined;
-        button.closest('.spirit')?.querySelectorAll('[data-drop-zone]').forEach(z => z.classList.toggle('drop-over', z === zone && choice!.to.includes(z.getAttribute('data-drop-zone')!)));
+        const zone = ready ? zoneUnder(button, ev.clientX, ev.clientY, ready) : undefined;
+        button.closest('.spirit')?.querySelectorAll('[data-drop-zone]').forEach(z => z.classList.toggle('drop-over', z === zone && !!ready!.includes(z.getAttribute('data-drop-zone')!)));
       }
     };
     const finish = () => {
@@ -221,7 +224,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       justDragged.current = true;
       setTimeout(() => { justDragged.current = false; }, 0);
       if (choice) {
-        const target = zoneUnder(button, ev.clientX, ev.clientY);
+        const target = zoneUnder(button, ev.clientX, ev.clientY, choice.to);
         const zone = target?.getAttribute('data-drop-zone');
         if (target && zone && choice.to.includes(zone)) {
           target.dispatchEvent(new Event('zone-open')); // the card dropped there is shown, so a folded area opens
@@ -232,7 +235,9 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
       const ways = (source && moves.get(source)) || [];
       const land = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-space]')?.getAttribute('data-space');
       const spiritId = badgeUnder(ev.clientX, ev.clientY)?.getAttribute('data-drop-spirit');
-      const move = land ? destinationsOf(ways).get(land) : spiritId ? ways.find(o => o.target.toSpirit === spiritId) : undefined;
+      const area = areas ? zoneUnder(button, ev.clientX, ev.clientY, areas)?.getAttribute('data-drop-zone') : undefined; // a growth action dropped on the area that shows what it does
+      const move = land ? destinationsOf(ways).get(land) : spiritId ? ways.find(o => o.target.toSpirit === spiritId)
+        : area && areas!.includes(area) ? ways.find(o => o.target.toSpirit === spirit.id) : undefined;
       if (move) onChoose(move.id); else onSelect(null);
     };
     const onCancel = () => { finish(); if (moved) onSelect(null); };
@@ -289,7 +294,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
                   return (
                     <span key={ai}>
                       {start
-                        ? <button type="button" class={`choosable growth-action ${selected === start ? 'selected' : ''}`} title={action} disabled={busy} onClick={useStart(start)} {...pointing(start)}>{picture}</button>
+                        ? <button type="button" class={`choosable growth-action ${selected === start ? 'selected' : ''}`} title={action} disabled={busy} onClick={useStart(start)} {...pointing(start, areaOfGrowth(action))}>{picture}</button>
                         : option
                           ? <button type="button" class="choosable growth-action" title={action} disabled={busy} onClick={choose(option)}>{picture}</button>
                           : <span class="growth-action plain" title={action}>{picture}</span>}
@@ -309,11 +314,13 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
         <>
           {/* Beside the tracks: the energy there is now, and the presence that has been destroyed (click it to place it). */}
           {growthOpen && <>
-          <div class="track-row">
+          <div class="presence-tracks track-zone" data-drop-zone="presence">
+          {/* around both tracks: where a "place presence" growth is dropped */}
+          <div class="track-row track-zone" data-drop-zone="energy">
             <Track title="Energy" track="energy" slots={info.energyTrack} revealed={spirit.presence.energy.revealed} optionFor={slotOption} spirit={spirit.id} moves={moves} selected={selected} pick={pick} drag={drag} busy={busy} choose={choose} />
             <div class="track-side big-coin"><Coin value={spirit.energy} /></div>
           </div>
-          <div class="track-row">
+          <div class="track-row track-zone" data-drop-zone="cardPlays">
             <Track title={`Card plays: ${spirit.presence.cardPlaysPerTurn}`} track="cardPlays" slots={info.cardPlayTrack} revealed={spirit.presence.cardPlays.revealed} optionFor={slotOption} spirit={spirit.id} moves={moves} selected={selected} pick={pick} drag={drag} busy={busy} choose={choose} />
             <div class="track-side">
               {0 < spirit.presence.destroyed && (() => {
@@ -323,6 +330,7 @@ export function SpiritPanel({ spirit, info, isViewer, options, moves, selected, 
                   : <span class="destroyed-pile" title={`${spirit.presence.destroyed} presence destroyed`}>{picture}</span>;
               })()}
             </div>
+          </div>
           </div>
           </>}
 
@@ -461,6 +469,23 @@ function Zone({ zone, count, wanted, startOpen = false, ignoreClick, children }:
       {open && children}
     </div>
   );
+}
+
+/**
+ * Where a growth action that targets the spirit can be dropped, besides the spirit's badge, by what it does (its text): what it gains goes where it
+ * shows up. Placing presence goes to the area around both presence tracks (the presence to place is then picked from one, and dragged to a land), energy to the energy track,
+ * extra card plays to the card play track, power cards and reclaimed cards to the Hand, discarding to the Discard.
+ * (The names are those of the growth pictures, so they are the same words the engine uses.)
+ */
+function areaOfGrowth(action: string): readonly string[] | undefined {
+  const a = action.toLowerCase();
+  if (/place presence/.test(a)) return ['presence']; // choosing it asks which presence to place (from either track): that is dragged to a land next
+  if (/reclaim/.test(a)) return ['hand'];
+  if (/discard/.test(a)) return ['discard'];
+  if (/gain.*power card|draw power card/.test(a)) return ['hand'];
+  if (/extra card/.test(a)) return ['cardPlays'];
+  if (/energy/.test(a) && !/lose/.test(a)) return ['energy'];
+  return undefined;
 }
 
 /** The card area a card is dropped on, by what choosing it does (the engine's CardUse). */

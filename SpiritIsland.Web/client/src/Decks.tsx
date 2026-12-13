@@ -91,7 +91,7 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= DRAG_PX) return;
       moved = true;
       setGhost({ x: ev.clientX, y: ev.clientY, deck });
-      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.spirit [data-drop-zone]') ?? null; // (a card area, not the rest of the panel)
+      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.spirit .zone[data-drop-zone]') ?? null; // (a card area, not the rest of the panel)
       if (over !== panel) { panel?.classList.remove('deck-over'); over?.classList.add('deck-over'); panel = over; }
     };
     const end = (ev: PointerEvent) => {
