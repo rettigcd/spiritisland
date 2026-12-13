@@ -52,7 +52,7 @@ namespace SpiritIsland.SelfPlay;
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack", "impend"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack", "impend", "majorif"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -107,6 +107,12 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( d.Prompt.StartsWith( "Which type do you wish to draw" ) ) {
 			if( Has( "minor" ) && notDone.Contains( "minor" ) ) return "minor";
 			if( Has( "major" ) && notDone.Contains( "major" ) ) return "major";
+			// "majorif": a major only when this turn's Energy and income reach 4 (Thunderspeaker drew $4-9 majors on $1 a turn,
+			// never played one, and forgot a card for each).
+			if( Has( "majorif" ) && notDone.Contains( "major" ) && notDone.Contains( "minor" ) ) {
+				Spirit s = gs.Spirits.Single();
+				return s.Energy + s.EnergyPerTurn >= 4 ? "major" : "minor";
+			}
 		}
 		if( Has( "keep" ) && d.Prompt.StartsWith( "Select power card to forget" )
 			&& notDone.Where( o => CardOf( o ) is { } c && c.PowerType != PowerType.Spirit ).ToArray() is { Length: > 0 } notUnique )

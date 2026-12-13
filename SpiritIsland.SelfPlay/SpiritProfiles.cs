@@ -44,7 +44,7 @@ public static class SpiritProfiles {
 		["Starlight Seeks Its Form"] = ["track", "elements", "blight", "pick"],
 		["Stone's Unyielding Defiance"] = ["site", "blight", "costly", "etrack"],
 		["Sun Bright Whirlwind"] = ["track", "site", "elements", "blight", "minor"],
-		["Thunderspeaker"] = ["track", "reclaim", "blight", "pick", "major"],
+		["Thunderspeaker"] = ["afford", "reclaim", "blight", "pick", "majorif"], // look:32, seeds 101-130: 27/30 (was 6; afford alone 19)
 		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick", "etrack"],
 		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor", "costly", "etrack"],
 		["Vital Strength of the Earth"] = ["track", "blight", "pick", "major", "cards", "afford", "dahan3", "defend", "stack", "newsite", "gather", "cycle"], // hand-tuned (spirits/vital-strength.md)
