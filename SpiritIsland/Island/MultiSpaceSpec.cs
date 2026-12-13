@@ -36,9 +36,11 @@ public class MultiSpaceSpec : SpaceSpec {
 		OrigSpaces = origSpaces;
 		// Special case: If we are joining Ocean to anything, it is coastal.
 		// We have to do this hear because normal Adjacency check won't be able to detect ocean.
-		if(origSpaces.Any(x=>x.IsOcean) && origSpaces.Any(x=>!x.IsOcean))
+		if(IsCoastalByMakeup)
 			IsCoastal = true;
 	}
+
+	protected override bool IsCoastalByMakeup => OrigSpaces.Any(x=>x.IsOcean) && OrigSpaces.Any(x=>!x.IsOcean);
 
 	#endregion
 

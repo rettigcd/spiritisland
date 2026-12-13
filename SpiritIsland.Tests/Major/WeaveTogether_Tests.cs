@@ -104,6 +104,23 @@ public class WeaveTogether_Tests {
 	}
 
 	[Fact]
+	public async Task Unweaving_TheOcean_LeavesItsNeighborsInlandAgain() {
+		// Found by the self-play runner: an inland land next to an Ocean woven into a land became coastal and stayed coastal
+		// after the unweave, so a restored game (which builds the board afresh) offered different targets.
+		var gs = new SoloGameState(new Ocean(), Boards.B);
+		gs.Tokens[gs.Board[0]].Given_ClearAll();
+		gs.Tokens[gs.Board[2]].Given_ClearAll();
+		SpaceSpec inland = gs.Board[4];
+		await When_WeaveTogether(gs, gs.Board[0], gs.Board[2]);
+		inland.IsCoastal.ShouldBeTrue(); // next to the woven Ocean
+
+		await gs.TriggerTimePasses();
+
+		inland.IsCoastal.ShouldBeFalse();
+		gs.Board[2].IsCoastal.ShouldBeTrue();
+	}
+
+	[Fact]
 	public async Task Unweaving_PutsTheLandsBackInTheirPlaces() {
 		// The board's order is the order the Invaders act in, and a restored game builds the board in the original order:
 		// lands put back at the end made a restored game Ravage in a different order (found by the self-play runner).

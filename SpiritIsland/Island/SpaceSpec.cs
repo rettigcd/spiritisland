@@ -80,11 +80,18 @@ public abstract class SpaceSpec(string label, Board[] boards)
 	}
 	public void Disconnect() {
 		// Remove us from neighbors adjacent list
-		foreach(var a in _adjacent)
+		foreach(var a in _adjacent) {
 			a._adjacent.Remove( this );
+			// Coastal came from being next to an Ocean: a land next to an Ocean woven into a land is coastal only while
+			// the weave lasts (found by the self-play runner: a restored game, built afresh, offered different targets).
+			if( this.IsOcean ) a.IsCoastal = a.IsCoastalByMakeup || a._adjacent.Any( x => x.IsOcean );
+		}
 		// Remove neighbors from our list.
 		_adjacent.Clear();
 	}
+
+	/// <summary> Coastal whatever its neighbors (a woven land that is part Ocean). </summary>
+	protected virtual bool IsCoastalByMakeup => false;
 
 	public class DisconnectSpaceResults : IRestoreable {
 		public required SpaceSpec Space { get; set; }
