@@ -72,9 +72,11 @@ The low-complexity list is done (all above 50% held out). **Now (2026-12-13): ev
 the policies couldn't make, not weight or budget tuning: Ember-Eyed (an engine bug, then no second rise while the innate
 is unused) 0 -> 12 of 15; Dances (keep plays for Impending) 3 -> 21 of 30 held out; never placing a presence moved
 from the board (all spirits, 361 -> 391); Thunderspeaker (afford, majors only when payable) 6 -> 27 of 30 held out;
-Vengeance (afford) 11 -> 20 and 12 -> 14 of 30. Still low at look:32 held out (101-130): Fractured Days 0-1 of 30,
-Shifting Memory 3, Finder 6-9, Starlight 13. Profile variants (energy, costly, minor/major, afford, track) don't move
-them; next for each is the same: read a loss for a missing plan.
+Vengeance (afford) 11 -> 20 and 12 -> 14 of 30; saving Energy for a card it can't yet pay for (`bank`) for the two
+spirits with almost no Energy income, Shifting Memory (10 -> 19 of 60) and Heart (26 -> 39 of 60); it hurts spirits
+that already grow Energy. Fresh seeds since: 56-70 407/555, 71-85 405/555 (73%). Still low at look:32 held out
+(101-130): Fractured Days 0-1 of 30, Finder 5-6, Shifting Memory 7-12, Starlight 13. Profile variants and the plans
+tried so far (all-spirits log) don't move Finder or Starlight; next for each is the same: read a loss for a missing plan.
 
 **Method from here (agreed with the author 2026-12-11): expert iteration.** Search plays; learned parts copy and guide it;
 repeat. Playing = guided search (lookahead with a learned evaluation, later a learned policy for continuations and as a
@@ -95,7 +97,8 @@ worse, so its evaluation is what is wrong; an expert's notes on its losses are t
 losses are written out for annotation in `reviews/` (README there says how to mark them up).
 
 Open:
-- The low spirits, one at a time, by reading a loss (above): Fractured Days, Shifting Memory, Finder, Starlight.
+- The low spirits, one at a time, by reading a loss (above): Fractured Days, Finder, Starlight (each read once; see
+  the log for the plans tried), Shifting Memory (after `bank`: it still ends rounds with $6-10 unspent).
   spirits/thunderspeaker.md (parked before "afford" + "majorif") is out of date: it now wins 27 of 30 held out.
   When a plan is found, a rule or filter in RulesPolicy (used by the rules and, where the search would undo it, as a
   filter before it or in LookaheadPolicy.SpiritRulePrompts), checked against the current profile on seeds 101-130.
