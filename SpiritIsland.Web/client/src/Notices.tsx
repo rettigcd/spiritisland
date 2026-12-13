@@ -64,12 +64,25 @@ export function NoticeDialog({ notice, waiting, onAcknowledge }: { notice: LogNo
   return (
     <dialog ref={dialog} class={`notice-dialog${card ? ' with-card' : ''}`} aria-label={notice.title} onCancel={e => e.preventDefault()}>
       <h2>{notice.title}</h2>
-      {card}
+      {card && (
+        <div class="notice-stage">
+          {card}
+          <button type="button" class="notice-close" autofocus onClick={onAcknowledge} aria-label="Close" title="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      )}
       <p class={card ? 'notice-body visually-hidden' : 'notice-body'}>{notice.body}</p>
-      <div class="notice-actions">
-        {0 < waiting && <span class="muted">{waiting} more</span>}
-        <button type="button" autofocus onClick={onAcknowledge}>OK</button>
-      </div>
+      {card
+        ? 0 < waiting && <p class="notice-more">{waiting} more</p>
+        : (
+          <div class="notice-actions">
+            {0 < waiting && <span class="muted">{waiting} more</span>}
+            <button type="button" autofocus onClick={onAcknowledge}>OK</button>
+          </div>
+        )}
     </dialog>
   );
 }

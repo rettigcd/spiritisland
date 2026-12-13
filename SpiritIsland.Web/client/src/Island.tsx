@@ -137,6 +137,7 @@ function turned(staticView: StaticView, view: GameView, degrees: number): { stat
 }
 
 // How far this tab has the board turned, in degrees clockwise (kept for the tab, so players, and one person's several tabs, each have their own).
+const LOCK_KEY = 'si:board-locked';
 const ANGLE_KEY = 'si:board-degrees';
 function savedAngle(): number {
   try { return ((Number(sessionStorage.getItem(ANGLE_KEY)) % 360) + 360) % 360 || 0; } catch { return 0; }
@@ -147,7 +148,13 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
   if (!held) seen.current = { view: liveView, log: liveLog };
   const unturnedView = seen.current.view, log = seen.current.log;
   const [angle, setAngle] = useState(savedAngle);
+  const [locked, setLocked] = useState(() => { try { return sessionStorage.getItem(LOCK_KEY) === '1'; } catch { return false; } });
+  const toggleLock = () => {
+    setLocked(!locked);
+    try { sessionStorage.setItem(LOCK_KEY, locked ? '0' : '1'); } catch { /* a refresh unlocks the board */ }
+  };
   const rotate = (by: number) => {
+    if (locked) return;
     const next = (((angle + by) % 360) + 360) % 360;
     setAngle(next);
     try { sessionStorage.setItem(ANGLE_KEY, String(next)); } catch { /* a refresh shows the board unturned */ }
@@ -170,7 +177,7 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
       return 0 < count ? [{ ...all, count }] : [];
     }));
   const svg = useRef<SVGSVGElement>(null);
-  const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${angle}`);
+  const panZoom = usePanZoom(svg, fitted, `${focusBoard} ${angle}`, locked);
   const { x, y, width, height } = panZoom.box;
   const pixel = useUnitsPerPixel(svg, width, height);
   const boardLabels = staticView.setup.boards.length > 1 ? boardCentres(staticView) : [];
@@ -260,19 +267,26 @@ export function Island({ staticView: unturned, view: liveView, log: liveLog, opt
 
   return (
     <>
-    <button type="button" class="rotate-board rotate-ccw" onClick={() => rotate(-rotationStep)} title={`Rotate the board ${rotationStep} degrees counter-clockwise`} aria-label="Rotate the board counter-clockwise">
+    <button type="button" class="rotate-board lock-board" onClick={toggleLock} aria-pressed={locked} aria-label={locked ? 'Unlock the board' : 'Lock the board'}
+      title={locked ? 'The board is locked: it cannot be moved, zoomed, fitted or rotated. Click to unlock it' : 'Lock the board so it cannot be moved, zoomed, fitted or rotated'}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        {locked ? <path d="M8 11V7a4 4 0 0 1 8 0v4" /> : <path d="M8 11V7a4 4 0 0 1 7.5-2" />}
+      </svg>
+    </button>
+    <button type="button" class="rotate-board rotate-ccw" disabled={locked} onClick={() => rotate(-rotationStep)} title={`Rotate the board ${rotationStep} degrees counter-clockwise`} aria-label="Rotate the board counter-clockwise">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
         <path d="M4 3.5v5h5" />
       </svg>
     </button>
-    <button type="button" class="rotate-board rotate-cw" onClick={() => rotate(rotationStep)} title={`Rotate the board ${rotationStep} degrees clockwise`} aria-label="Rotate the board clockwise">
+    <button type="button" class="rotate-board rotate-cw" disabled={locked} onClick={() => rotate(rotationStep)} title={`Rotate the board ${rotationStep} degrees clockwise`} aria-label="Rotate the board clockwise">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" />
         <path d="M20 3.5v5h-5" />
       </svg>
     </button>
-    {panZoom.changed && <button type="button" class="fit-board" onClick={panZoom.reset} title="Show the board as it was before moving or zooming it">Fit</button>}
+    {panZoom.changed && <button type="button" class="fit-board" disabled={locked} onClick={panZoom.reset} title="Show the board as it was before moving or zooming it">Fit</button>}
     <svg
       ref={svg} class={['island', drag?.moved ? 'dragging' : ''].join(' ')} viewBox={`${x} ${y} ${width} ${height}`} role="img" aria-label="The island"
       onPointerDown={panZoom.onPointerDown} onClickCapture={panZoom.onClickCapture}

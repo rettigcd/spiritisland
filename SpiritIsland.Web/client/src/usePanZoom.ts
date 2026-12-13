@@ -9,7 +9,7 @@ const DRAG_PX = 5; // a press that moves less than this is a click
  * Pan and zoom of an SVG: drag its background to move, the wheel or two fingers to zoom. `base` is what is shown unmoved; `box` is what to
  * show now. It starts again when `resetKey` changes. A drag that moved does not also click what was under it.
  */
-export function usePanZoom(svg: { current: SVGSVGElement | null }, base: Box, resetKey: string) {
+export function usePanZoom(svg: { current: SVGSVGElement | null }, base: Box, resetKey: string, locked = false) {
   const [view, setView] = useState({ zoom: 1, dx: 0, dy: 0 }); // dx, dy: how far the middle shown is from the base's middle
   useEffect(() => setView({ zoom: 1, dx: 0, dy: 0 }), [resetKey]);
   const width = base.width / view.zoom, height = base.height / view.zoom;
@@ -46,7 +46,7 @@ export function usePanZoom(svg: { current: SVGSVGElement | null }, base: Box, re
 
   // (added by hand: the wheel must be able to stop the page from scrolling, so its listener cannot be passive)
   const wheel = useRef<(e: WheelEvent) => void>(() => {});
-  wheel.current = e => { e.preventDefault(); change(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), 0, 0); };
+  wheel.current = e => { e.preventDefault(); if (locked) return; change(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), 0, 0); };
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -63,13 +63,15 @@ export function usePanZoom(svg: { current: SVGSVGElement | null }, base: Box, re
   return {
     box,
     changed: view.zoom !== 1 || view.dx !== 0 || view.dy !== 0,
-    reset: () => setView({ zoom: 1, dx: 0, dy: 0 }),
+    reset: () => { if (!locked) setView({ zoom: 1, dx: 0, dy: 0 }); },
     onPointerDown(e: PointerEvent) {
+      if (locked) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (pointers.current.size === 0) { moved.current = false; start.current = { x: e.clientX, y: e.clientY }; }
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     },
     onPointerMove(e: PointerEvent) {
+      if (locked) return;
       const was = pointers.current.get(e.pointerId);
       if (!was) return;
       if (e.pointerType === 'mouse' && e.buttons === 0) { end(e); return; } // released outside, before it became a drag

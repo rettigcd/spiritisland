@@ -402,9 +402,12 @@ button.spirit-tile:disabled { opacity: .35; cursor: default; }
 .setup-rules { position: relative; }
 .setup-flag { float: right; height: 36px; width: auto; margin: 6px 0 4px 8px; border-radius: 2px; }
 .island-wrap .rotate-board { position: absolute; top: 8px; z-index: 1; display: flex; padding: 4px; }
-.island-wrap .rotate-cw { left: 8px; }
-.island-wrap .rotate-ccw { left: 44px; }
-.island-wrap .move-hint-bar { padding-left: 76px; } /* room for the rotate buttons */
+.island-wrap .rotate-board:disabled { opacity: .35; }
+.island-wrap .lock-board { left: 8px; }
+.island-wrap .lock-board[aria-pressed="true"] { border-color: var(--active); }
+.island-wrap .rotate-cw { left: 44px; }
+.island-wrap .rotate-ccw { left: 80px; }
+.island-wrap .move-hint-bar { padding-left: 112px; } /* room for the lock and rotate buttons */
 /* the round's phases: five equal sections; the current one has a line for each player */
 /* the round's number, then its phases */
 .phase-row { display: flex; align-items: center; gap: 8px; margin: 0 0 3px; }
@@ -422,8 +425,8 @@ button.spirit-tile:disabled { opacity: .35; cursor: default; }
 .phase-bar .phase-line.done { margin-left: 50%; }
 .phase-bar .phase-line.you { border-top-color: #2563eb; }
 .phase-bar .phase-line.away { border-top: 4px dashed #e8920c; }
-.island-wrap .fit-board { position: absolute; top: 8px; left: 80px; z-index: 1; padding: 3px 8px; }
-.island-wrap:has(.fit-board) .move-hint-bar { padding-left: 118px; }
+.island-wrap .fit-board { position: absolute; top: 8px; left: 116px; z-index: 1; padding: 3px 8px; }
+.island-wrap:has(.fit-board) .move-hint-bar { padding-left: 154px; }
 /* A power card in the pop-up, drawn like the desktop apps draw it (PowerCardImageBuilder): the same 300x420 layout, in units of
    --u (1/300 of the card's width), so it scales to whatever width it is shown at. */
 .peek:has(> .power-card) { padding: 0; border: none; background: none; box-shadow: none; }
@@ -588,6 +591,15 @@ button.dialog-close:hover { color: var(--text); background: color-mix(in srgb, v
 dialog.notice-dialog { width: min(480px, 92vw); padding: 16px 20px; border: 2px solid var(--accent); border-radius: 10px; background: var(--panel); color: var(--text); }
 dialog.notice-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog.notice-dialog h2 { margin: 0 0 8px; }
+/* a notice that is a card: just the card on the dimmed game, with a round close mark at its top right corner (no panel around it) */
+dialog.notice-dialog.with-card { width: fit-content; max-width: 96vw; padding: 0; border: 0; background: transparent; overflow: visible; color: #fff; text-align: center; }
+dialog.notice-dialog.with-card h2 { margin: 0 0 8px; text-shadow: 0 1px 4px #000; }
+.notice-stage { position: relative; }
+.notice-dialog .notice-stage .notice-card { margin: 0 auto; }
+button.notice-close { position: absolute; top: -14px; right: -14px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 1px solid #bbb; border-radius: 50%; background: #fff; color: #222; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); cursor: pointer; }
+button.notice-close:hover { background: #eee; }
+.notice-more { margin: 10px 0 0; color: #fff; text-shadow: 0 1px 4px #000; }
 .notice-body { margin: 0 0 14px; white-space: pre-line; }
 .notice-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 /* a choice of an element: a small window over the game that does not block it, a little see-through */
