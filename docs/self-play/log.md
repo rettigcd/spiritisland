@@ -1133,3 +1133,11 @@ One error, an engine bug (fix 3b5da1a4, also cherry-picked to local main): Dream
 board at a random open spot but joined side 0 to side 0 whatever the spot, so a restore (which joins the sides that
 touch) changed which lands were neighbours. Shifting Memory seed 44: Dream's target F3 offered live, F4/F7 after a
 restore. Found by saving the checkpoint at the failing decision and comparing its options with the live ones.
+
+## 2026-12-12 19:44
+
+**Ember-Eyed Behemoth: an engine bug and a policy hole.** Engine (fix d5284025): Unrelenting Strides added The
+Behemoth Rises to every phase, so it was forced in Init and its growth menu counted as already picked. Now it is a
+choice in Growth only. Policy: the search kept rising twice per turn (the second costs energy) and never used Smash,
+Stomp, and Flatten. Both policies now drop a second rise while the innate is unused. look:32: seeds 26-40 1/15 ->
+11/15; held out, 101-130: 21/30.
