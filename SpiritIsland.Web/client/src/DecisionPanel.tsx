@@ -19,6 +19,9 @@ interface Props {
   onHoverSource(source: SourceKey | null): void;
   onChoose(optionId: string): void;
   onUndo(): void;
+  /** Solo games: back to the start of the previous action. Not given at a table. */
+  onRewind?(): void;
+  canRewind?: boolean;
   onHover(option: OptionView | null): void;
 }
 
@@ -33,7 +36,7 @@ function cardDetails(o: OptionView): string | undefined {
  * player through the action). Every option is a button here, including the ones that can also be clicked on the island,
  * so nothing is ever out of reach.
  */
-export function DecisionPanel({ decision, result, picks, lockedPicks, busy, moves, selected, onSelect, onPickSource, onHoverSource, onChoose, onUndo, onHover }: Props) {
+export function DecisionPanel({ decision, result, picks, lockedPicks, busy, moves, selected, onSelect, onPickSource, onHoverSource, onChoose, onUndo, onRewind, canRewind, onHover }: Props) {
   // Moves are offered in two steps: first where the move starts (one entry per start), then where it goes.
   const destinations = selected !== null ? moves.get(selected) : undefined;
   const seen = new Set<SourceKey>();
@@ -46,6 +49,14 @@ export function DecisionPanel({ decision, result, picks, lockedPicks, busy, move
           <path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
         </svg>
       </button>
+      {onRewind && (
+        <button type="button" class="undo-button rewind-button" disabled={busy || !canRewind} onClick={onRewind} aria-label="Rewind"
+          title="Rewind: go back to the start of the previous action">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="none">
+            <path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z" />
+          </svg>
+        </button>
+      )}
       {result && (
         <div class={`result ${result.outcome.toLowerCase()}`}>
           <strong>{result.outcome}</strong>: {result.cause}

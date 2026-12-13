@@ -47,7 +47,7 @@ Added in December 2026 (numbers as first listed):
 
 These are not gaps:
 - New game, replay with the same seed, saved games, and spirits played recently.
-- Undo.
+- Undo, and Rewind in solo games (back to the start of the previous action; the server keeps the last 20 checkpoints).
 - The log dialog.
 - Element and deck choice.
 - Fear and blight card pop-ups.

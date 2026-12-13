@@ -196,6 +196,76 @@
         }
       }
     },
+    "/api/games/{id}/rewind": {
+      "post": {
+        "tags": [
+          "SpiritIsland.Web"
+        ],
+        "operationId": "rewind",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OracleResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OracleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lobbies": {
       "post": {
         "tags": [
@@ -2323,6 +2393,10 @@
               "null",
               "string"
             ]
+          },
+          "canRewind": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -2445,6 +2519,18 @@
           },
           "cause": {
             "type": "string"
+          }
+        }
+      },
+      "RewindRequest": {
+        "required": [
+          "checkpointVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "checkpointVersion": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

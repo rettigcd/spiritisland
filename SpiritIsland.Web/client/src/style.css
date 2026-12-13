@@ -225,6 +225,7 @@ ul.tiers { margin: 2px 0 0; padding-left: 0; list-style: none; display: flex; fl
 .panel.decision > h2, .panel.decision > .result { padding-right: 36px; }
 button.undo-button { position: absolute; top: 8px; right: 8px; display: flex; padding: 4px; }
 button.undo-button:disabled { opacity: .35; }
+button.rewind-button { right: 44px; }
 .picks { display: flex; gap: 10px; align-items: baseline; margin-top: 10px; flex-wrap: wrap; }
 .result { padding: 8px; border-radius: 6px; margin-bottom: 8px; border: 1px solid var(--border); }
 .result.victory { border-color: #2e7d32; }

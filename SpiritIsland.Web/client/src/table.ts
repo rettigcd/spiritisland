@@ -228,6 +228,7 @@ export function useTable( tableId: string, token: string, onLeave: () => void ):
     checkpointVersion: table.version,
     picks: local.action !== null ? [local.target ? `${local.action} => ${local.target}` : local.action, ...local.picks] : [],
     lockedPicks: lockedCount(local),
+    canRewind: false, // (a table has no rewind)
     staticVersion: table.staticVersion,
     view: local.action !== null && local.preview ? local.preview : table.game, // (while an action is built: the game as its picks leave it)
     decision,

@@ -295,6 +295,44 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 	#region rejecting
 
 	[Fact]
+	public async Task Rewind_GoesBackToTheStartOfThePreviousAction() {
+		var player = new Player( factory );
+		await player.NewAsync( River );
+		player.Last.CanRewind.ShouldBeFalse( "there is nothing before the first action" );
+		( await player.RewindRawAsync( player.Last.CheckpointVersion ) ).StatusCode.ShouldBe( HttpStatusCode.BadRequest );
+
+		while( player.Last.CheckpointVersion < 2 )
+			await player.PickAsync( player.Last.Decision!.Options[0].Id );
+		OracleResponse previous = player.Last; // the start of an action
+		previous.CanRewind.ShouldBeTrue();
+		while( player.Last.CheckpointVersion < 3 )
+			await player.PickAsync( player.Last.Decision!.Options[0].Id );
+		player.Last.CheckpointVersion.ShouldBe( 3 );
+
+		OracleResponse back = await player.RewindAsync();
+
+		back.Decision!.Prompt.ShouldBe( previous.Decision!.Prompt );
+		back.Decision.Options.Select( o => o.Id ).ShouldBe( previous.Decision.Options.Select( o => o.Id ) );
+		back.Picks.ShouldBeEmpty();
+		back.CheckpointVersion.ShouldBeGreaterThan( 3 );
+		back.CanRewind.ShouldBeTrue( "the first action's start is still there" );
+		( await player.ReadAsync() ).Decision!.Prompt.ShouldBe( previous.Decision.Prompt ); // and it is kept
+		await player.RewindAsync();
+		player.Last.CanRewind.ShouldBeFalse();
+		OracleSession.EnginesRunning.ShouldBe( 0 );
+	}
+
+	[Fact]
+	public async Task Rewind_WithAStaleCheckpoint_Is409() {
+		var player = new Player( factory );
+		await player.NewAsync( River );
+		while( player.Last.CheckpointVersion < 2 )
+			await player.PickAsync( player.Last.Decision!.Options[0].Id );
+
+		( await player.RewindRawAsync( 1 ) ).StatusCode.ShouldBe( HttpStatusCode.Conflict );
+	}
+
+	[Fact]
 	public async Task StaleCheckpoint_Is409_WithTheCurrentState() {
 		var player = new Player( factory );
 		await player.NewAsync( River );
@@ -466,6 +504,15 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 
 		public Task<HttpResponseMessage> DecideRawAsync( int checkpointVersion, string[] picks )
 			=> _http.PostAsJsonAsync( $"/api/games/{Last.GameId}/decide", new DecideRequest( checkpointVersion, picks ) );
+
+		public Task<HttpResponseMessage> RewindRawAsync( int checkpointVersion )
+			=> _http.PostAsJsonAsync( $"/api/games/{Last.GameId}/rewind", new RewindRequest( checkpointVersion ) );
+
+		public async Task<OracleResponse> RewindAsync() {
+			HttpResponseMessage response = await RewindRawAsync( Last.CheckpointVersion );
+			response.StatusCode.ShouldBe( HttpStatusCode.OK, await response.Content.ReadAsStringAsync() );
+			return Last = ( await response.Content.ReadFromJsonAsync<OracleResponse>() )!;
+		}
 
 		/// <summary> Makes one more pick on top of the ones already pending. </summary>
 		public async Task<OracleResponse> PickAsync( string option ) {

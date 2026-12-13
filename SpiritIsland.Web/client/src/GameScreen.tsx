@@ -177,7 +177,7 @@ export function GameScreen({ state, actions, extra }: { state: GameState; action
             <DecisionPanel
               decision={response.decision} result={response.result} picks={state.picks} lockedPicks={state.lockedPicks} busy={busy}
               moves={moves} selected={selected} onSelect={setPicked} onPickSource={pickSource} onHoverSource={setPointedAt}
-              onChoose={choose} onUndo={actions.undo} onHover={setHovered}
+              onChoose={choose} onUndo={actions.undo} onRewind={actions.rewind} canRewind={response.canRewind} onHover={setHovered}
             />
           </div>
         </div>

@@ -91,6 +91,21 @@ export async function decide(gameId: string, checkpointVersion: number, picks: s
   return status === 400 || status === 404 ? { kind: 'rejected', message } : { kind: 'failed', message };
 }
 
+/** Goes back to the start of the previous action. Answered like `decide`: ok is where the game is now, stale is where it really is. */
+export async function rewindGame(gameId: string, checkpointVersion: number): Promise<DecideResult> {
+  const r = await attempt(() => http.POST('/api/games/{id}/rewind', {
+    params: { path: { id: gameId } },
+    body: { checkpointVersion },
+  }));
+  if ('networkError' in r) return { kind: 'failed', message: r.networkError };
+
+  const status = r.response.status;
+  if (r.data) return { kind: 'ok', response: r.data };
+  if (status === 409) return { kind: 'stale', response: r.error as OracleResponse };
+  const message = messageOf(r.error, r.response.statusText || `Request failed (${status}).`);
+  return status === 400 || status === 404 ? { kind: 'rejected', message } : { kind: 'failed', message };
+}
+
 // ---- multiplayer lobby: a seat is identified by its secret token ----
 
 const SEAT_HEADER = 'X-Seat-Token';

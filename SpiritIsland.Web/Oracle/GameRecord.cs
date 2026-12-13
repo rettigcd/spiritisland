@@ -18,6 +18,7 @@ namespace SpiritIsland.Web.Oracle;
 /// has seen those cards, so the picks can't be undone: a request that leaves them out is answered as if they were made, and the player sees the same
 /// cards again. Without this, Undo would let a player look at both decks, or at several sets of cards, before choosing.
 /// </param>
+/// <param name="History">The checkpoints before <paramref name="Checkpoint"/>, oldest first (the newest few only): what Rewind goes back to.</param>
 public sealed record GameRecord(
 	string Id,
 	GameConfiguration Config,
@@ -26,8 +27,16 @@ public sealed record GameRecord(
 	bool Over = false,
 	string[]? FinishingPicks = null,
 	LogLineView[]? Log = null,
-	string[]? LockedPicks = null
+	string[]? LockedPicks = null,
+	JsonObject[]? History = null
 ) {
+
+	/// <summary> How many earlier checkpoints are kept for Rewind. </summary>
+	public const int MaxHistory = 20;
+
+	/// <summary> This record with <paramref name="next"/> as its checkpoint, and the one it replaces added to the history. </summary>
+	public GameRecord WithCheckpoint( JsonObject next )
+		=> this with { Checkpoint = next, History = (History ?? []).Append( Checkpoint ).TakeLast( MaxHistory ).ToArray() };
 
 	public JsonObject ToJson() {
 		JsonObject json = SoloGameFile.ToJson( Config, (JsonObject)Checkpoint.DeepClone() );
@@ -36,6 +45,7 @@ public sealed record GameRecord(
 		json["Over"] = Over;
 		json["FinishingPicks"] = new JsonArray( [.. (FinishingPicks ?? []).Select( p => (JsonNode)p )] );
 		json["LockedPicks"] = new JsonArray( [.. (LockedPicks ?? []).Select( p => (JsonNode)p )] );
+		json["History"] = new JsonArray( [.. (History ?? []).Select( h => (JsonNode)h.DeepClone() )] );
 		json["Log"] = new JsonArray( [.. (Log ?? []).Select( l => (JsonNode)new JsonArray( l.Kind, l.Text, JsonSerializer.SerializeToNode( l.Move ), JsonSerializer.SerializeToNode( l.Invader ), JsonSerializer.SerializeToNode( l.Notice ) ) )] );
 		return json;
 	}
@@ -51,6 +61,8 @@ public sealed record GameRecord(
 		json["Log"] is JsonArray log ? [.. log.Select( n => n!.AsArray() ).Select( a => new LogLineView( a[0]!.GetValue<string>(), a[1]!.GetValue<string>(),
 			a.Count > 2 ? a[2]?.Deserialize<LogMoveView>() : null, a.Count > 3 ? a[3]?.Deserialize<LogInvaderView>() : null, a.Count > 4 ? a[4]?.Deserialize<LogNoticeView>() : null ) )] : [],
 		// (games saved before picks were locked have none)
-		json["LockedPicks"] is JsonArray locked ? [.. locked.Select( n => n!.GetValue<string>() )] : []
-	);
+		json["LockedPicks"] is JsonArray locked ? [.. locked.Select( n => n!.GetValue<string>() )] : [],
+			// (games saved before rewinding was possible have none)
+			json["History"] is JsonArray history ? [.. history.Select( n => (JsonObject)n!.DeepClone() )] : []
+		);
 }

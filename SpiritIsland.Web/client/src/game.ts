@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
-import { createGame, decide, getStaticView } from './api/client';
+import { createGame, decide, getStaticView, rewindGame } from './api/client';
 import type { NewGameRequest, OracleResponse, StaticView } from './api/model';
 import { markPlayed } from './recent';
 
@@ -60,6 +60,8 @@ export interface GameActions {
   choose(optionId: string): Promise<void>;
   /** Drops the last pick of the action in progress and asks the server again. */
   undo(): Promise<void>;
+  /** Solo games only: goes back to the start of the previous action (the one in progress is dropped too). */
+  rewind?(): Promise<void>;
   /** Back to the start screen. The game stays saved on the server. */
   leave(): void;
   dismissMessages(): void;
@@ -143,6 +145,18 @@ export function useGame(): [GameState, GameActions] {
       const s = latest.current;
       if (s.busy || !s.gameId || s.picks.length <= s.lockedPicks) return; // (picks that drew cards can't be undone: the server keeps them anyway)
       await ask(s.gameId, s.checkpointVersion, s.picks.slice(0, -1));
+    },
+
+    async rewind() {
+      const s = latest.current;
+      if (s.busy || !s.gameId || !s.response?.canRewind) return;
+      update({ busy: true, error: null });
+      const result = await rewindGame(s.gameId, s.checkpointVersion);
+      switch (result.kind) {
+        case 'ok': await apply(result.response); break;
+        case 'stale': await apply(result.response, 'The game had moved on, so your unfinished action was discarded.'); break;
+        default: update({ busy: false, error: result.message });
+      }
     },
 
     leave() {

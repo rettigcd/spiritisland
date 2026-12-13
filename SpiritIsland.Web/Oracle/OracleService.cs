@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
 using SpiritIsland.Web.View;
 
 namespace SpiritIsland.Web.Oracle;
@@ -58,11 +59,11 @@ public sealed class OracleService( IGameFiles files ) {
 
 			string[] lockedNow = state.Picks[..state.LockedPicks];
 			if( !record.Over && state.Result is not null ) {
-				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = null };
+				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = null };
 				files.Write( record );
 			}
 			else if( !record.Over && state.CheckpointMoved ) {
-				record = record with { CheckpointVersion = record.CheckpointVersion + 1, Checkpoint = state.Checkpoint, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = lockedNow };
+				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = lockedNow };
 				files.Write( record );
 			}
 			else if( !record.Over && lockedNow.Length > locked.Length ) { // these picks have just drawn cards
@@ -71,6 +72,36 @@ public sealed class OracleService( IGameFiles files ) {
 			}
 			OracleResponse response = Respond( record, state, record.Over ? [] : state.Picks );
 			return new DecideOutcome.Ok( undoRefused ? response with { Note = UndoRefused } : response );
+		}
+		finally {
+			gate.Release();
+		}
+	}
+
+	/// <summary>
+	/// Goes back to the start of the previous action, as MAUI's Rewind does: the game returns to the checkpoint before the newest one, so the action
+	/// in progress, and the one before it, are undone. Nothing is rewound once the game is over, or when there is nowhere to go back to.
+	/// </summary>
+	public async Task<DecideOutcome> RewindAsync( string id, int checkpointVersion ) {
+		SemaphoreSlim gate = _gates.GetOrAdd( id, _ => new SemaphoreSlim( 1, 1 ) );
+		await gate.WaitAsync();
+		try {
+			GameRecord? record = files.Read( id );
+			if( record is null ) return new DecideOutcome.NotFound();
+			if( checkpointVersion != record.CheckpointVersion ) {
+				SessionState current = await Task.Run( () => OracleSession.Resume( record, record.Over ? record.FinishingPicks! : [] ) );
+				return new DecideOutcome.Stale( Respond( record, current, [] ) );
+			}
+			if( record.Over ) return new DecideOutcome.BadPick( "The game is over." );
+			JsonObject[] history = record.History ?? [];
+			if( history.Length == 0 ) return new DecideOutcome.BadPick( "There is nothing to rewind to." );
+
+			record = record with {
+				Checkpoint = history[^1], History = history[..^1], CheckpointVersion = record.CheckpointVersion + 1, LockedPicks = null,
+			};
+			SessionState state = await Task.Run( () => OracleSession.Resume( record, [] ) );
+			files.Write( record );
+			return new DecideOutcome.Ok( Respond( record, state, [] ) );
 		}
 		finally {
 			gate.Release();
@@ -93,7 +124,8 @@ public sealed class OracleService( IGameFiles files ) {
 	/// <summary> Up to here is the log of what happened before the checkpoint; the lines after it are the action in progress. </summary>
 	static OracleResponse Respond( GameRecord record, SessionState state, string[] picks )
 		=> new( record.Id, record.CheckpointVersion, picks, state.Static.StaticVersion, state.View, state.Decision, state.Result,
-			Latest( [.. record.Log ?? [], .. state.LogPending] ), LockedPicks: picks.Length == 0 ? 0 : state.LockedPicks );
+			Latest( [.. record.Log ?? [], .. state.LogPending] ), LockedPicks: picks.Length == 0 ? 0 : state.LockedPicks,
+			CanRewind: !record.Over && 0 < (record.History?.Length ?? 0) );
 
 	/// <summary> Said when picks that drew cards were left out (see <see cref="GameRecord.LockedPicks"/>). </summary>
 	public const string UndoRefused = "You have seen the power cards you drew, so the picks that drew them can't be undone.";

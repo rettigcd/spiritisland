@@ -46,5 +46,19 @@ public static class GameEndpoints {
 			.Produces<OracleResponse>( StatusCodes.Status409Conflict ) // stale checkpoint: the body is where the game really is
 			.Produces<ErrorView>( StatusCodes.Status400BadRequest )
 			.Produces<ErrorView>( StatusCodes.Status404NotFound );
+
+		// back to the start of the previous action (solo games)
+		api.MapPost( "/games/{id}/rewind", async ( string id, RewindRequest request, OracleService oracle )
+			=> await oracle.RewindAsync( id, request.CheckpointVersion ) switch {
+				DecideOutcome.Ok ok => Results.Ok( ok.Response ),
+				DecideOutcome.Stale stale => Results.Conflict( stale.Current ),
+				DecideOutcome.BadPick bad => Results.BadRequest( new ErrorView( bad.Message ) ),
+				_ => Results.NotFound( new ErrorView( $"No game '{id}'." ) ),
+			} )
+			.WithName( "rewind" )
+			.Produces<OracleResponse>()
+			.Produces<OracleResponse>( StatusCodes.Status409Conflict )
+			.Produces<ErrorView>( StatusCodes.Status400BadRequest )
+			.Produces<ErrorView>( StatusCodes.Status404NotFound );
 	}
 }

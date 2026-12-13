@@ -11,8 +11,9 @@
 /// <param name="Log">What has happened, oldest first: the most recent lines only.</param>
 /// <param name="LockedPicks">How many of <paramref name="Picks"/> (from the first) drew power cards the player has seen: they can't be undone.</param>
 /// <param name="Note">Something to tell the player about this answer: that picks they tried to undo drew cards, so were kept.</param>
+/// <param name="CanRewind">True when the game can go back to the start of the previous action.</param>
 public record OracleResponse( string GameId, int CheckpointVersion, string[] Picks, string StaticVersion, GameView View, DecisionView? Decision, ResultView? Result, LogLineView[] Log,
-	int LockedPicks = 0, string? Note = null );
+	int LockedPicks = 0, string? Note = null, bool CanRewind = false );
 
 /// <summary> One line of the game log. </summary>
 /// <param name="Kind">What sort of thing it is, for colouring: "phase", "invaders", "fear-blight", "bad", "move" or "other".</param>
@@ -181,6 +182,9 @@ public record AdversaryLevelView( int Level, int Difficulty, string Title, strin
 
 /// <summary> The oracle call: the checkpoint the client built on and the picks it has made since. </summary>
 public record DecideRequest( int CheckpointVersion, string[] Picks );
+
+/// <summary> Go back to the start of the previous action; <paramref name="CheckpointVersion"/> is the one the client is looking at. </summary>
+public record RewindRequest( int CheckpointVersion );
 
 public record ErrorView( string Error );
 
