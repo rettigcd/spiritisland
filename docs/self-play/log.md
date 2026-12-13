@@ -1247,3 +1247,10 @@ The base run's one error (Finder seed 117, KeyNotFoundException in Seek Safety) 
 beside it: Terror Level 1 pushed a second Explorer anywhere (a filtered push was added in 2024 without removing the old
 one), and the town/city counts came from a table a neighbor could be missing from. Fixed in 1a343fd7 (main 63252d53);
 seed 117 now finishes (win, round 7).
+
+## 2026-12-13 05:49
+
+`bank` on nine middling spirits, seeds 101-130 (base -> bank): Bringer 24 -> 24, Lightning 23 -> 22, Lure 25 -> 26,
+Many Minds 24 -> 16, Shroud 22 -> 22, Thunderspeaker 27 -> 18, Vengeance 20 -> 7, Volcano 24 -> 13, Wandering Voice
+28 -> 17 (217 -> 165). Spirits that already grow Energy lose tempo saving up; it helps only those with no Energy
+income to speak of (Shifting Memory, Heart). Not adopted for these.
