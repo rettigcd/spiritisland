@@ -1272,3 +1272,11 @@ time-runs-out and two with Finder destroyed.
 
 All spirits at look:32 on fresh seeds 71-85: **405/555 (73%)**, 0 errors (56-70: 407). Shifting Memory 1/15 even with
 `bank` (its gain on 101-160 doesn't show here), Heart 13/15. Column added to all-spirits.md.
+
+## 2026-12-13 07:05
+
+Shifting Memory with `bank`, a loss read (seed 101): Gain 9 Energy in round 1, then only one play a round of $0-1 cards;
+it discards the Tsunami it draws and reclaims it next round, but blight ends the game in round 5. Its plays, not its
+Energy, are short. Three of the four low spirits (Shifting Memory, Fractured Days, Finder) are built to help other
+spirits (elements and energy given away, Time, paths for others' pieces): the plan's known false negative for solo
+("Solo under-rates support spirits"). Their solo win rate is not a measure of the policy alone.
