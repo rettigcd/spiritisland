@@ -224,7 +224,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 	/// <summary> Options like "2 cardplay => A7": a track slot and a land. Random unless an extra rule says otherwise. </summary>
 	string PlacePresence( GameState gs, string[] opts ) {
 		if( Has( "afford" ) && Afford( gs, opts ) is { Length: > 0 } afforded ) opts = afforded;
-		else if( Has( "track" ) && opts.Where( o => o.Contains( "cardplay" ) ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
+		else if( Has( "track" ) && opts.Where( IsCardPlay ).ToArray() is { Length: > 0 } cardPlay ) opts = cardPlay;
 		else if( Has( "etrack" ) && opts.Where( o => o.Contains( "energy =>" ) ).ToArray() is { Length: > 0 } energy ) opts = energy;
 		var byLabel = gs.Spaces_Existing.ToDictionary( s => s.SpaceSpec.Label );
 		Space? Land( string o ) => o.LastIndexOf( " => " ) is int i and >= 0 && byLabel.TryGetValue( o[(i + 4)..], out Space? s ) ? s : null;
@@ -260,7 +260,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		Spirit spirit = gs.Spirits.Single();
 		PowerCard[] owned = [.. spirit.Hand, .. spirit.DiscardPile, .. spirit.InPlay];
 		double cost = owned.Length > 0 ? owned.Average( c => c.Cost ) : 2;
-		string[] cardPlay = [.. opts.Where( o => o.Contains( "cardplay" ) )];
+		string[] cardPlay = [.. opts.Where( IsCardPlay )];
 		string[] energy = [.. opts.Where( o => o.Contains( "energy =>" ) )];
 		bool wantPlays = spirit.EnergyPerTurn >= cost * spirit.NumberOfCardsPlayablePerTurn;
 		return wantPlays && cardPlay.Length > 0 ? cardPlay : energy.Length > 0 ? energy : cardPlay;
@@ -278,6 +278,12 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		int best = moves.Max( x => x.gain );
 		return Any( [.. moves.Where( x => x.gain == best ).Select( x => x.o )] );
 	}
+
+	/// <summary> A card-play track slot: "2 cardplay => A7", and Finder's "+1 Card PLay => A1". </summary>
+	static bool IsCardPlay( string option ) => CardPlaySlot().IsMatch( option );
+
+	[GeneratedRegex( @"card ?play", RegexOptions.IgnoreCase )]
+	private static partial Regex CardPlaySlot();
 
 	[GeneratedRegex( @" \$(\d+) \(" )]
 	private static partial Regex CardCost();
