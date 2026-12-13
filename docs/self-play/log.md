@@ -1212,3 +1212,14 @@ The major variants hit two engine bugs, fixed in their own commits and cherry-pi
   Bargain of Coursing Paths' mark on the land it pushed into sent each piece back without asking: it never ended
   (seed 118, a continuation's hang at the first decision; found with SELFPLAY_TRACE_ROLLOUTS). It now pushes the
   pieces there when it resolves, once each.
+
+## 2026-12-13 03:49
+
+All spirits at look:32 on fresh seeds 56-70 (build with the Finder, Sweep, board-placement and afford/majorif changes):
+**407/555 (73%)**, against 391/555 on 41-55. Low: Fractured Days 1, Shifting Memory 1, Finder 3, Starlight 4, Vital
+Strength 5. Column added to all-spirits.md.
+
+The one error (Ocean seed 62, a rollout's "'A4' is not an offered option") was an engine bug: Weave Together the Fabric
+of Place joining the Ocean to A1 made A4 coastal (right while woven), but nothing cleared it after the unweave, so the
+live game offered A4 to Grasping Tide (coastal only) and a restored game didn't. Fixed in 2d9da476 (main 9e3e7fed):
+`Disconnect` recomputes its neighbors' coastal flag when an Ocean leaves. Seed 62 is now a win (round 8).
