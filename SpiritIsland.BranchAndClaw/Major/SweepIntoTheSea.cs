@@ -30,8 +30,14 @@ public partial class SweepIntoTheSea {
 
 	static async Task PushAllTokensTo( TargetSpaceCtx ctx, Space destination, params HumanTokenClass[] groups ) {
 		// !!! This is supposed to be Push! not a Move - does it make a difference?
-		while(ctx.Space.HasAny( groups ))
-			await ctx.Space.HumanOfAnyTag( groups ).First().On(ctx.Space).MoveTo(destination);
+		// The pieces there now, each once: one sent straight back (Bargain of Coursing Paths' mark on the destination) is not
+		// pushed again, or this never ends.
+		var pieces = ctx.Space.HumanOfAnyTag( groups ).Select( token => (token, count: ctx.Space[token]) ).ToArray();
+		foreach(var (token, count) in pieces) {
+			int stillThere = Math.Min( count, ctx.Space[token] );
+			if(0 < stillThere)
+				await token.On(ctx.Space).MoveTo(destination, stillThere);
+		}
 	}
 
 	#region DistanceFromOceanCalculator
