@@ -46,7 +46,7 @@ public static class SpiritProfiles {
 		["Sun Bright Whirlwind"] = ["track", "site", "elements", "blight", "minor"],
 		["Thunderspeaker"] = ["afford", "reclaim", "blight", "pick", "majorif"], // look:32, seeds 101-130: 27/30 (was 6; afford alone 19)
 		["Towering Roots of the Jungle"] = ["track", "reclaim", "site", "elements", "blight", "pick", "etrack"],
-		["Vengeance as a Burning Plague"] = ["track", "site", "blight", "minor", "costly", "etrack"],
+		["Vengeance as a Burning Plague"] = ["afford", "site", "blight", "minor", "costly", "etrack"], // look:32: seeds 101-130 11 -> 20, 131-160 12 -> 14
 		["Vital Strength of the Earth"] = ["track", "blight", "pick", "major", "cards", "afford", "dahan3", "defend", "stack", "newsite", "gather", "cycle"], // hand-tuned (spirits/vital-strength.md)
 		["Volcano Looming High"] = ["reclaim", "threat", "blight", "costly", "etrack"],
 		["Wandering Voice Keens Delirium"] = ["track", "reclaim", "site", "threat", "blight", "major"],
