@@ -17,7 +17,8 @@ public class TheBehemothRises : IActionFactory, IHaveDynamicUseCounts {
 	#region IActionFactory (explicit)
 	string IOption.Text => Name; // + (MaxUses == 1 ? "" : $"({Used+1})");
 	string IActionFactory.Title => Name;
-	bool IActionFactory.CouldActivateDuring( Phase speed, Spirit spirit ) => true;
+	// (not at Init, the setup before the first turn: that menu can't be declined, and using it twice there cost the innate)
+	bool IActionFactory.CouldActivateDuring( Phase speed, Spirit spirit ) => speed != Phase.Init;
 	# endregion IActionFactory (explicit)
 
 	public async Task ActivateAsync( Spirit self ){

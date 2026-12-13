@@ -229,7 +229,7 @@ public abstract partial class Spirit
 	/// available actions), so it can be recomputed after a Load rather than stored.
 	/// </summary>
 	public IActionFactory[] GetGrowthMenu() {
-		bool isNewPick = !GetAvailableActions( Phase.Growth ).Any();
+		bool isNewPick = !GetAvailableActions( Phase.Growth ).OfType<IHelpGrowActionFactory>().Any(); // (an action usable in any phase is no group under way)
 
 		// Mid-group (not isNewPick), only the already-committed remainder should be offered - not other
 		// candidate groups - so remainingOptions stays empty until the current group is fully resolved.
@@ -243,7 +243,7 @@ public abstract partial class Spirit
 	/// SelectAndResolveNextGrowthAction, callable on its own once the user's pick is known.
 	/// </summary>
 	public async Task ResolveGrowthActionAsync( IActionFactory selectedAction ) {
-		bool isNewPick = !GetAvailableActions( Phase.Growth ).Any();
+		bool isNewPick = !GetAvailableActions( Phase.Growth ).OfType<IHelpGrowActionFactory>().Any(); // (an action usable in any phase is no group under way)
 		GrowthGroup[] remainingGroupOptions = isNewPick ? GrowthTrack.RemainingOptions( Energy ) : [];
 
 		GrowthGroup? newGroup = isNewPick

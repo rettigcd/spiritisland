@@ -18,9 +18,9 @@ class UnrelentingStrides : IModifyAvailableActions, IOwnedActionFactories {
 
 	#endregion constructor
 
-	public void Modify(List<IActionFactory> orig, Phase _) {
-		// Determine if we make Unreleting Strides an option (by adding Behemoth)
-		if( BehemothUsed < (InnateUsed ? 1 : 2) )
+	public void Modify(List<IActionFactory> orig, Phase phase) {
+		// Determine if we make Unreleting Strides an option (by adding Behemoth) - not at Init (see TheBehemothRises)
+		if( phase != Phase.Init && BehemothUsed < (InnateUsed ? 1 : 2) )
 			orig.Add(_behemoth);
 
 		// Determine if we add 2nd Innate / OR make it unavailable.

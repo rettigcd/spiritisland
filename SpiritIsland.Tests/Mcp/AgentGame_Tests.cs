@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Text.Json.Nodes;
 using SpiritIsland.Agent;
 
@@ -657,12 +657,13 @@ public class AgentGame_Tests {
 	/// <summary> Self-play, Ember-Eyed Behemoth seed 7: a restore mid-Growth offered different Incarna moves than the game it restored. </summary>
 	[Fact]
 	public void EmberEyed_RestoredMidGrowth_OffersTheSameDecision() {
+		// (The Behemoth Rises is chosen from the Growth menu; it used to be forced before Growth)
 		string[] picks = [
-			"EEB- on A7 => A5", "EEB- on A5 => A4",
+			"The Behemoth Rises", "EEB- on A7 => A5", "The Behemoth Rises", "EEB- on A5 => A4",
 			"Place Presence(0) (group: Place Presence(3,JungleOrPresence) / Place Presence(0))",
 			"2 cardplay => A4", "2 cardplay => A4",
 			"Exaltation of Grasping Roots $0 (Slow)", "Exaltation of Grasping Roots $0 (Slow)",
-			"A4", "A7", "EEB- on A4 => A1", "EEB- on A1 => A5",
+			"A4", "A7", "The Behemoth Rises", "EEB- on A4 => A1", "The Behemoth Rises", "EEB- on A1 => A5",
 			"Reclaim All with Fire (group: Reclaim All with Fire / Empower Incarna / Move Incarna - Range 1)",
 		];
 		var game = new AgentGame( new NewGameRequest( "Ember-Eyed Behemoth", "A", 7 ) );

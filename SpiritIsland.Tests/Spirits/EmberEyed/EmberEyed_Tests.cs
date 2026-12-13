@@ -1,4 +1,5 @@
 ﻿using SpiritIsland.NatureIncarnate;
+using SpiritIsland.SinglePlayer;
 
 namespace SpiritIsland.Tests.Spirits.EmberEyed;
 
@@ -114,6 +115,24 @@ public class EmberEyed_Tests {
 			if( choice == rise1 ) 
 				user.NextDecision.HasPrompt("Move/Push (1)").ChooseFirst();
 		}
+	}
+
+	[Trait("spirit","eeb")]
+	[Fact]
+	public async Task TheBehemothRises_IsAChoiceInGrowth_NotForcedBeforeIt() {
+		// Found by the self-play runner: The Behemoth Rises (any phase) made Growth look like a group under way, so the Growth
+		// menu held only it, and the game-start menu (which can't be declined) offered only it. It was used twice every
+		// turn, and Unrelenting Strides then took the innate away: Smash, Stomp, and Flatten was never used.
+		var builder = new GameBuilder( new Basegame.GameComponentProvider(), new NatureIncarnate.GameComponentProvider() );
+		GameState gs = builder.BuildGame( new GameConfiguration { ShuffleNumber = 1 }.ConfigSpirits( EmberEyedBehemoth.Name ).ConfigBoards( "A" ) );
+		var game = new SoloGame( gs );
+		ActionScope.Initialize( gs.RootScope );
+
+		PendingMenu menu = await game.AdvanceAsync();
+
+		menu.Kind.ShouldBe( MenuKind.Growth );
+		menu.Options.Select( o => o.Title ).ShouldContain( "The Behemoth Rises" );
+		menu.Options.Length.ShouldBeGreaterThan( 1 ); // the growth choices too
 	}
 
 }
