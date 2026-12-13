@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using SpiritIsland.Agent;
 
 namespace SpiritIsland.SelfPlay;
@@ -59,8 +59,24 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 	readonly Random _rnd = new( seed );
 
+	/// <summary>
+	/// Ember-Eyed: a second The Behemoth Rises in a turn (Unrelenting Strides) takes away the innate (Slow), so it isn't taken
+	/// while the innate is unused and could still come: in Growth and Fast, or in Slow while the innate is on offer. Without
+	/// this, search and rules both moved the Incarna twice every turn and never used Smash, Stomp, and Flatten.
+	/// </summary>
+	public static string[] WithoutCostlyRise( GameState gs, string[] options ) {
+		const string Rise = "The Behemoth Rises";
+		if( options.Length < 2 || !options.Contains( Rise ) ) return options;
+		Spirit spirit = gs.Spirits.Single();
+		if( spirit.InnatePowers.Length != 1 || spirit.UsedActions.Count( a => a.Title == Rise ) != 1 ) return options;
+		InnatePower innate = spirit.InnatePowers[0];
+		if( spirit.InnateWasUsed( innate ) ) return options;
+		bool innateMayCome = gs.Phase != Phase.Slow || options.Any( o => o.StartsWith( innate.Title ) );
+		return innateMayCome ? [.. options.Where( o => o != Rise )] : options;
+	}
+
 	public string Choose( AgentGame game, DecisionSnapshot d ) {
-		string[] opts = d.Options;
+		string[] opts = WithoutCostlyRise( game.GameState, d.Options );
 		string[] notDone = [.. opts.Where( o => o != "Done" )];
 		if( notDone.Length == 0 ) return opts[0];
 

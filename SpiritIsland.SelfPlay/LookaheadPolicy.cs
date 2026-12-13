@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using SpiritIsland.Agent;
 
 namespace SpiritIsland.SelfPlay;
@@ -51,7 +51,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	IPolicy? _innerPolicy;
 
 	public string Choose( AgentGame game, DecisionSnapshot decision ) {
-		string[] options = decision.Options;
+		string[] options = RulesPolicy.WithoutCostlyRise( game.GameState, decision.Options ); // (before "Done" goes: declining may be the point)
 		// A played card is always resolved: skipping it only looked better when the inner policy aimed it badly.
 		if( decision.Prompt.StartsWith( "Select " ) && decision.Prompt.EndsWith( " to resolve" ) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
