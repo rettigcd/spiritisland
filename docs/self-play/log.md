@@ -1151,3 +1151,18 @@ the hand holds a card costing 2+, impend the costliest, put all the energy it ca
 before): rule with the search deciding 4/15; the rules also deciding Make Impending and its energy 3/15; and card plays
 too 6/15. Held out, seeds 101-130: baseline 3/30, rule searched 5/30, rules deciding all three 13/30 (fear cards a game
 1.6 -> 3.4). Adopted (Dances' profile and LookaheadPolicy.SpiritRulePrompts); default build 7/15 on 26-40.
+
+## 2026-12-12 22:25
+
+**Placing a presence moved from the board.** Shifting Memory (seed 50) spent two growths moving a presence A7 -> A4
+(Place Presence lets one come from the board) and had no Energy till round 4. New filter in both policies: while a
+presence can come off a track, the options moving one from the board are dropped (SELFPLAY_KEEP_BOARD_PLACE=1 keeps
+them). All 37 spirits, look:32, seeds 41-55, same build: 361 with them kept, **391/555 (70%)** without (78 games won
+only with the filter, 48 only without). Lure, Sun Bright and Starlight looked worse there (-4, -4, -3), so they went
+into a held-out check with the three biggest gainers, seeds 101-130: Lure 23 -> 25, Sun Bright 22 -> 28, Starlight
+5 -> 13, Stone 15 -> 21, Wounded Waters 17 -> 27, Volcano 18 -> 25 (100 -> 139 of 180). Kept for every spirit.
+Shifting Memory itself: 3/15 on 26-40 either way (its Energy comes from Gain 9 Energy, not the track).
+
+Against the earlier 342/555 on these seeds (all-spirits.md, new column): Ember-Eyed 0 -> 12, Dances 1 -> 9, Stone and
+Wounded Waters 6 -> 14, Volcano 4 -> 9, Finder 2 -> 6. Still low: Starlight 1 (13/30 held out), Thunderspeaker and
+Fractured Days 2, Shifting Memory 3.
