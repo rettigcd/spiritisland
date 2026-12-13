@@ -1121,3 +1121,15 @@ at once, and same-named slots on both tracks (Downpour "water energy", Devouring
 "sun energy"). The first two are interchangeable. The slots are not (each advances a different track), but the web and
 the agents number repeats by position and track options always come Energy first, so a pick maps to the same slot
 after a restore. Left as is; noted.
+
+## 2026-12-12 19:23
+
+**All 37 spirits at look:32 on new seeds 41-55** (every fix in, Starlight working): 342/555 (62%; seeds 26-40: 61%).
+15/15: Rampant Green, Breath of Darkness, Devouring Teeth, Eyes, Hearth Vigil, Shadows. Weakest: Ember-Eyed and
+Fractured Days 0, Dances and Shifting Memory 1, Finder and Thunderspeaker 2, Starlight and Volcano 4, Downpour 5.
+Volcano (10 on 26-40, 18/30 on 101-130) and Keeper (13 -> 6) vary a lot between seed sets.
+
+One error, an engine bug (fix 3b5da1a4, also cherry-picked to local main): Dream of the Untouched Land placed its new
+board at a random open spot but joined side 0 to side 0 whatever the spot, so a restore (which joins the sides that
+touch) changed which lands were neighbours. Shifting Memory seed 44: Dream's target F3 offered live, F4/F7 after a
+restore. Found by saving the checkpoint at the failing decision and comparing its options with the live ones.
