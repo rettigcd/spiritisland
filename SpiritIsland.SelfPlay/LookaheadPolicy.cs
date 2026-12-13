@@ -41,9 +41,13 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	/// Per spirit, prompts left to the rules. Vital Strength: growth, by the "cycle" rule (the author's two-round cycle: a new
 	/// land, then G2 there), with the search still placing the presence: 14 of 50 (seeds 1-50) and 18 of 100 (51-150)
 	/// against 8 and 10 with growth searched (2026-12-12).
+	/// Dances Up Earthquakes: card plays and Impending by the "impend" rule (keep a play for a card costing 2+, impend the
+	/// costliest, pay all the energy it can onto it): look:32, seeds 101-130, 13 of 30 against 3 (and 5 with the rule but
+	/// these prompts searched) (2026-12-12).
 	/// </summary>
 	public static readonly IReadOnlyDictionary<string, string> SpiritRulePrompts = new Dictionary<string, string> {
 		["Vital Strength of the Earth"] = "^Select Growth",
+		["Dances Up Earthquakes"] = "^(Make Impending|Add pending energy|Play power card)",
 	};
 
 	System.Text.RegularExpressions.Regex? _rulePrompts;
@@ -55,7 +59,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		// A played card is always resolved: skipping it only looked better when the inner policy aimed it badly.
 		if( decision.Prompt.StartsWith( "Select " ) && decision.Prompt.EndsWith( " to resolve" ) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
-		if( PlayAll && decision.Prompt.StartsWith( "Play power card" ) && options.Length > 1 )
+		// (Not for Dances with "impend": a play kept back becomes an Impending card.)
+		if( PlayAll && decision.Prompt.StartsWith( "Play power card" ) && options.Length > 1
+			&& !SpiritProfiles.For( game.GameState.Spirits.Single().SpiritName ).Contains( "impend" ) )
 			options = [.. options.Where( o => o != "Done" )];
 		// Damage to Invaders that is on offer is always dealt (seed 4, Sun Bright: Tempest stopped with a point left).
 		if( (decision.Prompt.StartsWith( "Damage" ) || decision.Prompt.StartsWith( "Do 1 point of damage" )) && options.Length > 1 )

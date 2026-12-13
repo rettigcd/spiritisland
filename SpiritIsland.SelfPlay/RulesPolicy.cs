@@ -52,7 +52,7 @@ namespace SpiritIsland.SelfPlay;
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack", "impend"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -105,6 +105,9 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( Has( "aim" ) && AimsAtInvaders( d.Prompt ) ) return MostInvaders( gs, notDone ) ?? Any( notDone );
 		if( d.Prompt.StartsWith( "Select Presence to place" ) ) return PlacePresence( gs, notDone );
 		if( d.Prompt.StartsWith( "Damage" ) || d.Prompt.StartsWith( "Destroy" ) ) return WeakestInvader( notDone ) ?? Any( notDone );
+		if( Has( "impend" ) && d.Prompt.StartsWith( "Play power card" ) && KeepPlayToImpend( gs, d.Prompt, opts ) is { } impendPlay ) return impendPlay;
+		if( Has( "impend" ) && d.Prompt.StartsWith( "Make Impending power card" ) ) return MostCostly( notDone ) ?? Any( notDone );
+		if( Has( "impend" ) && d.Prompt.StartsWith( "Add pending energy" ) && notDone.All( o => int.TryParse( o, out _ ) ) ) return notDone.MaxBy( int.Parse )!;
 		if( Has( "elements" ) && d.Prompt.StartsWith( "Play power card" ) ) return TowardInnates( gs, notDone ) ?? Any( notDone );
 		if( Has( "costly" ) && d.Prompt.StartsWith( "Play power card" ) ) return MostCostly( notDone ) ?? Any( notDone );
 		return Any( notDone );
@@ -310,6 +313,24 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		string[] ties = [.. scored.Where( x => x.fills == target ).Select( x => x.o )];
 		return Has( "costly" ) && best ? MostCostly( ties ) ?? Any( ties ) : Any( ties );
 	}
+
+	/// <summary>
+	/// "impend" (Dances Up Earthquakes): plays left after the cards played become Impending, so while the hand holds a card
+	/// costing 2 or more, the last play is kept for it ("Done"); before that, only cards costing 0-1 are played. Null: no
+	/// opinion (no such card in hand).
+	/// </summary>
+	string? KeepPlayToImpend( GameState gs, string prompt, string[] opts ) {
+		if( PlaysLeft().Match( prompt ) is not { Success: true } m ) return null;
+		int playsLeft = int.Parse( m.Groups[1].Value );
+		Spirit spirit = gs.Spirits.Single();
+		if( !spirit.Hand.Any( c => c.Cost >= 2 ) ) return null;
+		string[] cheap = [.. opts.Where( o => CardOf( o ) is { Cost: <= 1 } )];
+		if( cheap.Length > 0 && playsLeft > 1 ) return (Has( "elements" ) ? TowardInnates( gs, cheap ) : null) ?? Any( cheap );
+		return opts.Contains( "Done" ) ? "Done" : null;
+	}
+
+	[System.Text.RegularExpressions.GeneratedRegex( @"\(\$-?\d+ / (\d+)\)" )]
+	private static partial System.Text.RegularExpressions.Regex PlaysLeft();
 
 	/// <summary> The card an option names ("Title $cost (Speed)"), or null. </summary>
 	public static PowerCard? CardOf( string option ) => option.LastIndexOf( " $" ) is int i and > 0 ? Serialization.PowerCardRegistry.Find( option[..i] ) : null;

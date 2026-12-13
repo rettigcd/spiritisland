@@ -17,7 +17,7 @@ public static class SpiritProfiles {
 		["A Spread of Rampant Green"] = ["track", "reclaim", "threat", "elements", "blight", "pick", "minor", "etrack"],
 		["Breath of Darkness Down Your Spine"] = ["track", "site", "blight", "pick", "minor"],
 		["Bringer of Dreams and Nightmares"] = ["track", "reclaim", "threat", "elements", "blight"],
-		["Dances Up Earthquakes"] = ["site", "elements", "blight", "pick", "minor"],
+		["Dances Up Earthquakes"] = ["site", "elements", "blight", "pick", "minor", "impend"], // + impend: LookaheadPolicy.SpiritRulePrompts
 		["Devouring Teeth Lurk Underfoot"] = ["track", "elements", "blight", "costly", "etrack"],
 		["Downpour Drenches The World"] = ["track", "reclaim", "elements", "blight", "minor"],
 		["Ember-Eyed Behemoth"] = ["track", "blight", "minor", "energy", "etrack"],
