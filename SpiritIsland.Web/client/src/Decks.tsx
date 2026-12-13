@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { OptionView } from './api/model';
 
@@ -126,12 +127,12 @@ export function Decks({ options, busy, onChoose }: { options: readonly OptionVie
               onPointerDown={choose(deck, option)} onClick={() => { if (suppressClick) suppressClick = false; else onChoose(option.id); }}>{picture}</button>
           : <div key={deck} class="deck movable" style={style} role="img" aria-label={`${deck} power card deck`} title={`${deck} power card deck: drag to move it`} onPointerDown={move(deck)}>{picture}</div>;
       })}
-      {ghost && (
+      {ghost && createPortal( // on the page itself: inside .decks (its own stacking context, below the spirit panel) the card would vanish behind the panel
         <span class="deck-ghost" style={{ left: `${ghost.x}px`, top: `${ghost.y}px` }}>
           <img src={`/img/cards/card_${ghost.deck.toLowerCase()}_back.png`} alt="" width={72} height={100} />
           <span class="deck-name">{ghost.deck}</span>
-        </span>
-      )}
+        </span>,
+        document.body)}
     </div>
   );
 }
