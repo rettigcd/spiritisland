@@ -47,12 +47,14 @@ namespace SpiritIsland.SelfPlay;
 /// - dahandmg: a power whose Dahan deal damage per presence (Thunderspeaker's Manifestation) targets where that damage,
 ///   capped by the Invaders' health there, is largest.
 /// - dahanstack: presence goes where Dahan are (up to 3), then onto its own presence (up to 2): the Dahan army it moves with.
+/// - bank: in Growth, when a card in hand costs more than the spirit's Energy but no more than Energy, income and the
+///   group gaining most Energy, that group (saving up for a costly card; LookaheadPolicy follows it too, not only rollouts).
 /// - yes: "Activate Element Threshold?" is always Yes (the search says Yes; River data 2026-12-12: No cost 14.6 points).
 /// </summary>
 /// With <paramref name="perSpirit"/> ("rules3"), the extras are the spirit's own, from <see cref="SpiritProfiles"/>, plus any given.
 public sealed partial class RulesPolicy( int seed, bool threatAware = false, IReadOnlySet<string>? extras = null, bool perSpirit = false ) : IPolicy {
 
-	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack", "impend", "majorif"];
+	public static readonly string[] Extras = ["track", "reclaim", "site", "threat", "elements", "gather", "minor", "major", "pick", "blight", "adverse", "aim", "order", "energy", "cards", "costly", "etrack", "keep", "reach", "afford", "dahan3", "defend", "stack", "newsite", "yes", "cycle", "dahandmg", "dahanstack", "impend", "majorif", "bank"];
 	IReadOnlySet<string>? _extras = perSpirit ? null : extras ?? new HashSet<string>();
 	readonly IReadOnlySet<string> _added = perSpirit ? extras ?? new HashSet<string>() : new HashSet<string>();
 	bool Has( string extra ) => _extras!.Contains( extra );
@@ -136,6 +138,7 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 
 	string Growth( GameState gs, string[] opts ) {
 		Spirit spirit = gs.Spirits.Single();
+		if( Has( "bank" ) && Bank( gs, opts ) is { } bank ) return bank;
 		if( Has( "cycle" ) && spirit.Hand.Count > 1 ) {
 			string[] here = [.. opts.Where( o => o.Contains( "Place Presence(0)" ) )];
 			if( here.Length > 0 && spirit.Presence.Lands.Any( l => spirit.Presence.CountOn( l ) == 1 ) ) return Any( here );
@@ -158,6 +161,19 @@ public sealed partial class RulesPolicy( int seed, bool threatAware = false, IRe
 		if( place.Length > 0 ) return Any( place );
 		string[] card = [.. opts.Where( o => o.StartsWith( "Gain Power Card" ) )];
 		return card.Length > 0 ? Any( card ) : Any( opts );
+	}
+
+	/// <summary> "bank": the growth that gains most Energy, when that brings a card in hand that can't be paid for now within reach. </summary>
+	/// <summary> SELFPLAY_BANK_MIN (default 1; 3 was no better for Shifting Memory): the cheapest card worth saving up for. </summary>
+	static readonly int BankMinCost = int.TryParse( Environment.GetEnvironmentVariable( "SELFPLAY_BANK_MIN" ), out int m ) ? m : 1;
+	public static string? Bank( GameState gs, string[] opts ) {
+		Spirit spirit = gs.Spirits.Single();
+		int Energy( string o ) => GainEnergy().Matches( o ).Sum( m => int.Parse( m.Groups[1].Value ) );
+		int most = opts.Length > 0 ? opts.Max( Energy ) : 0;
+		if( most <= 0 ) return null;
+		int reach = spirit.Energy + spirit.EnergyPerTurn + most;
+		if( !spirit.Hand.Any( c => c.Cost >= BankMinCost && c.Cost > spirit.Energy + spirit.EnergyPerTurn && c.Cost <= reach ) ) return null;
+		return opts.First( o => Energy( o ) == most );
 	}
 
 	string? MostInvaders( GameState gs, string[] opts ) {

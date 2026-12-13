@@ -1223,3 +1223,16 @@ The one error (Ocean seed 62, a rollout's "'A4' is not an offered option") was a
 of Place joining the Ocean to A1 made A4 coastal (right while woven), but nothing cleared it after the unweave, so the
 live game offered A4 to Grasping Tide (coastal only) and a restored game didn't. Fixed in 2d9da476 (main 9e3e7fed):
 `Disconnect` recomputes its neighbors' coastal flag when an Ocean leaves. Seed 62 is now a win (round 8).
+
+## 2026-12-13 04:11
+
+Vital Strength with the board-placement filter off (SELFPLAY_KEEP_BOARD_PLACE=1), seeds 101-130: 13/30 against 16 with
+it. The filter stays.
+
+Shifting Memory, read from a loss (seed 57): it takes a $6 major in round 1, never grows Energy (track 0), and plays only
+its three $0 cards all game; "Gain 9 Energy" is never chosen, since saving up pays off past the search's horizon. New
+extra `bank`: in Growth, when a card in hand costs more than Energy and income but no more than that plus the growth
+gaining most Energy, take that growth; LookaheadPolicy follows the rule then, and searches growth otherwise.
+Seeds 101-130: base 3, bank 7, bank only for cards $3+ 6, that with costly 4. Seeds 131-160: base 7, bank 12 (19 against
+10 of 60). Adopted for Shifting Memory. It still often ends a round with $6-10 unspent: more plays, not more energy, is
+its next limit.

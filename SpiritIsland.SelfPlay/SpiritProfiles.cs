@@ -39,7 +39,7 @@ public static class SpiritProfiles {
 		["Serpent Slumbering Beneath the Island"] = ["track", "reclaim", "site", "blight", "minor"],
 		["Shadows Flicker Like Flame"] = ["track", "elements", "blight", "energy"],
 		["Sharp Fangs Behind the Leaves"] = ["track", "site", "threat", "blight", "etrack"],
-		["Shifting Memory Of Ages"] = ["track", "reclaim", "elements", "blight", "pick", "major"],
+		["Shifting Memory Of Ages"] = ["track", "reclaim", "elements", "blight", "pick", "major", "bank"], // bank: 3 -> 7 of 30 (101-130), 7 -> 12 (131-160)
 		["Shroud of Silent Mist"] = ["track", "reclaim", "site", "threat", "elements", "blight", "pick", "minor", "etrack"],
 		["Starlight Seeks Its Form"] = ["track", "elements", "blight", "pick"],
 		["Stone's Unyielding Defiance"] = ["site", "blight", "costly", "etrack"],

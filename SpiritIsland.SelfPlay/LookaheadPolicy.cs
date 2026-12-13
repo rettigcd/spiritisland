@@ -68,6 +68,9 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		if( (decision.Prompt.StartsWith( "Damage" ) || decision.Prompt.StartsWith( "Do 1 point of damage" )) && options.Length > 1 )
 			options = [.. options.Where( o => o != "Done" )];
 		if( options.Length < 2 ) return options[0];
+		// "bank": saving up for a costly card is past the search's horizon, so the rule decides when it applies.
+		if( decision.Prompt.StartsWith( "Select Growth" ) && SpiritProfiles.For( game.GameState.Spirits.Single().SpiritName ).Contains( "bank" )
+			&& RulesPolicy.Bank( game.GameState, options ) is { } bank ) return bank;
 		// Prompts left to the inner policy, not searched (see RulePromptsFor): a plan the rules follow.
 		if( !_rulePromptsRead ) { _rulePrompts = RulePromptsFor( game.GameState.Spirits.Single().SpiritName ); _rulePromptsRead = true; }
 		if( _rulePrompts is not null && _rulePrompts.IsMatch( decision.Prompt ) ) return (_innerPolicy ??= Policies.Create( Inner, _rnd.Next() )).Choose( game, decision );
