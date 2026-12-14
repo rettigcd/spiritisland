@@ -314,6 +314,7 @@ public class OracleEndpoint_Tests( GamesFactory factory ) : IClassFixture<GamesF
 		back.Decision!.Prompt.ShouldBe( previous.Decision!.Prompt );
 		back.Decision.Options.Select( o => o.Id ).ShouldBe( previous.Decision.Options.Select( o => o.Id ) );
 		back.Picks.ShouldBeEmpty();
+		back.Log.Select( l => l.Text ).ShouldBe( previous.Log.Select( l => l.Text ), "what was rewound did not happen, so it is not in the log" );
 		back.CheckpointVersion.ShouldBeGreaterThan( 3 );
 		back.CanRewind.ShouldBeTrue( "the first action's start is still there" );
 		( await player.ReadAsync() ).Decision!.Prompt.ShouldBe( previous.Decision.Prompt ); // and it is kept

@@ -59,11 +59,11 @@ public sealed class OracleService( IGameFiles files ) {
 
 			string[] lockedNow = state.Picks[..state.LockedPicks];
 			if( !record.Over && state.Result is not null ) {
-				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = null };
+				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Over = true, FinishingPicks = state.Picks, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LogTotal = record.LogTotal + state.LogCompleted.Length, LockedPicks = null };
 				files.Write( record );
 			}
 			else if( !record.Over && state.CheckpointMoved ) {
-				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LockedPicks = lockedNow };
+				record = record.WithCheckpoint( state.Checkpoint ) with { CheckpointVersion = record.CheckpointVersion + 1, Log = Latest( [.. record.Log ?? [], .. state.LogCompleted] ), LogTotal = record.LogTotal + state.LogCompleted.Length, LockedPicks = lockedNow };
 				files.Write( record );
 			}
 			else if( !record.Over && lockedNow.Length > locked.Length ) { // these picks have just drawn cards
@@ -96,9 +96,7 @@ public sealed class OracleService( IGameFiles files ) {
 			JsonObject[] history = record.History ?? [];
 			if( history.Length == 0 ) return new DecideOutcome.BadPick( "There is nothing to rewind to." );
 
-			record = record with {
-				Checkpoint = history[^1], History = history[..^1], CheckpointVersion = record.CheckpointVersion + 1, LockedPicks = null,
-			};
+			record = record.Rewound() with { CheckpointVersion = record.CheckpointVersion + 1 }; // (its log too: what was undone did not happen)
 			SessionState state = await Task.Run( () => OracleSession.Resume( record, [] ) );
 			files.Write( record );
 			return new DecideOutcome.Ok( Respond( record, state, [] ) );
