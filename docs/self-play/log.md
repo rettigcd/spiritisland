@@ -1311,3 +1311,10 @@ France level 6 hangs at game creation (found by a random run over adversaries): 
 after every Explore card, the land is a player's choice, and setup runs the first Explore with a blocking wait, so the
 choice is never answered. Every front end is affected. Waiting on the author's choice of fix (move the setup Explore
 into the engine's async flow, or pick automatically during setup).
+
+## 2026-12-13 21:05
+
+France level 6 hang fixed, as the author chose: during setup's Explore, Persistent Explorers puts its Explorer in the
+lowest-numbered land without one on each board, with no prompt; later Explores still ask. a79ec9a4 (main 20f097f5).
+740 random games at France 6: 0 errors. Random play over every adversary and level (seeds 1-3) and boards B-F
+(seeds 1-20): 0 errors.
