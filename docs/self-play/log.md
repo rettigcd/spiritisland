@@ -1280,3 +1280,11 @@ it discards the Tsunami it draws and reclaims it next round, but blight ends the
 Energy, are short. Three of the four low spirits (Shifting Memory, Fractured Days, Finder) are built to help other
 spirits (elements and energy given away, Time, paths for others' pieces): the plan's known false negative for solo
 ("Solo under-rates support spirits"). Their solo win rate is not a measure of the policy alone.
+
+## 2026-12-13 20:07
+
+Vital Strength, a second human win read (board C seed 300, round 7; reviews/vital-strength-human-c300.md): energy track
+first, two Majors (Vanish Softly Away used Slow on the land that had just built a City, twice; Forests of Living
+Obsidian), Draw of the Fruitful Earth (repeated by Gift of Strength) to stack 3 Dahan for Rituals of Destruction. The
+policy on the same setup takes three Minors in rounds 1-3, its first Major in round 6, and loses in round 11.
+Major/minor by the rules instead of the search (seeds 101-130, current 16): always major 11, majorif 13. Not adopted.
