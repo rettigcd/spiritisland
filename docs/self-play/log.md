@@ -1297,3 +1297,17 @@ As extras `majordiscard` (a Major when the discard pile holds a card costing $2+
 kept) and `forgetdiscard`, with the rules deciding growth, draw type and forget. Any discard card: 15/30 (seeds
 101-130, current 16); $2+ only: 18/30, then 13 against 16 on 131-160 (31 against 32 of 60). Searched instead of ruled:
 12/30. Not adopted (code not kept).
+
+## 2026-12-13 20:32
+
+The author's correction to the rule above: what makes a card worth losing is what it does, not its cost (A Year of
+Perfect Stillness only stalls; Draw of the Fruitful Earth stops two newly explored lands and sets up Rituals). Tried as
+`expendable`: a Major only when the discard pile holds a Minor or a listed card (Vital Strength: Year), and that card
+forgotten, discard pile before hand. Seeds 101-160: 26/60 against 32. Not adopted (code not kept). Three versions of
+"take the Major when there is a card to lose" all lose to the search's own choice; the policy can't yet use a Major
+the way the author's games do (Vanish on the land just built, Draw then Rituals), so getting Majors sooner doesn't help.
+
+France level 6 hangs at game creation (found by a random run over adversaries): Persistent Explorers adds an Explorer
+after every Explore card, the land is a player's choice, and setup runs the first Explore with a blocking wait, so the
+choice is never answered. Every front end is affected. Waiting on the author's choice of fix (move the setup Explore
+into the engine's async flow, or pick automatically during setup).
