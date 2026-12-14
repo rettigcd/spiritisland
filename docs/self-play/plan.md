@@ -4,23 +4,14 @@ The plan is the present and the future; it never lists finished work. `log.md` i
 HH:MM` entries). Results by spirit: `all-spirits.md`. Engine bugs found: `engine-bugs.md`. Reviews of single games:
 `reviews/`.
 
-## Summary
+## Status
 
-- **Goals:** a seat-filler for multiplayer, an opening analyst, and a spirit reviewer. All built solo first.
-- **The player:** `look:32:rules3:2`. A lookahead searches each real decision with 32 rollouts (sequential halving) two
-  Invader phases ahead. The rollouts are played by `rules3`: shared rules plus per-spirit "extras" (`SpiritProfiles.cs`).
-  A position is scored by weights fitted to its own games.
-- **Strength:** solo, board A, no adversary, about **73% wins over all 37 spirits** (fresh seeds 56-85). About 20 spirits
-  win 12-15 of 15.
-- **Weak:** Fractured Days, Shifting Memory and Finder are mostly support spirits, which solo play under-rates. Starlight
-  and Vital Strength have no excuse.
-- **What works:** reading single losses, finding the plan the policy is missing, and writing it as a rule or filter.
-  Weight fitting, more rollouts and profile shuffling have stopped paying.
-- **The author's games are the best source** of such plans. Two Vital Strength wins are reviewed in `reviews/`.
-- **Engine bugs:** volume play finds about one per 500 searched games. Each is fixed in its own commit with a test and
-  cherry-picked to `main`. Random and rules play over every board, adversary and level is clean.
-- **Next:** the weak spirits one at a time, adversaries and other boards (untuned), then expert iteration (learning
-  from the search's own games).
+- The bot plays solo games well: it wins about 3 games in 4, across all 37 spirits.
+- 4-5 spirits still lose most games; 3 of them are support spirits, which solo play under-rates.
+- Gains now come from reading single losses, including the author's own games, and turning the missing plan into a rule.
+- Playing in volume keeps finding engine bugs, which get fixed on `main` as they turn up.
+- Still ahead: adversaries and other boards, the openings table (River only so far), the spirit reviewer, and
+  multiplayer.
 
 ## Goals
 
