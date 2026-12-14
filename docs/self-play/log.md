@@ -1288,3 +1288,12 @@ first, two Majors (Vanish Softly Away used Slow on the land that had just built 
 Obsidian), Draw of the Fruitful Earth (repeated by Gift of Strength) to stack 3 Dahan for Rituals of Destruction. The
 policy on the same setup takes three Minors in rounds 1-3, its first Major in round 6, and loses in round 11.
 Major/minor by the rules instead of the search (seeds 101-130, current 16): always major 11, majorif 13. Not adopted.
+
+## 2026-12-13 20:26
+
+Vital Strength, the author's card rule (from the board C seed 300 win): draw a Major only once a card worth losing has
+been played, and forget from the discard pile rather than the hand (the hand is what's left before the next Reclaim).
+As extras `majordiscard` (a Major when the discard pile holds a card costing $2+; Draw of the Fruitful Earth, $1, is
+kept) and `forgetdiscard`, with the rules deciding growth, draw type and forget. Any discard card: 15/30 (seeds
+101-130, current 16); $2+ only: 18/30, then 13 against 16 on 131-160 (31 against 32 of 60). Searched instead of ruled:
+12/30. Not adopted (code not kept).
