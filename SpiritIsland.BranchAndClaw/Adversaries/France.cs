@@ -287,15 +287,30 @@ public class France : AdversaryBuilder, IAdversaryBuilder {
 	) {
 		InitFunc = (gameState,_) => { 
 
-			// After resolving an Explore Card, on each board add 1 Explorer to a land without any. 
-			gameState.InvaderDeck.Explore.Engine.ExploreForCardComplete += Cmd.AddHuman(1,Human.Explorer,$" ({Level6_Title})").To()
+			// After resolving an Explore Card, on each board add 1 Explorer to a land without any.
+			var addExplorer = Cmd.AddHuman(1,Human.Explorer,$" ({Level6_Title})").To()
 				.OneLandPerBoard().Which( Has.No(Human.Explorer) )
-				.ForEachBoard().ActAsync;
+				.ForEachBoard();
+			gameState.InvaderDeck.Explore.Engine.ExploreForCardComplete += gs => gs.InSetupExplore
+				? AddExplorerToLowestLandsAsync( gs ) // setup's Explore can't prompt (it hung game creation)
+				: addExplorer.ActAsync( gs );
 
 			// Fear Card effects never remove Explorer. If one would, you may instead Push that Explorer.
 			gameState.AddIslandMod( new FranceFearPushesExplorers() );
 		}
 	};
+
+	/// <summary> Setup's Explore: on each board, the lowest-numbered land without Explorers gets one, with no prompt. </summary>
+	static async Task AddExplorerToLowestLandsAsync( GameState gs ) {
+		foreach( Board board in gs.Island.Boards ) {
+			Space? land = board.Spaces
+				.Where( s => !s.IsOcean )
+				.Select( s => gs.Tokens[s] )
+				.FirstOrDefault( s => !s.Has( Human.Explorer ) );
+			if( land is not null )
+				await land.AddDefaultAsync( Human.Explorer, 1 );
+		}
+	}
 
 	#endregion Level 6 - Persistent Explorers
 

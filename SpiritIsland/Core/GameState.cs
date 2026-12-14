@@ -48,10 +48,21 @@ public class GameState : IHaveMemento {
 	}
 
 	void InitialExplore() {
-		InvaderDeck.InitExploreSlotAsync().Wait();
-		InvaderDeck.Explore.Execute( this ).Wait();
-		InvaderDeck.AdvanceAsync().Wait();
+		InSetupExplore = true;
+		try {
+			InvaderDeck.InitExploreSlotAsync().Wait();
+			InvaderDeck.Explore.Execute( this ).Wait();
+			InvaderDeck.AdvanceAsync().Wait();
+		} finally {
+			InSetupExplore = false;
+		}
 	}
+
+	/// <summary>
+	/// True during setup's Explore, which runs before any player can answer a prompt (it is waited on, not awaited):
+	/// effects triggered by it must decide without asking (France level 6).
+	/// </summary>
+	public bool InSetupExplore { get; private set; }
 
 	void PlaceStartingTokens() {
 		foreach(var board in Island.Boards) {
