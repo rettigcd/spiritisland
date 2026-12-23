@@ -1402,3 +1402,7 @@ By prompt (rules3 / direct / measured-effects ceiling): presence placement 4% / 
 effects cannot, the land it goes in; Growth 16 / 29 / 37; Slow to resolve 41 / 44-47 / 56; but damage assignment 57 / 44 / 63:
 rules3 is the better player there. A hybrid (the learned ranker where it beats rules3, rules3 where it does not) is the
 obvious next candidate, and the real test is a game: agreement with the search is only a proxy for winning.
+
+## 2026-12-23 12:00
+
+Goal 2 openings run finished: 3 spirits with written strategies (32 rollouts, seeds 1-16, 17 min) and 34 others (16 rollouts, seeds 1-12, 76 min). `docs/self-play/openings.md` is the table (`scripts/openings_table.py`). Against the author's strategies: River, Lightning and Thunderspeaker agree on round 1 and mostly on round 2; the largest difference is River round 3 (search reclaims, author takes growth 2 again). The best line beats the policy's own opening by +2 to +6 invader cards.
