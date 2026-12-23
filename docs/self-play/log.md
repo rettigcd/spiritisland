@@ -1347,3 +1347,23 @@ First look, River seed 1, look:4: in round 1 Wash Away shows a Ravage-land effec
 moved), River's Bounty 1.0, Boon of Vigor 0.5; the numbers separate the plays by what they do. An effect covers the
 rest of the round under the continuation policy, so it includes what that policy did next; this is the open question
 "measured under the search's continuation or a neutral policy", answered the first way for now.
+
+## 2026-12-23 13:33
+
+features.md step 4 and a first fit (step 5). River, board A, look:32:rules3:2, seeds 401-600 with SELFPLAY_DECISIONS and
+SELFPLAY_FEATURES on: 185/200 wins (92.5%), 0 errors; 20 games took 2:44 and 180 took 20:26 on 7-8 workers (8-10 s a game
+wall, far under the estimate of 1-2 h for 200; recording costs little). 20,469 searched decisions with measured effects
+(kept in the scratchpad `riv1/dec`, not committed).
+Fit (scratch effectfit.py: a listwise softmax over each decision's options, inputs the 25 measured effects plus pool,
+flipped and round, copying the search's choice; split by game, a quarter held out). Held-out agreement with the search /
+regret (best option's mean minus the picked one's): random 30.5% / 6.73, rules3 35.7% / 3.97, linear 47.0% / 3.76,
+one hidden layer of 8: 47.5% / 3.73. On the first 20 games alone the linear model looked far better (55% / 1.81 against
+rules3 39% / 3.64): small-sample noise.
+Reading it: agreement is up 11 points on rules3, regret is only level with it; the hidden layer adds nothing. The linear
+weights say what River does (destroy Cities, Explorers and Towns; cut the Ravage and the lands that would blight; move
+Invaders out of Build lands; do not add blight), but strLeftRavage comes out negative beside the destroyed counts it is
+correlated with, so single weights are not safe to read. By prompt: card plays 25% -> 46%, Growth 17% -> 35%, Slow to
+resolve 41% -> 55%; presence placement stays near chance (5% -> 8%): where to put presence is not in the effects.
+Caveat that matters: the effects are measured in the same continuations that produced the search's scores, so this
+shows the effects describe why the search chooses what it does; it is not a player. To play without the rollouts the
+effects must be predicted from the state and the option, which is the next step and the hard one.
