@@ -14,7 +14,7 @@ namespace SpiritIsland.SelfPlay;
 /// worse in 49: River does well trading a unique card for a Major).
 /// <paramref name="phases"/>: how many Invader phases to look past (1: the next one).
 /// </summary>
-public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inner = "rules3", int phases = 1 ) : IPolicy {
+public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inner = "rules3", int phases = 1 ) : IPolicy, IReportsSearch {
 
 	readonly Random _rnd = new( seed );
 	public string Inner { get; } = inner;
@@ -81,6 +81,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		// With SharedSeeds, the same continuation seeds for every option (same reshuffles, same random picks).
 		if( Halving && options.Length > 2 ) {
 			var (chosen, halvedMeans, halvedEffects) = ChooseByHalving( options, save, target );
+			Note( halvedMeans, _lastSds, _lastCounts, Array.IndexOf( options, chosen ) );
 			Record( game, decision, round, phase, options, halvedMeans, chosen, halvedEffects );
 			return chosen;
 		}
@@ -88,17 +89,40 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
 		var means = new double[options.Length];
+		var sds = new double[options.Length];
+		var counts = new int[options.Length];
 		double[][]? effects = RecordDecisions ? [.. options.Select( _ => new double[EffectTally.Names.Length] )] : null;
 		for( int i = 0; i < options.Length; ++i ) {
 			string option = options[i];
-			double mean = means[i] = SharedSeeds
-				? seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target, effects?[i] ) )
-				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target, effects?[i] ) );
+			var values = new List<double>();
+			foreach( int s in seeds ) values.Add( Rollout( (JsonObject)save.DeepClone(), option, SharedSeeds ? s : _rnd.Next(), target, effects?[i] ) );
+			double mean = means[i] = values.Average();
+			sds[i] = Sd( values, mean ); counts[i] = values.Count;
 			if( effects is not null ) for( int k = 0; k < effects[i].Length; ++k ) effects[i][k] /= seeds.Length;
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
+		Note( means, sds, counts, Array.IndexOf( options, best ) );
 		Record( game, decision, round, phase, options, means, best, effects );
 		return best;
+	}
+
+	// What the search found out about how much its decisions mattered (the "too simple" measure, plan step 3): a decision
+	// mattered when its chosen option beats its worst by more than twice the standard error of that difference.
+	int _searched, _mattered;
+	double _spreadSum;
+	double[] _lastSds = [];
+	int[] _lastCounts = [];
+	public SearchSummary Summary => new( _searched, _mattered, _searched == 0 ? 0 : _spreadSum / _searched );
+
+	static double Sd( List<double> v, double mean ) => v.Count < 2 ? 0 : Math.Sqrt( v.Sum( x => (x - mean) * (x - mean) ) / (v.Count - 1) );
+
+	void Note( double[] means, double[] sds, int[] counts, int chosen ) {
+		int worst = Enumerable.Range( 0, means.Length ).MinBy( o => means[o] );
+		double diff = means[chosen] - means[worst];
+		double se = Math.Sqrt( sds[chosen] * sds[chosen] / Math.Max( 1, counts[chosen] ) + sds[worst] * sds[worst] / Math.Max( 1, counts[worst] ) );
+		++_searched;
+		if( diff > 2 * se && diff > 0 ) ++_mattered;
+		_spreadSum += diff;
 	}
 
 	void Record( AgentGame game, DecisionSnapshot decision, int round, Phase phase, string[] options, double[] means, string chosen, double[][]? effects = null ) {
@@ -150,17 +174,21 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		int rounds = (int)Math.Ceiling( Math.Log2( options.Length ) );
 		var sum = options.ToDictionary( o => o, _ => 0.0 );
 		var count = options.ToDictionary( o => o, _ => 0 );
+		var sumsq = options.ToDictionary( o => o, _ => 0.0 );
 		var effect = RecordDecisions ? options.ToDictionary( o => o, _ => new double[EffectTally.Names.Length] ) : null;
 		List<string> alive = [.. options];
 		for( int r = 0; r < rounds && alive.Count > 1; ++r ) {
 			int each = Math.Max( 1, budget / (alive.Count * rounds) );
 			foreach( string option in alive )
 				for( int i = 0; i < each; ++i ) {
-					sum[option] += Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target, effect?[option] );
+					double v = Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target, effect?[option] );
+					sum[option] += v; sumsq[option] += v * v;
 					++count[option];
 				}
 			alive = [.. alive.OrderByDescending( o => sum[o] / count[o] ).Take( (alive.Count + 1) / 2 )];
 		}
+		_lastCounts = [.. options.Select( o => count[o] )];
+		_lastSds = [.. options.Select( o => count[o] < 2 ? 0 : Math.Sqrt( Math.Max( 0, (sumsq[o] - sum[o] * sum[o] / count[o]) / (count[o] - 1) ) ) )];
 		return (alive[0], [.. options.Select( o => sum[o] / count[o] )],
 			effect is null ? null : [.. options.Select( o => effect[o].Select( x => x / count[o] ).ToArray() )]);
 	}

@@ -43,6 +43,15 @@ public class SelfPlay_Tests {
 	}
 
 	[Fact]
+	public void Lookahead_ReportsHowManyOfItsDecisionsMattered() {
+		GameRecord r = GameRunner.PlayOne( River, "look:2:rules3:1", gameSeed: 2, agentSeed: 2 );
+
+		r.Error.ShouldBeNull();
+		r.Searched.ShouldBeGreaterThan( 0 );
+		r.Mattered.ShouldBeInRange( 0, r.Searched );
+	}
+
+	[Fact]
 	public void PlayOne_SameSeeds_SameGame() {
 		GameRecord a = GameRunner.PlayOne( River, "random", 5, 5 );
 		GameRecord b = GameRunner.PlayOne( River, "random", 5, 5 );
