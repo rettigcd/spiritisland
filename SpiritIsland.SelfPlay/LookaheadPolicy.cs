@@ -80,26 +80,28 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		int target = (phase is Phase.Slow ? round + 1 : round) + phases - 1;
 		// With SharedSeeds, the same continuation seeds for every option (same reshuffles, same random picks).
 		if( Halving && options.Length > 2 ) {
-			var (chosen, halvedMeans) = ChooseByHalving( options, save, target );
-			Record( game, decision, round, phase, options, halvedMeans, chosen );
+			var (chosen, halvedMeans, halvedEffects) = ChooseByHalving( options, save, target );
+			Record( game, decision, round, phase, options, halvedMeans, chosen, halvedEffects );
 			return chosen;
 		}
 		int[] seeds = [.. Enumerable.Range( 0, rolloutsPerOption ).Select( _ => _rnd.Next() )];
 		string best = options[0];
 		double bestMean = double.NegativeInfinity;
 		var means = new double[options.Length];
+		double[][]? effects = RecordDecisions ? [.. options.Select( _ => new double[EffectTally.Names.Length] )] : null;
 		for( int i = 0; i < options.Length; ++i ) {
 			string option = options[i];
 			double mean = means[i] = SharedSeeds
-				? seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target ) )
-				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target ) );
+				? seeds.Average( s => Rollout( (JsonObject)save.DeepClone(), option, s, target, effects?[i] ) )
+				: seeds.Average( _ => Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target, effects?[i] ) );
+			if( effects is not null ) for( int k = 0; k < effects[i].Length; ++k ) effects[i][k] /= seeds.Length;
 			if( mean > bestMean ) { bestMean = mean; best = option; }
 		}
-		Record( game, decision, round, phase, options, means, best );
+		Record( game, decision, round, phase, options, means, best, effects );
 		return best;
 	}
 
-	void Record( AgentGame game, DecisionSnapshot decision, int round, Phase phase, string[] options, double[] means, string chosen ) {
+	void Record( AgentGame game, DecisionSnapshot decision, int round, Phase phase, string[] options, double[] means, string chosen, double[][]? effects = null ) {
 		if( !RecordDecisions ) return;
 		GameState gs = game.GameState;
 		ActionScope.Initialize( gs.RootScope );
@@ -108,7 +110,7 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		// baseline a learned continuation policy has to beat.
 		string inner = Policies.Create( Inner, 0 ).Choose( game, decision );
 		Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
-			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen, inner,
+			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen, inner, effects,
 			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
 		} ) );
 	}
@@ -130,25 +132,28 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 	public static bool Halving { get; set; } = Environment.GetEnvironmentVariable( "SELFPLAY_HALVING" ) != "0";
 
 	/// <summary> The choice, and each option's mean over the continuations it got (options dropped early have fewer). </summary>
-	(string, double[]) ChooseByHalving( string[] options, JsonObject save, int target ) {
+	(string, double[], double[][]?) ChooseByHalving( string[] options, JsonObject save, int target ) {
 		int budget = options.Length * rolloutsPerOption;
 		int rounds = (int)Math.Ceiling( Math.Log2( options.Length ) );
 		var sum = options.ToDictionary( o => o, _ => 0.0 );
 		var count = options.ToDictionary( o => o, _ => 0 );
+		var effect = RecordDecisions ? options.ToDictionary( o => o, _ => new double[EffectTally.Names.Length] ) : null;
 		List<string> alive = [.. options];
 		for( int r = 0; r < rounds && alive.Count > 1; ++r ) {
 			int each = Math.Max( 1, budget / (alive.Count * rounds) );
 			foreach( string option in alive )
 				for( int i = 0; i < each; ++i ) {
-					sum[option] += Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target );
+					sum[option] += Rollout( (JsonObject)save.DeepClone(), option, _rnd.Next(), target, effect?[option] );
 					++count[option];
 				}
 			alive = [.. alive.OrderByDescending( o => sum[o] / count[o] ).Take( (alive.Count + 1) / 2 )];
 		}
-		return (alive[0], [.. options.Select( o => sum[o] / count[o] )]);
+		return (alive[0], [.. options.Select( o => sum[o] / count[o] )],
+			effect is null ? null : [.. options.Select( o => effect[o].Select( x => x / count[o] ).ToArray() )]);
 	}
 
-	double Rollout( JsonObject save, string option, int rolloutSeed, int targetRound )
+	/// <param name="effectSum"> If given, what the spirit's actions did in this continuation is added to it (see <see cref="EffectTally"/>). </param>
+	double Rollout( JsonObject save, string option, int rolloutSeed, int targetRound, double[]? effectSum = null )
 		=> Task.Run( () => { // its own execution context: ActionScope is ambient, and the real game's must not change
 			long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 			AgentGame copy = AgentGame.Restore( save );
@@ -158,10 +163,13 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 			var rnd = new Random( rolloutSeed );
 			Determinize.Reshuffle( copy.GameState, rnd );
 			if( TraceRollouts ) Console.Error.WriteLine( $"rollout start: {option} seed {rolloutSeed}" );
+			var tally = effectSum is null ? null : new EffectTally();
+			if( tally is not null ) { ActionScope.Initialize( copy.GameState.RootScope ); tally.Observe( copy.GameState ); }
 			copy.Select( copy.GetDecision()!.Version, option );
 			IPolicy policy = Policies.Create( Inner, rnd.Next() );
 			for( int k = 0; k < GameRunner.MaxDecisions && copy.GetDecision() is { } next; ++k ) {
 				GameState g = copy.GameState;
+				if( tally is not null ) { ActionScope.Initialize( g.RootScope ); tally.Observe( g ); }
 				if( g.RoundNumber > targetRound || g.RoundNumber == targetRound && g.Phase == Phase.Slow ) break;
 				long c0 = System.Diagnostics.Stopwatch.GetTimestamp();
 				string pick = policy.Choose( copy, next );
@@ -170,6 +178,10 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 				copy.Select( next.Version, pick );
 			}
 			ActionScope.Initialize( copy.GameState.RootScope );
+			if( tally is not null ) {
+				tally.Observe( copy.GameState );
+				for( int e = 0; e < effectSum!.Length; ++e ) effectSum[e] += tally.Sum[e];
+			}
 			long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
 			double value = Evaluate( copy.GameState );
 			if( Profile ) {

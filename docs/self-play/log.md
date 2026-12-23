@@ -1332,3 +1332,18 @@ flipped, Terror Level, blight taken against the allowance. Written under SELFPLA
 `lands` unchanged). 8 new tests; a River game's round checked by hand (A3: 2 Dahan, 3 damage, no Defend: 1 left, blight
 added). Reading the engine for card effects: a card is code, not data, so effects are measured from the piece
 add/remove/move events (`Tokens/Events`), the next step.
+
+## 2026-12-23 13:05
+
+features.md step 3 done: the measured effect of every searched option. `EffectTally` compares the board at consecutive
+decisions of a continuation and counts only changes between two decisions in one round's Growth, Fast or Slow phase, so
+the Invader phase never counts; no engine change (the add/remove/move events weren't needed). Per option it keeps the
+mean over that option's continuations of: Invaders destroyed or moved (by class), attack-weighted Invaders that left a
+land with a Ravage or Build due or an interior land (and arrived in one), Dahan added/moved/lost, Defend added, Ravage
+damage cut and lands that would no longer blight, blight removed/added, presence placed, energy, cards, fear. Written
+as `effects` beside each decision under SELFPLAY_DECISIONS (names in the file's first line). Only when decisions are
+recorded, so normal play costs nothing. 5 new tests (41 in the SelfPlay group).
+First look, River seed 1, look:4: in round 1 Wash Away shows a Ravage-land effect of 3.5 (and 1.2 Explorers and Towns
+moved), River's Bounty 1.0, Boon of Vigor 0.5; the numbers separate the plays by what they do. An effect covers the
+rest of the round under the continuation policy, so it includes what that policy did next; this is the open question
+"measured under the search's continuation or a neutral policy", answered the first way for now.

@@ -69,7 +69,7 @@ public static class GameRunner {
 			Directory.CreateDirectory( decisionsDir );
 			string file = new string( setup.Spirit.Where( char.IsLetter ).ToArray() ) + "-" + gameSeed + ".jsonl";
 			File.WriteAllLines( Path.Combine( decisionsDir, file ), searched.Decisions.Prepend(
-				System.Text.Json.JsonSerializer.Serialize( new { spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds } ) ) );
+				System.Text.Json.JsonSerializer.Serialize( new { spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, effectNames = EffectTally.Names } ) ) );
 		}
 		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands, landFeatures );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;

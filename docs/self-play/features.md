@@ -1,6 +1,6 @@
 # Features: describing options by what they do, not by what they are
 
-Status: **draft for the author's correction.** No code yet. The aim is a player that does not depend on per-spirit or
+Status: **reviewed by the author (2026-12-23).** Sections 1, 2 and 3.1 are coded (`LandFeatures`, `EffectTally`). The aim is a player that does not depend on per-spirit or
 per-card rules, so that it can judge a spirit it has never seen (goal 3) and so that expert iteration (plan.md) has
 something to generalize from.
 
@@ -56,9 +56,9 @@ runs a play, so the events can be summed per play.
 
 | # | Feature | Author's reasoning | Status |
 |---|---|---|---|
-| 3.1 | Measured effect of a play: Invaders destroyed, removed or pushed out (split Explorer / Town / City); Dahan gathered or moved; Defend added; blight prevented or added; energy and cards gained | | engine: sum the add/remove/move events per play |
-| 3.2 | Weight of 3.1 by the land it landed on (the land features of section 1) | "hits an urgent land" | small, once 3.1 exists |
-| 3.3 | Town or City killed counts above an Explorer | "kills a Town or City" | small, from 3.1 |
+| 3.1 | Measured effect of an option: Invaders destroyed, moved, or left a land with a Ravage or Build due or an interior land; Dahan added, moved, lost; Defend added; Ravage damage cut, blight prevented; energy, cards, fear | | **have** (`EffectTally`, written per option as `effects` under `SELFPLAY_DECISIONS`). Built differently from the plan: no piece events are needed. The board is compared at consecutive decisions, counting only changes between two decisions in one round's Growth, Fast or Slow phase (never across the Invader phase). An option's effect is the mean, over its continuations, of what the spirit's actions did until the horizon, so it includes what the continuation policy did next; destroyed and removed are not told apart |
+| 3.2 | Weight of 3.1 by the land it landed on (the land features of section 1) | "hits an urgent land" | **have**, inside 3.1: Invaders that left or arrived in lands with a Ravage or Build due, Ravage damage cut, lands no longer blighting |
+| 3.3 | Town or City killed counts above an Explorer | "kills a Town or City" | **have**, inside 3.1: destroyed and moved are counted by class, and the urgent-land numbers are weighted by attack (Explorer 1, Town 2, City 3) |
 | 3.4 | Elements given | "gives elements" | have (card `Elements`) |
 | 3.5 | Speed counts only if a Fast play stops a specific Ravage or Build visible this round; otherwise zero | "otherwise, speed doesn't matter" | small: speed, plus 1.1 and 1.2 on the target |
 | 3.6 | Cost against energy | | have |
