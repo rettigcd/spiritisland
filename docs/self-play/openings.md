@@ -375,14 +375,29 @@ cards the best line survives beyond the rollout policy's own opening (clearly: b
 
 ## Against the author's written strategies
 
-Checked for the three spirits that have one (`strategies/`); 16 seeds each.
+Checked for the three spirits that have one (`strategies/`); 16 seeds each. Only partly agreeing.
 
-- **River:** agrees for rounds 1 and 2 (growth 2, presence from the card-play track, 13/16 and 14/16). Round 3 differs: the search
+- **River:** rounds 1 and 2 agree (growth 2, presence from the card-play track, 13/16 and 14/16). Round 3 differs: the search
   reclaims in 10/16 seeds where the author takes growth 2 again.
-- **Lightning:** agrees with path 1 and path 2 for round 1 (3 energy plus presence from the card-play track, 15/16). It does not
-  play Raging Storm late, and Shatter Homesteads leads rounds 2 and 3.
-- **Thunderspeaker:** round 1 matches the written opening (presence plus 4 energy, 9/16) but 7/16 seeds prefer the Dahan growth.
+- **Lightning:** round 1 takes growth 3 (3 energy, presence from the card-play track) in 15/16, as in path 1. It differs from path 1
+  in two ways: round 1 plays Raging Storm in about 80% of seeds (path 1 says never), and round 2 takes growth 3 again in 12/16
+  where path 1 reclaims. Path 2 is not matched either (it starts with growth 2).
+- **Thunderspeaker:** round 1 takes the written opening (presence plus 4 energy) in 9/16 seeds; 7/16 prefer the Dahan growth.
   Round 2 prefers the two-presence Dahan growth (12/16), as written.
 
-The gain over the rules player's own opening is large (River +2.4, Lightning +6.4, Thunderspeaker +1.9 invader cards), so the
-rules player's openings are the weak part, and this table is a better start for any spirit than its own.
+## How to read the gain
+
+"Gain" is the best searched line's score minus the rules player's own opening, in invader cards drawn. It ranges from +1.3 to +83
+across spirits. Values above about 20 are spirits where the rules player's opening usually loses and the best line wins, and a win
+counts as 100, so those numbers are not comparable to the small ones. In every spirit the best line is at least as good as the
+policy's own opening (it is searched from it), so a gain alone says little; it does not show the table's openings are good.
+
+## Spot-checks (no written strategy to compare with)
+
+Judged only by whether the choices look sensible; the author should judge these.
+
+- **Vital Strength:** round 1 reclaims and places 2 presence (8/12), rounds 2 and 3 mostly gain 2 energy plus 1 presence. Cards
+  played are Draw of the Fruitful Earth, Guard the Healing Land, A Year of Perfect Stillness.
+- **Eyes Watch from the Trees:** two presence each in rounds 1 and 2 (growth 2), then reclaim in round 3 (7/12).
+- **Fathomless Mud of the Swamp:** one presence twice in rounds 1 and 2, reclaim in round 3 (10/12).
+- **Stone's Unyielding Defiance:** round 1 takes 2 presence plus 3 energy (9/12), round 2 reclaims in 6/12.
