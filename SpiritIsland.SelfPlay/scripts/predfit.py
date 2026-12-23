@@ -50,6 +50,8 @@ wc = Counter(w for o in opts for w in words(o)); vocab = [w for w, _ in wc.most_
 kc = Counter(o['kind'] for o in opts); kinds = [k for k, _ in kc.most_common(24)]
 fc = Counter(c['filter'] for o in opts for c in o['cards'].values()); filters = [k for k, _ in fc.most_common(10)]
 
+REACH = os.environ.get('REACH', '1') == '1'
+NREACH = 13
 TITLES = os.environ.get('TITLES') == '1'
 titles = sorted({t for o in opts for t in o['cards']}) if TITLES else []
 
@@ -67,8 +69,9 @@ def describe(o):
         v += [1.0, card['cost'], 1.0 if card['speed'] == 'Fast' else 0.0, 1.0 if card['speed'] == 'Slow' else 0.0,
               1.0 if card['target'] == 'Land' else 0.0, int(rng[0]) if rng else 0.0]
         v += [1.0 if card['filter'] == x else 0.0 for x in filters] + [card['elements'].get(e, 0) for e in ELEM]
+        v += list(card.get('reach', [0.0] * NREACH)) if REACH else []
     else:
-        v += [0.0] * (6 + len(filters) + len(ELEM))
+        v += [0.0] * (6 + len(filters) + len(ELEM)) + ([0.0] * NREACH if REACH else [])
     if TITLES:
         v += [1.0 if t in o['text'] else 0.0 for t in titles]
     v += o['ctx']
@@ -152,6 +155,7 @@ def evaluate(score, ds):
     return agree / len(ds), regret / len(ds)
 
 HIDDEN = int(os.environ.get('HIDDEN', '64')); EP = int(os.environ.get('EPOCHS', '25'))
+bykind = {}
 res = {k: [] for k in ['rules3', 'measured', 'predicted', 'direct', 'random']}
 r2_sum = np.zeros(E); r2_n = 0
 Yz_all = Yz  # measured effects, standardized
@@ -172,6 +176,11 @@ for fold in range(int(os.environ.get('FOLDS', '4'))):
     # 2b. straight from the description
     dr = fit_ranking(X[tr_r], remap, l_tr, c_tr, HIDDEN, EP)
     res['direct'].append(evaluate(dr.fwd(X)[1][:, 0], te_d))
+    sc = dr.fwd(X)[1][:, 0]; sm = rk.fwd(Yz)[1][:, 0]
+    for d in te_d:
+        k = opts[st[d]]['kind']; a = int(np.argmax(sc[st[d]:st[d] + lens[d]])) == chosen_row[d] - st[d]
+        b = int(np.argmax(sm[st[d]:st[d] + lens[d]])) == chosen_row[d] - st[d]
+        c = (inner_row[d] == chosen_row[d]); bykind.setdefault(k, []).append((a, b, c))
     res['rules3'].append(evaluate(np.where(np.arange(N) == inner_row[dec], 1.0, 0.0), te_d))
     res['random'].append(evaluate(np.random.default_rng(5).random(N), te_d))
     print('fold', fold, {k: tuple(round(x, 3) for x in v[-1]) for k, v in res.items() if v}, flush=True)
@@ -181,3 +190,7 @@ for k in ['random', 'rules3', 'measured', 'predicted', 'direct']:
     a = np.mean([x[0] for x in res[k]]); g = np.mean([x[1] for x in res[k]]); print('  %-10s %.3f / %.2f' % (k, a, g))
 print('\nhow much of each measured effect the description predicts (held-out R^2):')
 for n, r in sorted(zip(names, r2_sum / r2_n), key=lambda t: -t[1]): print('  %-18s %+.2f' % (n, r))
+
+print('\nby kind of prompt, held out (n; rules3 / direct / measured-ceiling):')
+for k, v in sorted(bykind.items(), key=lambda t: -len(t[1]))[:9]:
+    print('  %-28s %5d   %.2f / %.2f / %.2f' % (k, len(v), np.mean([x[2] for x in v]), np.mean([x[0] for x in v]), np.mean([x[1] for x in v])))

@@ -1386,3 +1386,19 @@ Conclusions: (1) going through predicted effects is the wrong cut at this granul
 beats rules3 on agreement by 8 points and is level on regret, with no card or spirit names in it, rollout-free; (3) the
 gap to the measured-effects ceiling (48% / 3.31) is what reach would close: for a card play, which urgent lands it can
 reach and what the best target would do (features.md 1.8, 5.1; the engine has `PowerCard.GetTargetSpaceOptions`).
+
+## 2026-12-23 14:43
+
+features.md 1.8 and 5.1, card reach: `CardReach` lists, per card in hand or in play, the lands (or spirits) the engine
+says it could target now (PowerCard.GetTargetSpaceOptions; cards that must ask something first are left out) and what is
+there: targets, Ravage or Build due, lands that would blight, Invader strength (sum, best, best urgent), biggest Ravage gap,
+interior invaded targets, Dahan. Recorded per card under SELFPLAY_DECISIONS (`cards[].reach`, names in the header).
+3 new tests (44 in the SelfPlay group). River re-collected (seeds 401-600, look:32, 185/200, 0 errors). Fit with and
+without it, same games, held out: direct ranker 44.0% / regret 3.91 without, 43.9% / 3.98 with; card plays 40% -> 41%
+(ceiling with measured effects 47%). Reach adds nothing here: the model does not need it to tell a card that can hit
+something from one that cannot (River's cards nearly always can), and what is left (which target, and what the card then
+does there) is not in a count of reachable lands. Kept in the records; no weight on it.
+By prompt (rules3 / direct / measured-effects ceiling): presence placement 4% / 27-29% / 11%: the description sees what the
+effects cannot, the land it goes in; Growth 16 / 29 / 37; Slow to resolve 41 / 44-47 / 56; but damage assignment 57 / 44 / 63:
+rules3 is the better player there. A hybrid (the learned ranker where it beats rules3, rules3 where it does not) is the
+obvious next candidate, and the real test is a game: agreement with the search is only a proxy for winning.

@@ -112,12 +112,18 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
 			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen, inner, effects,
 			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs ),
-			lf = LandFeatures.Snapshot( gs ), cards = spirit.Hand.Concat( spirit.InPlay ).Distinct().Select( CardInfo ).ToArray()
+			lf = LandFeatures.Snapshot( gs ), cards = CardsWithReach( gs, spirit )
 		} ) );
 	}
 
 	/// <summary> What a card declares about itself (no effect: that is code): for predicting what an option will do. </summary>
-	static object CardInfo( PowerCard c ) => new {
+	static object[] CardsWithReach( GameState gs, Spirit spirit ) {
+		var reach = CardReach.ForHand( gs );
+		return [.. spirit.Hand.Concat( spirit.InPlay ).Distinct().Select( c => CardInfo( c, reach[c.Title] ) )];
+	}
+
+	static object CardInfo( PowerCard c, double[] reach ) => new {
+		reach,
 		title = c.Title, cost = c.Cost, speed = c.Speed.ToString(), filter = c.TargetFilter, range = c.RangeText,
 		target = c.LandOrSpirit.ToString(), type = c.PowerType.ToString(), elements = c.Elements.ToDictionary( kv => kv.Key.ToString(), kv => kv.Value ),
 	};
