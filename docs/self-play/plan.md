@@ -76,7 +76,12 @@ teammates from the rollouts and other spirits' hidden hands. Goals 2 and 3 are j
   - Vanish Softly Away on the land that just built a City;
   - Draw of the Fruitful Earth to stack Dahan for Rituals of Destruction.
 
-  Next is targeting rules for those cards, not draw rules.
+  Parked: card-by-card targeting rules. The effect and readiness features in `features.md` are meant to cover these
+  plays without naming the cards.
+- **Expert iteration, without per-spirit rules** (direction set 2026-12-23): describe options by what they do, not by
+  card or spirit; `features.md` is the specification and holds the build order. Done: per-land and game features
+  (`LandFeatures`, recorded as `lf`). Next: record each searched play's measured effect (3.1), then River data, a small
+  model with a hidden layer, and a held-out-spirit test. No new per-spirit rules meanwhile.
 - **Expert iteration** (agreed 2026-12-11): the search plays; learned parts copy and guide it; repeat.
   1. Evaluation: position-aware inputs (per-land snapshots from `SELFPLAY_FEATURES`); non-linear models tie the linear
      one on whole-board totals.

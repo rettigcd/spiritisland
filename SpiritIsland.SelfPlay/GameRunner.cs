@@ -23,6 +23,7 @@ public static class GameRunner {
 		var meter = new PowerMeter();
 		var features = new List<Dictionary<string, double>>();
 		List<object[]> lands = [];
+		List<object> landFeatures = [];
 		try {
 			game = new AgentGame( new NewGameRequest( setup.Spirit, setup.Board, gameSeed, setup.Adversary, setup.Level ) );
 			game.GameState.NewLogEntry += e => {
@@ -45,6 +46,7 @@ public static class GameRunner {
 					ActionScope.Initialize( game.GameState.RootScope );
 					features.Add( LookaheadPolicy.Features( game.GameState ) );
 					lands.Add( LandSnapshot( game.GameState ) );
+					landFeatures.Add( LandFeatures.Snapshot( game.GameState ) );
 				}
 				// (AgentGame gives a repeated option text a " [n]" suffix)
 				if( DupesDir is not null && d.Options.Where( o => System.Text.RegularExpressions.Regex.IsMatch( o, @" \[\d+\]$" ) ).ToArray() is { Length: > 0 } dupes )
@@ -69,7 +71,7 @@ public static class GameRunner {
 			File.WriteAllLines( Path.Combine( decisionsDir, file ), searched.Decisions.Prepend(
 				System.Text.Json.JsonSerializer.Serialize( new { spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds } ) ) );
 		}
-		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands );
+		if( FeaturesDir is not null && features.Count > 0 ) WriteFeatures( setup, gameSeed, rec, features, lands, landFeatures );
 		return policy is IReportsSearch { Summary: var s } ? rec with { Searched = s.Searched, Mattered = s.Mattered, MeanSpread = s.MeanSpread } : rec;
 	}
 
@@ -82,11 +84,11 @@ public static class GameRunner {
 	static readonly string? DupesDir = Environment.GetEnvironmentVariable( "SELFPLAY_DUPES" ) is { Length: > 0 } dupesDir ? dupesDir : null;
 	static readonly string? FeaturesDir =Environment.GetEnvironmentVariable( "SELFPLAY_FEATURES" ) is { Length: > 0 } dir ? dir : null;
 
-	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features, List<object[]> lands ) {
+	static void WriteFeatures( Setup setup, int gameSeed, GameRecord rec, List<Dictionary<string, double>> features, List<object[]> lands, List<object> landFeatures ) {
 		Directory.CreateDirectory( FeaturesDir! );
 		string name = new string( setup.Spirit.Where( char.IsLetter ).ToArray() ) + "-" + gameSeed + ".jsonl";
 		File.WriteAllLines( Path.Combine( FeaturesDir!, name ), features.Select( ( f, i ) => System.Text.Json.JsonSerializer.Serialize( new {
-			spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, fearCards = rec.FearCardsEarned, f, lands = lands[i]
+			spirit = setup.Spirit, seed = gameSeed, result = rec.Result, rounds = rec.Rounds, fearCards = rec.FearCardsEarned, f, lands = lands[i], lf = landFeatures[i]
 		} ) ) );
 	}
 

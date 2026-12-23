@@ -1318,3 +1318,17 @@ France level 6 hang fixed, as the author chose: during setup's Explore, Persiste
 lowest-numbered land without one on each board, with no prompt; later Explores still ask. a79ec9a4 (main 20f097f5).
 740 random games at France 6: 0 errors. Random play over every adversary and level (seeds 1-3) and boards B-F
 (seeds 1-20): 0 errors.
+
+## 2026-12-23 12:53
+
+Direction change, at the author's request: per-spirit rules defeat the point of expert iteration and cannot judge a
+spirit nobody has played. New plan: describe the board and every option by what they do (docs/self-play/features.md,
+written from an interview with the author, reviewed). No new per-spirit rules while it runs; the existing ones stay as
+the baseline and the teacher.
+Step 2 done: `LandFeatures` (SelfPlay) gives, per land, the Ravage, Build and Explore due, damage and Defend and the
+gap, Dahan left after the Ravage, steps to my presence, blight, whether this Ravage adds blight or cascades, coastal
+and stoppable (an interior land whose Explores die with its feeding Towns and Cities); and for the game, blight left,
+flipped, Terror Level, blight taken against the allowance. Written under SELFPLAY_FEATURES as `lf` (additive; `f` and
+`lands` unchanged). 8 new tests; a River game's round checked by hand (A3: 2 Dahan, 3 damage, no Defend: 1 left, blight
+added). Reading the engine for card effects: a card is code, not data, so effects are measured from the piece
+add/remove/move events (`Tokens/Events`), the next step.
