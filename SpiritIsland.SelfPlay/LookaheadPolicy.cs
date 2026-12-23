@@ -111,9 +111,16 @@ public sealed class LookaheadPolicy( int seed, int rolloutsPerOption, string inn
 		string inner = Policies.Create( Inner, 0 ).Choose( game, decision );
 		Decisions.Add( System.Text.Json.JsonSerializer.Serialize( new {
 			round, phase = phase.ToString(), prompt = decision.Prompt, options, means, chosen, inner, effects,
-			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs )
+			energy = spirit.Energy, hand = spirit.Hand.Select( c => c.Title ).ToArray(), f = Features( gs ), lands = GameRunner.LandSnapshot( gs ),
+			lf = LandFeatures.Snapshot( gs ), cards = spirit.Hand.Concat( spirit.InPlay ).Distinct().Select( CardInfo ).ToArray()
 		} ) );
 	}
+
+	/// <summary> What a card declares about itself (no effect: that is code): for predicting what an option will do. </summary>
+	static object CardInfo( PowerCard c ) => new {
+		title = c.Title, cost = c.Cost, speed = c.Speed.ToString(), filter = c.TargetFilter, range = c.RangeText,
+		target = c.LandOrSpirit.ToString(), type = c.PowerType.ToString(), elements = c.Elements.ToDictionary( kv => kv.Key.ToString(), kv => kv.Value ),
+	};
 
 	/// <summary>
 	/// SELFPLAY_DECISIONS=&lt;folder&gt;: every searched decision (prompt, options, each option's mean score, the choice) is kept

@@ -1367,3 +1367,22 @@ resolve 41% -> 55%; presence placement stays near chance (5% -> 8%): where to pu
 Caveat that matters: the effects are measured in the same continuations that produced the search's scores, so this
 shows the effects describe why the search chooses what it does; it is not a player. To play without the rollouts the
 effects must be predicted from the state and the option, which is the next step and the hard one.
+
+## 2026-12-23 14:10
+
+features.md, predicting the effects without rollouts. Decision records now also carry the land features (`lf`) and each
+hand and played card's declared data (`cards`: cost, speed, range, target filter, elements); River re-collected, seeds
+401-600, look:32: 185/200 again (0 errors, 21 min). Scratch predfit.py (numpy, in a venv in the scratchpad) describes each
+option from what is known before any rollout (prompt kind, words of the option text with land labels and card titles
+removed, the named land's features, the named card's declared data, context: 172 numbers) and fits small networks, split
+by game, 4 folds. Held out, agreement with the search / regret: random 31% / 6.47, rules3 36% / 4.02; a ranker on the
+MEASURED effects (needs rollouts) 48% / 3.31; that ranker on PREDICTED effects 37% / 5.02 (worse than rules3 on regret);
+a ranker straight from the description 44% / 3.91.
+What can be predicted (held-out R^2): cards played 0.83, presence placed 0.75, energy 0.59 (bookkeeping); Explorers
+destroyed 0.34; everything about damage to lands with a Ravage or Build due only 0.1-0.25; Ravage damage cut 0.11. Adding
+the card's identity (one input per card) changed nothing (44.0% -> 43.6%), so the missing piece is not which card it is:
+an option's effect is set by the target and the later choices of the continuation, which "Play card X" does not name.
+Conclusions: (1) going through predicted effects is the wrong cut at this granularity; (2) the straight description
+beats rules3 on agreement by 8 points and is level on regret, with no card or spirit names in it, rollout-free; (3) the
+gap to the measured-effects ceiling (48% / 3.31) is what reach would close: for a card play, which urgent lands it can
+reach and what the best target would do (features.md 1.8, 5.1; the engine has `PowerCard.GetTargetSpaceOptions`).

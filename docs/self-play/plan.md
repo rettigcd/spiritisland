@@ -82,8 +82,10 @@ teammates from the rollouts and other spirits' hidden hands. Goals 2 and 3 are j
   card or spirit; `features.md` is the specification and holds the build order. Done: per-land and game features
   (`LandFeatures`, recorded as `lf`) and each option's measured effect (`EffectTally`, recorded as `effects`); River data
   collected (200 games, 20k decisions); a model on the measured effects copies the search's choice 47% of the time
-  against 36% for `rules3`, with level regret. Next: predict the effects without rollouts (from the state and the
-  option, so the model can play), then the held-out-spirit test; presence placement is not explained by the effects. No new per-spirit rules meanwhile.
+  against 36% for `rules3`, with level regret. Predicting the effects from the option alone fails (damage effects
+  R^2 0.1-0.3); a ranker straight from the option's description (rollout-free, no names) reaches 44% / regret 3.9
+  against rules3 36% / 4.0 (ceiling with measured effects 48% / 3.3). Next: reach features for card plays (which urgent
+  lands a card can hit, from `GetTargetSpaceOptions`; features.md 1.8 and 5.1), then the held-out-spirit test. No new per-spirit rules meanwhile.
 - **Expert iteration** (agreed 2026-12-11): the search plays; learned parts copy and guide it; repeat.
   1. Evaluation: position-aware inputs (per-land snapshots from `SELFPLAY_FEATURES`); non-linear models tie the linear
      one on whole-board totals.
