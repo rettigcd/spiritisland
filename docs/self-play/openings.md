@@ -375,7 +375,7 @@ cards the best line survives beyond the rollout policy's own opening (clearly: b
 
 ## Against the author's written strategies
 
-Checked for the three spirits that have one (); 16 seeds each.
+Checked for the three spirits that have one (`strategies/`); 16 seeds each.
 
 - **River:** agrees for rounds 1 and 2 (growth 2, presence from the card-play track, 13/16 and 14/16). Round 3 differs: the search
   reclaims in 10/16 seeds where the author takes growth 2 again.
