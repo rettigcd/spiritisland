@@ -1,5 +1,7 @@
 # Plan: a self-play runner and an agent that plays solo
 
+**Paused 2026-12-23** by the author. `paused.md` says where it stands and what to do next.
+
 The plan is the present and the future; it never lists finished work. `log.md` is the past (append-only, `## YYYY-MM-DD
 HH:MM` entries). Results by spirit: `all-spirits.md`. Engine bugs found: `engine-bugs.md`. Reviews of single games:
 `reviews/`.

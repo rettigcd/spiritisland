@@ -1410,3 +1410,7 @@ Goal 2 openings run finished: 3 spirits with written strategies (32 rollouts, se
 ## 2026-12-23 17:30
 
 Reviewer reference run: 37 spirits x 10 seeds at look:16, 249 wins of 370, 0 errors (16 minutes); table in reviewer-reference.md. The 'too simple' metric ran 31-54% and did not separate simple from fiddly spirits (River 41%), so the author dropped it.
+
+## 2026-12-23 19:00
+
+Loss-cause survey (30 games each, look:16, board A): Vital Strength 11 wins (10 of 19 losses are time-outs at round 10), Downpour 5 (blight, round 7.7), Shifting Memory 6 (blight, round 6.9). Author paused the effort to change direction; see paused.md for the state and next steps, including the author's idea to search only growth and track choices.
