@@ -1406,3 +1406,7 @@ obvious next candidate, and the real test is a game: agreement with the search i
 ## 2026-12-23 12:00
 
 Goal 2 openings run finished: 3 spirits with written strategies (32 rollouts, seeds 1-16, 17 min) and 34 others (16 rollouts, seeds 1-12, 76 min). `docs/self-play/openings.md` is the table (`scripts/openings_table.py`). Against the author's strategies: River, Lightning and Thunderspeaker agree on round 1 and mostly on round 2; the largest difference is River round 3 (search reclaims, author takes growth 2 again). The best line beats the policy's own opening by +2 to +6 invader cards.
+
+## 2026-12-23 17:30
+
+Reviewer reference run: 37 spirits x 10 seeds at look:16, 249 wins of 370, 0 errors (16 minutes); table in reviewer-reference.md. The 'too simple' metric ran 31-54% and did not separate simple from fiddly spirits (River 41%), so the author dropped it.

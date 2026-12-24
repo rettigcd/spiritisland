@@ -17,7 +17,8 @@ HH:MM` entries). Results by spirit: `all-spirits.md`. Engine bugs found: `engine
 
 1. **A seat-filler.** Holds one seat in a multiplayer game when a player steps away (deferred to the end).
 2. **An opening analyst.** Finds the best opening for each spirit.
-3. **A spirit reviewer.** Judges a new spirit: too strong, too weak, or too simple (no real choices).
+3. **A spirit reviewer.** Judges a new spirit: too strong or too weak, by win rate against the known spirits. ("Too simple"
+   was dropped by the author, see step 3.)
 
 **Solo first (author's decision).** A strong solo player should be a decent multiplayer one. Solo scope removes
 teammates from the rollouts and other spirits' hidden hands. Goals 2 and 3 are judged solo anyway.
@@ -105,15 +106,16 @@ teammates from the rollouts and other spirits' hidden hands. Goals 2 and 3 are j
 
 1. Runner. Done.
 2. Baselines (`random`, `rules`). Done.
-3. **On hold:** the "too simple" metric. The `searched`/`mattered`/`meanSpread` columns exist. Still to do: run it over
-   all spirits, and check it ranks simple spirits (River) below fiddly ones.
+3. **Dropped (author, 2026-12-23):** the "too simple" metric. Run over all 37 spirits (10 seeds, `look:16`) it ran 31-54%
+   and did not separate simple from fiddly spirits (River 41%). The `searched`/`mattered`/`meanSpread` columns stay in the CSV.
 4. **Make the policy play well.** Current focus: see Where it stands and Method.
 5. **Openings table** (`--openings`, beam search over round-1 decisions; `openings-river.md`):
    - Wins are too rare to rank lines, so lines are ranked by survival, 32 rollouts per option.
-   - Still to do: run it over all spirits; decide how many seeds make the table stable; check it against
-     `strategies/*.txt`.
+   - Done for all 37 spirits: `openings.md`, checked against `strategies/*.txt` for three spirits. Still to do: decide how
+     many seeds make the table stable.
    - The author's strategies are a check and a competitor, never an input to the search.
-6. **Spirit evaluation** (goal 3): win rate against known-balanced spirits at matched difficulty, plus step 3's numbers.
+6. **Spirit evaluation** (goal 3): win rate against known-balanced spirits at matched difficulty, plus engine errors. Reference table: 37 spirits, 10 seeds each (1 run, 16 minutes). Support spirits
+   (Fractured Days, Shifting Memory, Finder) read low solo.
 7. **Deferred, goal 1:** a multi-spirit `AgentGame`, then a bot in a live seat.
 8. **Engine bugs:** fix them as runs hit them. One commit each, with a test, cherry-picked to `main`. Run any new policy
    over the full matrix before trusting it.
